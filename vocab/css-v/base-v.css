@@ -1,0 +1,177 @@
+/* ==========================================================================
+   vocab/css-v/base-v.css
+   DUOLINGO X TRẠM IELTS THEME SYSTEM (VOCABULARY MODULE)
+   ========================================================================== */
+
+:root {
+  --bg-cream: #FAF7F2;
+  --bg-card: #FFFFFF;
+  --bg-subcard: #F7F4EE;
+  
+  --tram-red: #8B1518;
+  --tram-red-hover: #A01B20;
+  --tram-red-shadow: #5E0C0E;
+
+  --duo-gold: #FFC800;
+  --duo-gold-shadow: #CC8800;
+  --duo-green: #22C55E;
+  --duo-green-shadow: #15803D;
+  --duo-blue: #0284C7;
+  --duo-blue-shadow: #0369A1;
+
+  --duo-border: #E8E2D8;
+  --duo-shadow: #D3CBC0;
+
+  --text-main: #261F1D;
+  --text-muted: #756D68;
+  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family) !important;
+  background-color: var(--bg-cream) !important;
+  /* Watermark logo Trạm IELTS mờ chìm phủ đều trang */
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="%238B1518" stroke-width="8" opacity="0.045"/><rect x="15" y="44" width="70" height="12" rx="2" fill="%238B1518" opacity="0.045"/></svg>');
+  background-repeat: repeat;
+  background-size: 130px 130px;
+  color: var(--text-main);
+  line-height: 1.5;
+  padding: 20px 16px 80px 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.container {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+/* TOPBAR VOCABULARY */
+.vocab-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-card);
+  padding: 14px 22px;
+  border-radius: 22px;
+  border: 2.5px solid var(--duo-border);
+  border-bottom: 5px solid var(--duo-shadow);
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.vocab-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-home-back {
+  width: 42px;
+  height: 42px;
+  background: var(--bg-cream);
+  border: 2px solid var(--duo-border);
+  border-bottom: 4px solid var(--duo-shadow);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tram-red);
+  font-size: 18px;
+  text-decoration: none;
+  transition: all 0.08s ease;
+}
+.btn-home-back:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.tram-roundel-mini {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 5.5px solid var(--tram-red);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+.tram-roundel-mini::after {
+  content: '';
+  position: absolute;
+  width: 48px;
+  height: 8px;
+  background: var(--tram-red);
+  border-radius: 2px;
+}
+
+.vocab-app-title {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--tram-red);
+  line-height: 1;
+  letter-spacing: -0.3px;
+}
+.vocab-app-sub {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  margin-top: 3px;
+}
+
+/* GAMIFICATION STAT BADGES */
+.user-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 14px;
+  font-weight: 900;
+  font-size: 13.5px;
+}
+.stat-streak { background: #FFF4E5; color: #D97706; border: 2px solid #FCD34D; }
+.stat-freeze { background: #EFF6FF; color: #2563EB; border: 2px solid #BFDBFE; }
+.stat-xp { background: #FAF5FF; color: #9333EA; border: 2px solid #E9D5FF; }
+.stat-league { background: #FFFBEB; color: #B45309; border: 2px solid #FDE68A; }
+
+/* DUOLINGO 3D BUTTON CHUNG */
+.btn {
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border: none;
+  border-radius: 16px;
+  padding: 13px 24px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.08s ease;
+  box-sizing: border-box;
+}
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: none !important;
+}
+
+.hidden { display: none !important; }

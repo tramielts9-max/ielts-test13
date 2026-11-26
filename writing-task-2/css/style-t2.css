@@ -1,0 +1,537 @@
+/* ==========================================================================
+   writing task 2/css/style-t2.css
+   DUOLINGO X TRẠM IELTS THEME SYSTEM (WRITING TASK 2)
+   - Đồng bộ Banner 8B: Tím Violet Học Thuật (#7C3AED -> #A78BFA)
+   ========================================================================== */
+
+:root {
+  --bg-cream: #FAF7F2;
+  --bg-card: #FFFFFF;
+  --bg-subcard: #F7F4EE;
+
+  /* Màu chủ đạo Banner 8B (Writing Task 2) */
+  --t2-violet: #7C3AED;
+  --t2-violet-hover: #8B5CF6;
+  --t2-violet-dark: #6D28D9;
+  --t2-violet-shadow: #5B21B6;
+  --t2-violet-light: #F3E8FF;
+
+  --duo-green: #22C55E;
+  --duo-green-shadow: #15803D;
+
+  --border-color: #E8E2D8;
+  --border-shadow: #D3CBC0;
+
+  --text-main: #261F1D;
+  --text-muted: #756D68;
+}
+
+/* ÉP 100% THẺ DÙNG CHUNG FONT PLUS JAKARTA SANS */
+*, select, option, input, button, textarea {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-cream) !important;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="%237C3AED" stroke-width="8" opacity="0.045"/><rect x="15" y="44" width="70" height="12" rx="2" fill="%237C3AED" opacity="0.045"/></svg>');
+  background-repeat: repeat;
+  background-size: 130px 130px;
+  color: var(--text-main);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* TOPBAR PORTAL TASK 2 */
+.t2-topbar {
+  background: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);
+  border-bottom: 5px solid #6D28D9;
+  padding: 16px 22px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.2);
+  color: #FFFFFF;
+}
+
+.t2-brand-group {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tram-roundel-t2 {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 6px solid #FFFFFF;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  flex-shrink: 0;
+}
+.tram-roundel-t2::after {
+  content: '';
+  position: absolute;
+  width: 52px;
+  height: 9px;
+  background: #FFFFFF;
+  border-radius: 2px;
+}
+
+.t2-brand-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #FFFFFF;
+  margin: 0;
+  line-height: 1.1;
+  letter-spacing: -0.3px;
+}
+.t2-brand-sub {
+  margin: 4px 0 0 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.t2-main-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 18px 80px 18px;
+}
+
+.container-t2 {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 20px 18px 80px 18px;
+}
+
+/* THẺ CARD CHUNG */
+.t2-card {
+  background: #FFFFFF;
+  border: 2.5px solid var(--border-color);
+  border-bottom: 5px solid var(--border-shadow);
+  border-radius: 20px;
+  padding: 18px 22px;
+}
+
+/* NÚT BẤM 3D CHUNKY */
+.btn-3d {
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 14.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border: none;
+  border-radius: 16px;
+  padding: 12px 22px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: all 0.08s ease;
+  white-space: nowrap;
+}
+.btn-3d:active {
+  transform: translateY(3px);
+  box-shadow: none !important;
+}
+
+.btn-3d-violet {
+  background: var(--t2-violet);
+  color: #FFFFFF !important;
+  border-bottom: 5px solid var(--t2-violet-shadow);
+}
+.btn-3d-violet:hover { background: var(--t2-violet-hover); }
+
+.btn-3d-green {
+  background: var(--duo-green);
+  color: #FFFFFF !important;
+  border-bottom: 5px solid var(--duo-green-shadow);
+}
+.btn-3d-green:hover { background: #16A34A; }
+
+.btn-3d-white {
+  background: #FFFFFF;
+  color: var(--text-main) !important;
+  border: 2px solid var(--border-color);
+  border-bottom: 4.5px solid var(--border-shadow);
+}
+.btn-3d-white:hover { background: #FAF7F2; }
+
+/* TABS LỌC THỂ LOẠI */
+.t2-tabs-container {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.t2-tab-btn {
+  padding: 9px 20px;
+  border-radius: 14px;
+  font-weight: 900;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.08s ease;
+  border: 2px solid var(--border-color);
+  border-bottom: 4px solid var(--border-shadow);
+  background: #FFFFFF;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+.t2-tab-btn:hover { background: #FAF7F2; }
+.t2-tab-btn.active {
+  background: var(--t2-violet) !important;
+  color: #FFFFFF !important;
+  border-color: var(--t2-violet-dark) !important;
+  border-bottom-color: var(--t2-violet-shadow) !important;
+}
+
+/* THANH TIẾN ĐỘ & TÌM KIẾM */
+.t2-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.t2-progress-wrap {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.t2-pill-progress {
+  background: #F3E8FF;
+  color: #7E22CE;
+  border: 1.5px solid #D8B4FE;
+  padding: 5px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 900;
+}
+.t2-search-input {
+  padding: 12px 18px;
+  border: 2px solid var(--border-color);
+  border-bottom: 4px solid var(--border-shadow);
+  border-radius: 16px;
+  font-size: 14.5px;
+  font-weight: 700;
+  width: 100%;
+  max-width: 320px;
+  outline: none;
+  background: #FFFFFF;
+}
+.t2-search-input:focus {
+  border-color: var(--t2-violet);
+  background: #FFFDF0;
+}
+
+/* LƯỚI CARD ĐỀ THI */
+.t2-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+}
+.t2-lesson-card {
+  background: #FFFFFF;
+  border: 2.5px solid var(--border-color);
+  border-bottom: 5.5px solid var(--border-shadow);
+  border-radius: 22px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.1s ease;
+}
+.t2-lesson-card:hover { transform: translateY(-2px); }
+.t2-lesson-card.is-done {
+  background: #F0FDF4;
+  border-color: #86EFAC;
+  border-bottom-color: #22C55E;
+}
+
+/* WORKSPACE PHÒNG VIẾT */
+.header-t2 {
+  background: #FFFFFF;
+  border: 2.5px solid var(--border-color);
+  border-bottom: 5px solid var(--border-shadow);
+  border-radius: 20px;
+  padding: 16px 22px;
+  margin-bottom: 20px;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.workspace-t2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 950px) {
+  .workspace-t2 { grid-template-columns: 1fr; }
+}
+
+.card-t2 {
+  background: #FFFFFF;
+  border: 2.5px solid var(--border-color);
+  border-bottom: 5px solid var(--border-shadow);
+  border-radius: 22px;
+  padding: 22px;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--border-color);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.card-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--text-main);
+}
+.badge {
+  background: var(--t2-violet-light);
+  color: var(--t2-violet-dark);
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.prompt-box {
+  background: #FAF5FF;
+  border: 2px solid #E9D5FF;
+  border-left: 6px solid var(--t2-violet);
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.prompt-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--t2-violet);
+  display: block;
+  margin-bottom: 4px;
+}
+.prompt-text {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.guide-control-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0 0 0;
+  border-top: 2px dashed var(--border-color);
+}
+.btn-guide-toggle {
+  background: #FAF7F2;
+  border: 2px solid var(--border-color);
+  border-bottom: 4px solid var(--border-shadow);
+  color: var(--text-main);
+  padding: 9px 16px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.timer-tag {
+  font-size: 12.5px;
+  font-weight: 900;
+  padding: 5px 12px;
+  border-radius: 14px;
+}
+.timer-tag.independent { background: #DCFCE7; color: #166534; }
+.timer-tag.assisted { background: #FEE2E2; color: #991B1B; }
+
+.guide-collapsible {
+  margin-top: 12px;
+  background: #FFFDF0;
+  border: 2px solid #FDE047;
+  border-radius: 16px;
+  padding: 16px;
+  max-height: 520px;
+  overflow-y: auto;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+/* ĐỒNG HỒ BẤM GIỜ */
+.stopwatch-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #FAF7F2;
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--border-color);
+}
+.stopwatch-display {
+  font-family: monospace;
+  font-size: 16px;
+  font-weight: 900;
+  color: #0284C7;
+}
+.stopwatch-buttons {
+  display: flex;
+  gap: 6px;
+}
+.btn-sw {
+  border: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.btn-sw.start { background: #22C55E; color: white; }
+.btn-sw.pause { background: #F59E0B; color: white; }
+.btn-sw.reset { background: #94A3B8; color: white; }
+
+/* VÙNG SOẠN THẢO */
+textarea#studentEssayInput {
+  width: 100%;
+  min-height: 520px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.75;
+  border: 2px solid var(--border-color);
+  border-bottom: 4px solid var(--border-shadow);
+  border-radius: 16px;
+  padding: 18px;
+  outline: none;
+  background: #FAF7F2;
+  resize: vertical;
+}
+textarea#studentEssayInput:focus {
+  background: #FFFFFF;
+  border-color: var(--t2-violet);
+}
+
+.action-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.word-counter {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--t2-violet);
+}
+.tip-text {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.btn-submit-grading {
+  background: var(--t2-violet);
+  color: #FFFFFF !important;
+  border: none;
+  border-bottom: 5px solid var(--t2-violet-shadow);
+  padding: 12px 24px;
+  border-radius: 16px;
+  font-weight: 900;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: all 0.08s ease;
+}
+.btn-submit-grading:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.scroll-signal-bar {
+  margin: 20px 0;
+  text-align: center;
+}
+.btn-jump-result {
+  background: #FFC800;
+  color: #5A3800;
+  border: 2px solid #E5A500;
+  border-bottom: 4px solid #CC8800;
+  padding: 12px 26px;
+  border-radius: 30px;
+  font-weight: 900;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+/* KẾT QUẢ CHẤM */
+.result-box {
+  margin-top: 26px;
+  background: #FFFFFF;
+  border: 2.5px solid var(--border-color);
+  border-bottom: 5px solid var(--border-shadow);
+  border-radius: 22px;
+  padding: 26px;
+}
+.status-bar {
+  text-align: center;
+  font-weight: 900;
+  font-size: 16px;
+  color: var(--t2-violet);
+  margin-bottom: 18px;
+}
+.color-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  background: #FAF7F2;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--border-color);
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 22px;
+}
+.dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.dot.normal { background: #334155; }
+.dot.err { background: #DC2626; }
+.dot.fix { background: #16A34A; }
+.dot.vocab { background: #EAB308; }
+.dot.note { background: #9333EA; }
+
+del.err { color: #DC2626; background: #FEE2E2; text-decoration: line-through; padding: 2px 6px; border-radius: 4px; }
+ins.fix { color: #166534; background: #DCFCE7; text-decoration: none; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
+mark.vocab { background: #FEF08A; color: #854D0E; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
+span.teacher-note { color: #6B21A8; background: #F3E8FF; padding: 2px 6px; border-radius: 4px; font-style: italic; }
+
+.btn-print {
+  background: var(--t2-violet);
+  color: white;
+  border: none;
+  border-bottom: 4px solid var(--t2-violet-shadow);
+  font-weight: 900;
+  padding: 11px 24px;
+  border-radius: 14px;
+  margin-top: 20px;
+  cursor: pointer;
+}
+
+.hidden { display: none !important; }

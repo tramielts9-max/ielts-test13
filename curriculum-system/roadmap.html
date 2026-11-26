@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bản Đồ Toàn Cảnh Lộ Trình 5 Chặng - Trạm IELTS</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="style-system.css">
+
+  <style>
+    body {
+      background-color: #FAF7F2 !important;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="%238B1518" stroke-width="8" opacity="0.045"/><rect x="15" y="44" width="70" height="12" rx="2" fill="%238B1518" opacity="0.045"/></svg>');
+      background-repeat: repeat;
+      background-size: 130px 130px;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+      margin: 0; padding: 20px 16px 80px 16px;
+    }
+    .roadmap-wrapper { max-width: 960px; margin: 0 auto; }
+    
+    .top-nav {
+      background: #FFFFFF; border: 2.5px solid #E8E2D8; border-bottom: 5px solid #D3CBC0;
+      border-radius: 20px; padding: 14px 22px; margin-bottom: 20px; display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .btn-back {
+      background: #FFFFFF; color: #8B1518; text-decoration: none; font-weight: 900;
+      font-size: 14px; padding: 8px 16px; border: 2px solid #E8E2D8; border-bottom: 4px solid #D3CBC0;
+      border-radius: 12px; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-back:hover { background: #FAF7F2; }
+
+    /* NÚT XUẤT FILE IN / PDF CHUẨN A4 */
+    .btn-print-pdf {
+      background: #059669; color: #FFFFFF !important; border: 2px solid #047857;
+      border-bottom: 4px solid #065F46; border-radius: 12px; padding: 8px 16px;
+      font-weight: 900; font-size: 13.5px; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 6px; transition: all 0.15s ease;
+    }
+    .btn-print-pdf:hover { background: #047857; transform: translateY(-1px); }
+
+    .ai-summary-card {
+      background: #FFFFFF; border: 2.5px solid #E8E2D8; border-bottom: 5px solid #D3CBC0;
+      border-radius: 20px; padding: 20px 24px; margin-bottom: 22px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+    }
+
+    .quick-jump-bar {
+      background: #FAF7F2; border: 2px solid #E8E2D8; border-radius: 14px;
+      padding: 10px 16px; margin-bottom: 20px; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 10px; font-weight: 800; font-size: 13px; color: #1E293B;
+    }
+
+    /* BANNER CỘT MỐC 5 CHẶNG TUẦN TỰ */
+    .phase-milestone-banner {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 18px 24px;
+      margin: 28px 0 16px 0;
+      border: 2px solid #334155;
+      border-bottom: 5px solid #0284C7;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+    }
+
+    .day-card {
+      background: #FFFFFF; border: 2.5px solid #E8E2D8; border-bottom: 5px solid #D3CBC0;
+      border-radius: 18px; margin-bottom: 18px; overflow: hidden; transition: transform 0.15s ease;
+    }
+    .day-card-header {
+      padding: 12px 20px; background: #FAF7F2; display: flex; justify-content: space-between;
+      align-items: center; font-weight: 900; font-size: 15px; border-bottom: 1.5px solid #E8E2D8;
+    }
+    .day-card-header.is-today { background: #FDEDEE; color: #8B1518; }
+    
+    .node-row {
+      padding: 14px 20px; border-bottom: 1px dashed #E8E2D8; display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .node-row:last-child { border-bottom: none; }
+
+    /* KHUNG THÔNG TIN DÀNH RIÊNG CHO BẢN IN PDF (MẶC ĐỊNH ẨN TRÊN MÀN HÌNH) */
+    .print-institutional-header {
+      display: none;
+    }
+
+    /* =========================================================================
+       CSS TỐI ƯU HÓA KHI IN HOẶC XUẤT FILE PDF KHỔ GIẤY A4
+       ========================================================================= */
+    @media print {
+      body {
+        background-color: #FFFFFF !important;
+        background-image: none !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 10mm 12mm !important;
+        font-size: 11pt !important;
+      }
+      .roadmap-wrapper {
+        max-width: 100% !important;
+        margin: 0 !important;
+      }
+      /* Ẩn các phần tử thừa khi in ấn */
+      .top-nav, .quick-jump-bar, #roadmapFloatingMount, .no-print, a.btn-back, .btn-print-pdf {
+        display: none !important;
+      }
+      /* Hiện khung tiêu đề trịnh trọng cho bản PDF */
+      .print-institutional-header {
+        display: block !important;
+        border-bottom: 2.5px solid #8B1518 !important;
+        padding-bottom: 14px !important;
+        margin-bottom: 20px !important;
+      }
+      .print-grid-stats {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 10px !important;
+        margin-top: 14px !important;
+      }
+      .print-stat-item {
+        border: 1.5px solid #CBD5E1 !important;
+        border-radius: 10px !important;
+        padding: 8px 12px !important;
+        text-align: center !important;
+      }
+      /* Chống gãy trang vô lý */
+      .day-card, .phase-milestone-banner, .ai-summary-card {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        box-shadow: none !important;
+        border: 1.5px solid #CBD5E1 !important;
+        margin-bottom: 14px !important;
+      }
+      .phase-milestone-banner {
+        background: #1E293B !important;
+        color: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .day-card-header {
+        background: #F1F5F9 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      /* Không in đuôi link URL ra giấy */
+      a[href]::after {
+        content: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="roadmap-wrapper">
+
+  <!-- KHUNG TIÊU ĐỀ TRỊNH TRỌNG XUẤT HIỆN TRÊN BẢN IN PDF GỬI PHỤ HUYNH -->
+  <div class="print-institutional-header" id="printHeaderMount">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+      <div>
+        <h1 style="margin: 0; font-size: 22px; font-weight: 900; color: #8B1518; text-transform: uppercase;">
+          TRẠM IELTS — BẢN ĐỒ LỘ TRÌNH ĐÀO TẠO 5 CHẶNG
+        </h1>
+        <div style="font-size: 13px; color: #475569; font-weight: 700; margin-top: 4px;">
+          Chương trình cá nhân hóa theo phương pháp băm chặng tuần tự & cố vấn học thuật
+        </div>
+      </div>
+      <div style="text-align: right; font-size: 12.5px; color: #1E293B; line-height: 1.5;">
+        <div>Học viên: <b id="printStudentEmailText" style="color: #0284C7;">...</b></div>
+        <div>Ngày xuất: <b id="printGeneratedDate">...</b></div>
+      </div>
+    </div>
+
+    <!-- 4 Ô THÔNG TIN TÓM TẮT DÀNH CHO PHỤ HUYNH TRÊN BẢN PDF -->
+    <div class="print-grid-stats" id="printStatsMount"></div>
+  </div>
+
+  <div class="top-nav">
+    <a href="../index.html" class="btn-back">⬅ Quay lại Màn hình chính</a>
+    <div style="font-size: 18px; font-weight: 900; color: #8B1518;">
+      🗺️ BẢN ĐỒ TOÀN CẢNH LỘ TRÌNH 5 CHẶNG CHI TIẾT
+    </div>
+    
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <!-- NÚT XUẤT PDF / IN LỘ TRÌNH -->
+      <button type="button" onclick="window.print()" class="btn-print-pdf" title="In hoặc lưu file PDF toàn bộ lộ trình này để gửi cho phụ huynh">
+        <i class="fa-solid fa-file-pdf"></i> In / Xuất PDF
+      </button>
+
+      <div id="roadmapTargetBadge" style="font-size: 13px; font-weight: 900; background: #FFF4E5; color: #D97706; padding: 6px 14px; border-radius: 12px; border: 1px solid #FCD34D;">
+        Đang tải...
+      </div>
+    </div>
+  </div>
+
+  <!-- BANNER ADMIN DUYỆT 1-CLICK KHI XEM LỘ TRÌNH ĐANG PENDING -->
+  <div id="roadmapAdminApprovalMount"></div>
+
+  <!-- KHUNG TỔNG KẾT ĐƠN THUỐC ĐIỀU PHỐI CỦA AI GEMINI -->
+  <div id="roadmapAISummaryMount"></div>
+
+  <!-- THANH NHẢY NHANH NGÀY HỌC -->
+  <div id="roadmapQuickJumpMount"></div>
+
+  <!-- DANH SÁCH TOÀN BỘ CÁC NGÀY HỌC PHÂN CHIA THEO 5 CHẶNG -->
+  <div id="fullRoadmapMount">
+    <div style="text-align: center; padding: 40px; font-weight: 800; color: #756D68;">
+      ⏳ Đang tải toàn bộ dữ liệu lộ trình học tập...
+    </div>
+  </div>
+
+</div>
+
+<!-- THANH NỔI KHI ĐANG ĐÓNG VAI HỌC VIÊN -->
+<div id="roadmapFloatingMount"></div>
+
+<script type="module">
+  import { curriculumUI } from './ui-system.js';
+
+  function resolvePath(url) {
+    if (!url) return '#';
+    if (url.startsWith('http') || url.startsWith('../')) return url;
+    return '../' + url;
+  }
+
+  window.approveCurrentRoadmap = async function(email) {
+    if (!confirm(`✅ Bạn có chắc muốn PHÊ DUYỆT và MỞ KHÓA toàn bộ lộ trình cho học viên [${email}] không?`)) return;
+    await curriculumUI.approveStudentRoadmap(email);
+    window.location.reload();
+  };
+
+  function renderFullPageRoadmap() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramEmail = urlParams.get('studentEmail');
+    const email = (paramEmail || curriculumUI.getActiveWorkingEmail()).toLowerCase().trim();
+
+    const data = curriculumUI.getSavedRoadmap(email);
+    const container = document.getElementById('fullRoadmapMount');
+    const badge = document.getElementById('roadmapTargetBadge');
+    const aiMount = document.getElementById('roadmapAISummaryMount');
+    const jumpMount = document.getElementById('roadmapQuickJumpMount');
+    const floatMount = document.getElementById('roadmapFloatingMount');
+    const adminApprovalMount = document.getElementById('roadmapAdminApprovalMount');
+
+    // Cập nhật thông tin lên Khung Header Bản In PDF
+    const printEmail = document.getElementById('printStudentEmailText');
+    const printDate = document.getElementById('printGeneratedDate');
+    const printStats = document.getElementById('printStatsMount');
+
+    if (printEmail) printEmail.innerText = email;
+    if (printDate) printDate.innerText = new Date().toLocaleDateString('vi-VN');
+
+    if (curriculumUI.isImpersonating()) {
+      floatMount.innerHTML = `
+        <div style="position:fixed; bottom:16px; right:16px; z-index:99999; background:#DC2626; color:white; padding:12px 20px; border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,0.3); border:2px solid #FEF2F2; display:flex; align-items:center; gap:14px; font-weight:800; font-size:13px;">
+          <div>
+            <span>🎭 ĐANG XEM BẰNG TÀI KHOẢN:</span> <u style="color:#FEF08A;">${email}</u>
+          </div>
+          <button type="button" onclick="window.curriculumUI.stopImpersonation()" style="background:#FFFFFF; color:#DC2626; border:none; padding:7px 16px; border-radius:10px; font-weight:900; font-size:12.5px; cursor:pointer;">
+            ⬅ Thoát về Admin
+          </button>
+        </div>
+      `;
+    }
+
+    if (!data || !data.schedule || data.schedule.length === 0) {
+      container.innerHTML = `
+        <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: 20px; border: 2.5px solid #E8E2D8;">
+          <h3 style="color: #8B1518; font-size: 20px;">⚠️ Chưa có lộ trình học tập cho [${email}]!</h3>
+          <p style="color: #756D68; font-size: 14px; margin-bottom: 20px;">Hãy quay lại trang chủ để Giáo viên hoặc AI thiết lập lộ trình nhé.</p>
+          <a href="../index.html" class="btn-back">Quay lại trang chủ</a>
+        </div>
+      `;
+      badge.innerText = "Chưa có lộ trình";
+      return;
+    }
+
+    const totalDays = data.schedule.length;
+    if (adminApprovalMount) adminApprovalMount.innerHTML = '';
+
+    badge.innerText = `Chặng: Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0} (${totalDays} ngày - ${data.totals?.totalLiveSessions || 42} buổi)`;
+
+    // Đổ dữ liệu 4 thẻ tóm tắt lên Bản In PDF
+    if (printStats) {
+      const tot = data.totals || {};
+      printStats.innerHTML = `
+        <div class="print-stat-item">
+          <div style="font-size:11px; font-weight:800; color:#64748B;">MỤC TIÊU BAND</div>
+          <b style="font-size:16px; color:#8B1518;">${data.startBand || 0.0} ➔ ${data.targetBand || 7.0}</b>
+        </div>
+        <div class="print-stat-item">
+          <div style="font-size:11px; font-weight:800; color:#64748B;">LỚP HỌC GIÁO VIÊN</div>
+          <b style="font-size:16px; color:#0284C7;">${tot.totalLiveSessions || 0} buổi (${tot.totalTeacherHours || 0}h)</b>
+        </div>
+        <div class="print-stat-item">
+          <div style="font-size:11px; font-weight:800; color:#64748B;">HỌC PHÍ TOÀN KHÓA</div>
+          <b style="font-size:16px; color:#15803D;">${tot.tuitionVND || '0đ'}</b>
+        </div>
+        <div class="print-stat-item">
+          <div style="font-size:11px; font-weight:800; color:#64748B;">THỜI GIAN ĐÀO TẠO</div>
+          <b style="font-size:16px; color:#D97706;">${totalDays} ngày (${tot.estimatedMonths || 0} tháng)</b>
+        </div>
+      `;
+    }
+
+    // 3. RENDER BANNER HỒ SƠ HỌC THUẬT & ĐƠN THUỐC ĐIỀU PHỐI TỪ AI
+    const ai = data.aiDiagnosticData;
+    if (ai) {
+      const quota = ai.quota_policy || {};
+      let badges = '';
+
+      if (ai.schedule_mode === 'SEQUENTIAL_PHASES') {
+        badges += `<span style="background:#dbeafe; color:#1d4ed8; padding:4px 10px; border-radius:8px; font-weight:900; font-size:12px;">📚 LỘ TRÌNH 5 CHẶNG TUẦN TỰ</span> `;
+      }
+      if (ai.vocab_requirement === 'FULL_100_PERCENT') {
+        badges += `<span style="background:#dcfce7; color:#15803d; padding:4px 10px; border-radius:8px; font-weight:900; font-size:12px;">📖 HỌC SẠCH 100% TỪ VỰNG (28 UNIT)</span> `;
+      }
+      if (quota.min_official_exam_ratio) {
+        badges += `<span style="background:#fef3c7; color:#b45309; padding:4px 10px; border-radius:8px; font-weight:900; font-size:12px;">🛡️ HẠN NGẠCH ${Math.round(quota.min_official_exam_ratio * 100)}% ĐỀ THI THẬT</span> `;
+      }
+      if (quota.review_interval_days) {
+        badges += `<span style="background:#f3e8ff; color:#7e22ce; padding:4px 10px; border-radius:8px; font-weight:900; font-size:12px;">🔄 ÔN TẬP DUY TRÌ: ${quota.review_interval_days} NGÀY/ĐỀ CAM</span> `;
+      }
+      if (quota.prohibited_levels && quota.prohibited_levels.length > 0) {
+        badges += `<span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:8px; font-weight:900; font-size:12px;">🚫 ĐÃ CHẶN BÀI VỠ LÒNG: ${quota.prohibited_levels.join(', ')}</span> `;
+      }
+      if (ai.bottleneck_skill) {
+        badges += `<span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:8px; font-weight:900; font-size:12px;">🚨 Điểm nghẽn: ${ai.bottleneck_skill}</span> `;
+      }
+      if (ai.pruned_domains?.length > 0) {
+        badges += `<span style="background:#f1f5f9; color:#475569; padding:4px 10px; border-radius:8px; font-weight:800; font-size:12px;">✂️ Gọt bỏ: ${ai.pruned_domains.join(', ')}</span> `;
+      }
+
+      let constraintsList = '';
+      if (ai.pedagogical_constraints?.length > 0) {
+        constraintsList = `
+          <div style="background:#fffbeb; border:1.5px solid #fde68a; border-radius:12px; padding:10px 14px; margin-top:12px; font-size:13px; color:#92400e; font-weight:700;">
+            <div style="font-weight:900; margin-bottom:4px;">📌 CHỈ THỊ SƯ PHẠM ĐẶC TRỊ TỪ GEMINI:</div>
+            <ul style="margin:0 0 0 18px; padding:0; line-height:1.5;">
+              ${ai.pedagogical_constraints.map(c => `<li>${c}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      aiMount.innerHTML = `
+        <div class="ai-summary-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:20px;">🎯</span>
+              <b style="font-size:16px; color:#166534;">HỒ SƠ HỌC THUẬT & ĐƠN THUỐC ĐIỀU PHỐI TỪ AI GEMINI</b>
+            </div>
+          </div>
+
+          <div style="font-size:13px; color:#64748B; font-weight:700; margin:6px 0;">
+            Học viên: <b style="color:#1E293B;">${data.studentEmail}</b> • Xuất phát: <b>Band ${data.startBand}</b> ➔ Đích đến: <b>Band ${data.targetBand}</b>
+          </div>
+
+          <p style="font-size:13.5px; color:#1e293b; line-height:1.5; margin:8px 0; font-weight:600;">
+            <b>Nhận xét học thuật:</b> ${ai.academic_summary}
+          </p>
+
+          <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;">
+            ${badges}
+          </div>
+
+          ${constraintsList}
+        </div>
+      `;
+    }
+
+    // 4. THANH NHẢY NHANH
+    jumpMount.innerHTML = `
+      <div class="quick-jump-bar">
+        <span>📍 Đang xem lộ trình 5 chặng của: <b>${email}</b> (${totalDays} ngày học tập)</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label style="font-size:12.5px; font-weight:800; color:#64748B;">Nhảy nhanh đến:</label>
+          <select onchange="const el = document.getElementById('day-card-' + this.value); if(el) el.scrollIntoView({behavior: 'smooth'});" style="padding:5px 10px; border-radius:8px; border:1px solid #CBD5E1; font-weight:800; font-size:12.5px; color:#1E293B;">
+            ${data.schedule.map(d => `<option value="${d.dayNumber}">Ngày ${d.dayNumber}${d.phaseName ? ' - ' + d.phaseName.split(':')[0] : ''}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `;
+
+    // 5. DANH SÁCH TOÀN BỘ CÁC NGÀY HỌC PHÂN BỔ THEO 5 KHỐI CHẶNG
+    let html = '';
+    let lastRenderedPhaseId = '';
+
+    data.schedule.forEach(day => {
+      const isToday = day.dayNumber === data.currentDay;
+      const isPast = day.dayNumber < data.currentDay;
+
+      // NẾU BẮT ĐẦU CHẶNG MỚI -> RENDER BANNER CỘT MỐC CHẶNG
+      if (day.phaseId && day.phaseId !== lastRenderedPhaseId) {
+        lastRenderedPhaseId = day.phaseId;
+        html += `
+          <div class="phase-milestone-banner">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+              <span style="font-size:22px;">🚩</span>
+              <b style="font-size:17px; color:#FCD34D;">${day.phaseName || 'CHẶNG MỚI'}</b>
+            </div>
+            <div style="font-size:13px; opacity:0.9; line-height:1.4;">
+              ${day.phaseDesc || 'Hoàn thành các mục tiêu cốt lõi của giai đoạn này.'}
+            </div>
+          </div>
+        `;
+      }
+
+      html += `
+        <div id="day-card-${day.dayNumber}" class="day-card" style="${isToday ? 'border-color: #8B1518; box-shadow: 0 4px 0 #5E0C0E;' : ''}">
+          <div class="day-card-header ${isToday ? 'is-today' : ''}">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span>📅 NGÀY ${day.dayNumber} ${isToday ? '👈 (HÔM NAY)' : (isPast ? '✓ (ĐÃ QUA)' : '')}</span>
+            </div>
+            <span style="font-size: 12px; font-weight: 700; color: #756D68;">⏱️ Tổng: ${day.totalMinutes} phút</span>
+          </div>
+
+          <div>
+      `;
+
+      (day.nodes || []).forEach(node => {
+        const compInfo = curriculumUI.getNodeCompletionInfo(node, email);
+        const isDone = compInfo.isCompleted;
+        const taskUrl = resolvePath(node.url);
+        const isMaintenanceTask = (node.title || '').includes('ÔN TẬP DUY TRÌ');
+        const isRemedial = !!node.isRemedial || (node.title || '').includes('ĐẶC TRỊ');
+
+        html += `
+          <div class="node-row" style="background: ${isDone ? '#F0FDF4' : (isMaintenanceTask ? '#FAF5FF' : (isRemedial ? '#FFF5F5' : '#FFFFFF'))}; ${isRemedial ? 'border-left: 5px solid #EF4444;' : ''}">
+            <div style="flex: 1; min-width: 260px;">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                <span style="font-family: monospace; font-size: 11px; font-weight: 800; background: #1E293B; color: white; padding: 2px 6px; border-radius: 4px;">${node.id}</span>
+                <span style="font-size: 11px; font-weight: 800; background: #FDEDEE; color: #8B1518; padding: 2px 8px; border-radius: 8px;">${node.domain}</span>
+                ${isRemedial ? `<span style="font-size: 11px; font-weight: 900; background: #FEE2E2; color: #B91C1C; padding: 2px 8px; border-radius: 8px;">🚨 BÀI CỨU CÂU SAI</span>` : ''}
+                ${isMaintenanceTask ? `<span style="font-size: 11px; font-weight: 900; background: #F3E8FF; color: #7E22CE; padding: 2px 8px; border-radius: 8px;">🔄 ĐỀ ÔN DUY TRÌ</span>` : ''}
+                <span style="font-size: 12px; color: #756D68; font-weight: 700;">⏱️ ${node.assignedDurationMinutes} phút</span>
+              </div>
+              <b style="font-size: 14.5px; color: ${isDone ? '#166534' : (isMaintenanceTask ? '#6B21A8' : (isRemedial ? '#991B1B' : '#261F1D'))};">
+                ${isDone ? '✓ ' : ''}${node.title}
+              </b>
+              ${isDone ? `
+                <div style="font-size: 12px; font-weight: 800; color: #166534; margin-top: 4px;">
+                  🎯 Điểm: <b>${compInfo.firstAttempt.score}</b> • ⏱️ Thời gian: <b>${compInfo.firstAttempt.timeSpent}</b> • 📅 Nộp: ${compInfo.firstAttempt.timestamp}
+                </div>
+              ` : `
+                <div style="font-size: 12px; color: #756D68; margin-top: 4px; font-weight: 700;">
+                  💡 ${node.benefit || 'Củng cố phản xạ ngôn ngữ và kỹ năng học thuật.'}
+                </div>
+              `}
+            </div>
+
+            <div>
+              ${isDone ? `
+                <span style="background: #DCFCE7; color: #166534; border: 1.5px solid #86EFAC; padding: 6px 14px; border-radius: 10px; font-weight: 900; font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px;">
+                  <i class="fa-solid fa-check"></i> Đã xong
+                </span>
+              ` : `
+                <a href="${taskUrl}" target="_blank" style="background: #8B1518; color: white; text-decoration: none; padding: 8px 16px; border-radius: 10px; font-weight: 900; font-size: 13px; display: inline-block;">
+                  🚀 Vào học &rarr;
+                </a>
+              `}
+            </div>
+          </div>
+        `;
+      });
+
+      html += `</div></div>`;
+    });
+
+    container.innerHTML = html;
+  }
+
+  renderFullPageRoadmap();
+</script>
+</body>
+</html>

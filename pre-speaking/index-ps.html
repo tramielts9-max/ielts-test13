@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pre-Speaking: Shadowing Portal (A1 - C1) - Trạm IELTS</title>
+  
+  <!-- Font Plus Jakarta Sans chuẩn Duolingo, hỗ trợ tiếng Việt 100% -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style-ps.css">
+</head>
+<body>
+
+<div class="ps-main-container">
+
+  <!-- ============================================================== -->
+  <!-- MÀN HÌNH 1: PORTAL CHÍNH (DANH SÁCH BÀI TẬP SHADOWING) -->
+  <!-- ============================================================== -->
+  <div id="portalScreen">
+    <!-- Header Portal: Đồng bộ màu Tím Fuchsia Banner 9 -->
+    <header class="ps-topbar">
+      <div class="ps-brand-group">
+        <a href="../index.html" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
+          ← Trang Chủ
+        </a>
+        <div class="tram-roundel-ps"></div>
+        <div>
+          <h1 class="ps-brand-title">PRE-SPEAKING SHADOWING PORTAL</h1>
+          <p class="ps-brand-sub">Luyện nói nhại theo mẫu người bản xứ từ A1 đến C1 & AI chấm điểm tức thì</p>
+        </div>
+      </div>
+      <div>
+        <span class="ps-header-badge">
+          ⚡ 270+ Video Shadowing
+        </span>
+      </div>
+    </header>
+
+    <!-- Thanh Chọn Trình Độ (Pills CEFR Duolingo) -->
+    <div class="ps-card" style="margin-bottom: 20px;">
+      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+        <span class="ps-label-title">CẤP ĐỘ CEFR:</span>
+        <div id="levelPillsContainer" style="display: flex; gap: 10px; flex-wrap: wrap;"></div>
+      </div>
+    </div>
+
+    <!-- Thanh Tiến Độ & Tìm Kiếm Bài Học -->
+    <div class="ps-filter-bar">
+      <div class="ps-progress-wrap">
+        <span>Tiến độ cấp độ hiện tại:</span>
+        <span id="levelProgressBadge" class="ps-pill-progress">0/0 Đã xong</span>
+      </div>
+      <input 
+        type="text" 
+        id="portalSearchInput" 
+        oninput="window.filterPortalLessons()" 
+        placeholder="Tìm kiếm bài tập theo tên hoặc mã..." 
+        class="ps-search-input"
+      >
+    </div>
+
+    <!-- Lưới Card Các Bài Học (Grid 3 Cột Duolingo 3D) -->
+    <div id="portalCardsGrid" class="ps-lesson-grid">
+      <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted); font-weight: 800; font-size: 15px;">
+        ⏳ Đang nạp danh mục bài học Shadowing...
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============================================================== -->
+  <!-- MÀN HÌNH 2: PHÒNG LUYỆN NÓI WORKSPACE (KHI BẤM LÀM BÀI) -->
+  <!-- ============================================================== -->
+  <div id="workspaceScreen" class="hidden">
+    
+    <!-- Header Workspace kèm nút Back -->
+    <div class="ps-card" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding: 14px 20px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button onclick="window.backToPortal()" class="btn-3d btn-3d-purple" style="padding: 9px 18px; font-size: 13.5px;">
+          ← Danh sách bài
+        </button>
+        <h2 style="margin: 0; font-size: 18px; font-weight: 900; color: var(--ps-purple);">
+          PHÒNG LUYỆN NÓI SHADOWING
+        </h2>
+      </div>
+      <span class="ps-pill-tag" style="background: #F3E8FF; color: #7E22CE; border-color: #D8B4FE;">
+        ⚡ AI Scoring Engine Active
+      </span>
+    </div>
+
+    <!-- Hộp Nhắc Nhở Đeo Tai Nghe Duolingo Gold -->
+    <div class="ps-notice-box">
+      <span style="font-size: 20px;">🎧</span>
+      <span><b>Yêu cầu đeo tai nghe:</b> Bạn cần đeo tai nghe để mic thu âm giọng nói chuẩn xác nhất, không bị lẫn âm thanh phát ra từ video YouTube.</span>
+    </div>
+
+    <!-- Bộ Chọn 3 Cấp Liên Hoàn -->
+    <div class="ps-card" style="margin-bottom: 22px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
+        <div>
+          <label class="ps-dropdown-label" style="color: #B45309;">1. Trình độ (Level):</label>
+          <select id="levelSelect" class="ps-select" onchange="window.handleLevelChange()"></select>
+        </div>
+        <div>
+          <label class="ps-dropdown-label" style="color: #0369A1;">2. Nhóm chủ đề (Category):</label>
+          <select id="categorySelect" class="ps-select" onchange="window.handleCategoryChange()"></select>
+        </div>
+        <div>
+          <label class="ps-dropdown-label" style="color: #15803D;">3. Bài luyện nói (Lesson Video):</label>
+          <select id="lessonSelect" class="ps-select" onchange="window.handleLessonChange()"></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- KHU VỰC THỰC HÀNH CHÍNH (LAYOUT 2 CỘT) -->
+    <div class="ps-workspace-grid">
+      
+      <!-- CỘT TRÁI: VIDEO & Ô KÝ ÂM LIVE -->
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="ps-card" style="padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <b id="displayLessonTitle" style="font-size: 15px; color: var(--text-main); display: block;">Đang nạp bài học...</b>
+            <span id="displayLessonDuration" style="font-size: 13px; color: var(--text-muted); font-weight: 700;">Thời lượng: --:--</span>
+          </div>
+        </div>
+
+        <!-- Khung nhúng YouTube -->
+        <div class="ps-video-frame">
+          <div id="youtube-player" style="position: absolute; inset: 0; width: 100%; height: 100%;"></div>
+        </div>
+
+        <!-- Thanh điều khiển thu âm 3D -->
+        <div class="ps-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button id="btnRecord" onclick="window.toggleShadowRecording()" class="btn-3d btn-3d-red">
+              ● Bắt đầu Shadow & Nói
+            </button>
+            <button id="btnStop" disabled onclick="window.stopAndSubmitRecording()" class="btn-3d btn-3d-white" style="color: var(--text-muted) !important;">
+              ■ Dừng & Chấm bài
+            </button>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="text-align: right;">
+              <div id="timerDisplay" style="font-family: monospace; font-size: 22px; font-weight: 900; color: #0284C7;">00:00</div>
+              <div style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Thời lượng nói</div>
+            </div>
+            <canvas id="audioMeter" width="60" height="28" style="background: #FFFFFF; border-radius: 8px; border: 2px solid var(--border-color);"></canvas>
+          </div>
+        </div>
+
+        <!-- Ô Ký âm Realtime Speech-to-Text -->
+        <div class="ps-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <label for="speechTranscript" style="font-size: 13.5px; font-weight: 900; color: var(--text-main);">
+              Bản ký âm câu trả lời (Speech-to-Text tức thì - có thể sửa tự do):
+            </label>
+            <span id="sttStatusBadge" class="ps-pill-tag">
+              🎙️ Chờ ghi âm...
+            </span>
+          </div>
+          <textarea 
+            id="speechTranscript" 
+            rows="4" 
+            class="ps-textarea" 
+            placeholder="Bấm nút đỏ 'Bắt đầu Shadow & Nói', bài nói tiếng Anh của bạn sẽ tự động ký âm trực tiếp thành chữ vào ô này theo thời gian thực..."
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- CỘT PHẢI: KẾT QUẢ ĐÁNH GIÁ AI -->
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        
+        <!-- Bảng kiểm duyệt điều kiện -->
+        <div class="ps-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span style="font-size: 13px; font-weight: 900; text-transform: uppercase; color: var(--text-muted);">Tiêu chuẩn hoàn thành</span>
+            <span id="validationBadge" class="ps-pill-tag" style="background: #FAF7F2; color: var(--text-muted); border-color: var(--border-color);">Chờ nộp bài</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; font-weight: 800;">
+            <div style="display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 12px; background: #FAF7F2; border: 1.5px solid var(--border-color);">
+              <span style="color: var(--text-main);">⏱️ Thời lượng tối thiểu:</span>
+              <span id="valPacingText" style="color: var(--text-muted);">0s / 15s</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 12px; background: #FAF7F2; border: 1.5px solid var(--border-color);">
+              <span style="color: var(--text-main);">🎯 Điểm khớp phát âm (≥60%):</span>
+              <span id="valScoreText" style="color: var(--text-muted);">--%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bảng điểm số từ AI -->
+        <div class="ps-card">
+          <h3 style="margin: 0 0 14px 0; font-size: 14px; font-weight: 900; text-transform: uppercase; color: var(--text-muted);">Kết quả đánh giá AI</h3>
+
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; margin-bottom: 16px;">
+            <div style="background: #FAF5FF; border: 2px solid #E9D5FF; border-bottom: 4px solid #C084FC; padding: 10px; border-radius: 14px;">
+              <span style="font-size: 12px; font-weight: 800; color: #7E22CE;">Overall</span>
+              <div id="resOverall" style="font-size: 24px; font-weight: 900; color: var(--ps-purple);">--</div>
+            </div>
+            <div style="background: #F0F9FF; border: 2px solid #BAE6FD; border-bottom: 4px solid #38BDF8; padding: 10px; border-radius: 14px;">
+              <span style="font-size: 12px; font-weight: 800; color: #0369A1;">Fluency</span>
+              <div id="resFluency" style="font-size: 24px; font-weight: 900; color: #0284C7;">--</div>
+            </div>
+            <div style="background: #F0FDF4; border: 2px solid #86EFAC; border-bottom: 4px solid #4ADE80; padding: 10px; border-radius: 14px;">
+              <span style="font-size: 12px; font-weight: 800; color: #166534;">Phát âm</span>
+              <div id="resPronun" style="font-size: 24px; font-weight: 900; color: #15803D;">--</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <span style="font-size: 13px; font-weight: 800; color: var(--text-muted); display: block; margin-bottom: 6px;">Từ nhận diện sai / Bị nuốt âm:</span>
+            <div id="resMissedWords" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; background: #FAF7F2; border-radius: 12px; border: 1.5px solid var(--border-color); min-height: 38px;">
+              <span style="color: var(--text-muted); font-style: italic; font-size: 13px;">Không có dữ liệu</span>
+            </div>
+          </div>
+
+          <div>
+            <span style="font-size: 13px; font-weight: 800; color: var(--text-muted); display: block; margin-bottom: 6px;">Nhận xét chi tiết của AI:</span>
+            <div id="resFeedback" style="font-size: 13.5px; font-weight: 700; color: #0369A1; background: #F0F9FF; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #BAE6FD; line-height: 1.55;">
+              Bấm "Bắt đầu Shadow & Nói" để nhận đánh giá tức thì.
+            </div>
+          </div>
+        </div>
+
+        <!-- Nút xác nhận hoàn thành (khi đạt điểm) -->
+        <button id="btnComplete" disabled onclick="window.completeLessonSubmission()" class="btn-3d btn-3d-green" style="width: 100%; padding: 14px; font-size: 15px;">
+          ✓ Xác nhận hoàn thành bài &rarr;
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" style="display: none;" class="ps-loading-overlay">
+  <div class="ps-spinner"></div>
+  <p id="loadingText" style="color: #FFFFFF; font-weight: 900; font-size: 15px; margin-top: 14px; text-align: center;">Đang kết nối Gemini AI...</p>
+</div>
+
+<script type="module" src="js/speaking-ps.js"></script>
+  <script type="module" src="../js/auth-lock.js"></script>
+</body>
+</html>

@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phòng Thi Chẩn Đoán Năng Lực - Trạm IELTS</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+
+  <style>
+    :root {
+      --tram-red: #8B1518;
+      --tram-red-hover: #A01B20;
+      --tram-red-shadow: #5E0C0E;
+      --duo-border: #E8E2D8;
+      --duo-shadow: #D3CBC0;
+      --bg-cream: #FAF7F2;
+      --lis-blue: #0284C7;
+      --lis-blue-hover: #0369A1;
+      --lis-blue-shadow: #075985;
+    }
+
+    body {
+      background-color: var(--bg-cream) !important;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+      margin: 0; padding: 16px 14px 80px 14px;
+      color: #261F1D;
+    }
+
+    .runner-container {
+      width: 98vw !important;
+      max-width: 1680px !important;
+      margin: 0 auto !important;
+    }
+
+    /* HEADER PHÒNG THI STICKY */
+    .runner-header {
+      background: #FFFFFF; border: 2.5px solid var(--duo-border); border-bottom: 5px solid var(--duo-shadow);
+      border-radius: 20px; padding: 12px 20px; margin-bottom: 18px; display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      position: sticky; top: 10px; z-index: 100; box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    }
+
+    /* THANH TAB 5 KỸ NĂNG */
+    .skill-tabs-nav {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+    }
+    .skill-tab-pill {
+      background: #FAF7F2; border: 1.5px solid var(--duo-border); border-bottom: 3.5px solid var(--duo-shadow);
+      padding: 7px 14px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #475569;
+      user-select: none; transition: all 0.1s ease;
+    }
+    .skill-tab-pill.active {
+      background: var(--tram-red); color: #FFFFFF; border-color: var(--tram-red-shadow); border-bottom-width: 3.5px;
+    }
+
+    .timer-badge {
+      font-family: monospace; font-size: 18px; font-weight: 900; background: #FEF3C7; color: #92400E;
+      padding: 6px 14px; border-radius: 12px; border: 1.5px solid #FCD34D; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.3s ease;
+    }
+
+    /* VÙNG CHỨA CÂU HỎI (EXAM CARD) */
+    .exam-section-card {
+      background: #FFFFFF; border: 2.5px solid var(--duo-border); border-bottom: 6px solid var(--duo-shadow);
+      border-radius: 22px; padding: 24px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+    }
+
+    .q-item-box {
+      background: #FAF7F2; border: 2px solid var(--duo-border); border-radius: 16px;
+      padding: 18px; margin-bottom: 18px; transition: border-color 0.15s ease;
+    }
+    .q-item-box:hover { border-color: #CBD5E1; }
+
+    /* TWO-TIER STYLES */
+    .tier-2-box {
+      margin-top: 14px; padding: 14px 16px; background: #FFFBEB; border: 2px dashed #F59E0B;
+      border-radius: 14px; animation: slideDown 0.25s ease-out;
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tier-label { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* RADIO OPTION LABELS */
+    .option-label {
+      display: flex; align-items: flex-start; gap: 10px; background: #FFFFFF; border: 1.5px solid #E2E8F0;
+      border-radius: 10px; padding: 10px 14px; margin-top: 8px; cursor: pointer; font-size: 14px; font-weight: 700;
+      transition: all 0.1s ease; user-select: none;
+    }
+    .option-label:hover { border-color: #0284C7; background: #F0F9FF; }
+    .option-label input[type="radio"] { margin-top: 3px; }
+
+    /* AUDIO PLAYER CARD */
+    .audio-player-card {
+      background: #EFF6FF; border: 2px solid #BFDBFE; border-radius: 16px; padding: 16px;
+      margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+
+    /* INPUT & TEXTAREA */
+    .diag-input {
+      width: 100%; box-sizing: border-box; padding: 10px 14px; border: 2px solid var(--duo-border);
+      border-radius: 10px; font-size: 14px; font-weight: 700; font-family: inherit; outline: none; margin-top: 6px;
+    }
+    .diag-input:focus { border-color: var(--tram-red); background: #FFFFFF; }
+
+    .diag-textarea {
+      width: 100%; height: 110px; box-sizing: border-box; padding: 12px; border: 2px solid var(--duo-border);
+      border-radius: 12px; font-size: 14px; font-weight: 700; font-family: inherit; outline: none; resize: vertical; margin-top: 8px;
+    }
+    .diag-textarea:focus { border-color: var(--tram-red); }
+
+    /* 3D BUTTONS DUOLINGO */
+    .btn-3d {
+      border: none; border-radius: 14px; font-family: inherit; font-weight: 900; font-size: 14px;
+      text-transform: uppercase; padding: 12px 24px; display: inline-flex; align-items: center;
+      justify-content: center; gap: 8px; cursor: pointer; text-decoration: none; transition: all 0.08s ease;
+      box-sizing: border-box; white-space: nowrap;
+    }
+    .btn-3d:active { transform: translateY(2px); box-shadow: none !important; }
+    .btn-3d-red { background: var(--tram-red); color: #FFFFFF !important; border-bottom: 4px solid var(--tram-red-shadow); }
+    .btn-3d-red:hover { background: var(--tram-red-hover); }
+    .btn-3d-blue { background: #0284C7; color: #FFFFFF !important; border-bottom: 4px solid #0369A1; }
+    .btn-3d-blue:hover { background: #0369A1; }
+    .btn-3d-white { background: #FFFFFF; color: #261F1D !important; border: 2px solid var(--duo-border); border-bottom: 4px solid var(--duo-shadow); }
+    .btn-3d-white:hover { background: #FAF7F2; }
+
+    /* BẢNG BIỂU TABLE QUESTION CHO LISTENING */
+    .table-question {
+      width: 100%; border-collapse: collapse; background: #FFFFFF; border: 2px solid var(--duo-border);
+      border-radius: 14px; overflow: hidden; margin: 12px 0 16px 0; font-size: 13.5px;
+    }
+    .table-question th {
+      background: #FAF7F2; padding: 10px 12px; border: 1.5px solid var(--duo-border);
+      font-weight: 900; color: #1E293B; text-align: left;
+    }
+    .table-question td {
+      padding: 10px 12px; border: 1.5px solid var(--duo-border); color: #334155;
+      font-weight: 600; line-height: 1.6;
+    }
+
+    /* BĂNG KÝ ÂM TRANSCRIPT */
+    .transcript-line {
+      padding: 6px 10px; border-radius: 8px; margin-bottom: 4px; transition: background 0.12s ease;
+    }
+    .transcript-line:hover { background: #F0FDF4; }
+    .time-stamp-tag {
+      font-family: monospace; font-size: 11.5px; font-weight: 900; background: #E0F2FE;
+      color: #0284C7; padding: 2px 6px; border-radius: 5px; margin-right: 8px; user-select: none;
+    }
+    .transcript-line .kw { background: #FEF08A; font-weight: 800; padding: 0 4px; border-radius: 4px; }
+    .transcript-line.active-audio-line { background: #FEF9C3; border-left: 4px solid #EAB308; }
+
+    /* =========================================================================
+       CSS RIÊNG CHO CỔNG KHẢO SÁT KỲ VỌNG ONBOARDING INTAKE MODAL
+       ========================================================================= */
+    .intake-pill-btn {
+      background: #FFFFFF; border: 2px solid var(--duo-border); border-bottom: 4px solid var(--duo-shadow);
+      border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 800; color: #334155;
+      cursor: pointer; text-align: left; transition: all 0.1s ease; user-select: none;
+    }
+    .intake-pill-btn:hover { border-color: #0284C7; background: #F0F9FF; }
+    .intake-pill-btn.selected {
+      background: #EFF6FF !important; border-color: #0284C7 !important; border-bottom: 4px solid #0369A1 !important;
+      color: #0369A1 !important; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.15);
+    }
+    .intake-pill-btn.selected-band {
+      background: #FEF2F2 !important; border-color: var(--tram-red) !important; border-bottom: 4px solid var(--tram-red-shadow) !important;
+      color: var(--tram-red) !important; font-size: 16px !important; font-weight: 900 !important; text-align: center !important;
+    }
+  </style>
+</head>
+<body>
+
+<!-- =========================================================================
+     CỔNG KHẢO SÁT KỲ VỌNG & TIỀN SỬ HỌC THUẬT (1 PHÚT TRƯỚC KHI BẮT ĐẦU TEST)
+     ========================================================================= -->
+<div id="diagOnboardingIntakeModal" style="display: none; position: fixed; inset: 0; z-index: 999999; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #FFFFFF; border: 3px solid var(--duo-border); border-bottom: 7px solid var(--duo-shadow); border-radius: 26px; max-width: 760px; width: 100%; max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px rgba(0,0,0,0.4);">
+    
+    <!-- HEADER KHẢO SÁT -->
+    <div style="padding: 18px 24px; background: var(--tram-red); color: white; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--tram-red-shadow);">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 26px;">🎯</span>
+        <div>
+          <h3 style="margin: 0; font-size: 18px; font-weight: 900; text-transform: uppercase;">
+            THIẾT LẬP MỤC TIÊU & HỒ SƠ HỌC THUẬT (30 GIÂY)
+          </h3>
+          <div style="font-size: 12px; opacity: 0.95; font-weight: 600;">
+            Hệ thống AI sẽ dùng thông tin này để khóa mục tiêu và băm lộ trình 5 chặng chuẩn xác cho em.
+          </div>
+        </div>
+      </div>
+      <span id="intakeStepIndicator" style="background: #FEF08A; color: #854D0E; font-size: 12px; font-weight: 900; padding: 4px 10px; border-radius: 8px;">
+        Bước 1/4
+      </span>
+    </div>
+
+    <!-- NỘI DUNG 4 BƯỚC KHẢO SÁT -->
+    <div style="padding: 24px; overflow-y: auto; flex: 1;" id="intakeModalBody">
+      
+      <!-- BƯỚC 1: HỌC LỰC Ở TRƯỜNG -->
+      <div id="intakeStep_1" class="intake-step-pane">
+        <b style="font-size: 15px; color: var(--tram-red); display: block; margin-bottom: 12px;">
+          📚 1. Bối cảnh học tập hiện tại của em:
+        </b>
+
+        <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Em đang là:</label>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px;">
+          <div class="intake-pill-btn selected" onclick="window.selectIntakeOption('studentRole', 'Học sinh Cấp 3', this)">🎓 Cấp 3 (Lớp 10-12)</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('studentRole', 'Học sinh Cấp 2', this)">🎒 Cấp 2 (Lớp 6-9)</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('studentRole', 'Sinh viên Đại học', this)">🏛️ Sinh viên Đại học</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('studentRole', 'Người đi làm', this)">💼 Đã đi làm</div>
+        </div>
+
+        <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Loại hình trường đang theo học:</label>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px;">
+          <div class="intake-pill-btn selected" onclick="window.selectIntakeOption('schoolType', 'Trường Công lập thường', this)">🏫 Công lập thường</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('schoolType', 'Trường Chuyên / Lớp chọn', this)">🏆 Trường Chuyên / Chọn</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('schoolType', 'Trường Tư thục / Song ngữ', this)">✨ Tư thục / Song ngữ</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('schoolType', 'Trường Quốc tế 100%', this)">🌍 Quốc tế 100%</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">ĐTB Tiếng Anh kỳ gần nhất:</label>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('schoolEnglishGpa', 'Dưới 6.5', this)">Dưới 6.5</div>
+              <div class="intake-pill-btn selected" onclick="window.selectIntakeOption('schoolEnglishGpa', '6.5 - 7.9', this)">6.5 - 7.9</div>
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('schoolEnglishGpa', '8.0 - 8.9', this)">8.0 - 8.9</div>
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('schoolEnglishGpa', '9.0 trở lên', this)">9.0+ (Xuất sắc)</div>
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Điểm thi chuyển cấp / ĐH (nếu có):</label>
+            <input type="text" id="intakeSchoolExamScore" class="diag-input" placeholder="Ví dụ: Vào 10 được 8.5..." style="margin-top: 0; padding: 10px;">
+            <div style="font-size: 11.5px; color: #64748B; margin-top: 6px; font-weight: 600;">(Điền nếu nhớ, không nhớ có thể bỏ trống)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BƯỚC 2: TIỀN SỬ IELTS (ĐÃ CẬP NHẬT 3 NÚT & BẢNG 5 Ô ĐIỂM DYNAMIC) -->
+      <div id="intakeStep_2" class="intake-step-pane" style="display: none;">
+        <b style="font-size: 15px; color: var(--tram-red); display: block; margin-bottom: 12px;">
+          📖 2. Tiền sử học và thi IELTS trước đây:
+        </b>
+
+        <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Kinh nghiệm luyện thi IELTS:</label>
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px;">
+          <div class="intake-pill-btn selected" onclick="window.selectIntakeOption('ieltsExperience', 'Mới bắt đầu tìm hiểu', this)">🌱 Mới bắt đầu tìm hiểu, chưa học IELTS bao giờ</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('ieltsExperience', 'Tự học tài liệu ở nhà', this)">📚 Đã tự học ngữ pháp / từ vựng tại nhà</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('ieltsExperience', 'Đã học 1-2 khóa ở trung tâm khác', this)">🏫 Đã từng học 1-2 khóa tại trung tâm khác</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('ieltsExperience', 'Đang trong giai đoạn luyện đề', this)">🔥 Đang cày đề thi thật (Cambridge / Forecast)</div>
+        </div>
+
+        <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Em đã từng thi thử hoặc thi thật ở đâu chưa?</label>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;">
+          <div class="intake-pill-btn selected" onclick="window.selectPriorTestingType('Chưa từng thi', this)">
+            ❌ Chưa từng thi
+          </div>
+          <div class="intake-pill-btn" onclick="window.selectPriorTestingType('Thi thử bên ngoài / Trung tâm khác', this)">
+            📝 Đã thi thử bên ngoài
+          </div>
+          <div class="intake-pill-btn" onclick="window.selectPriorTestingType('Thi thật tại IDP / British Council', this)">
+            🎖️ Đã thi thật IDP / BC
+          </div>
+        </div>
+
+        <!-- BẢNG ĐIỀN ĐIỂM DYNAMIC: CHỈ HIỆN KHI BẤM "THI THỬ" HOẶC "THI THẬT" (KHÔNG BẮT BUỘC ĐIỀN ĐỦ) -->
+        <div id="intakePriorScoreBox" style="display: none; background: #FFFDF7; border: 2px dashed #F59E0B; border-radius: 14px; padding: 14px; margin-top: 10px; animation: slideDown 0.2s ease-out;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span id="intakeScoreBoxTitle" style="font-size: 12.5px; font-weight: 900; color: #92400E; text-transform: uppercase;">
+              📊 Điểm số đạt được trong lần thi gần nhất:
+            </span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px;">
+            <div>
+              <label style="font-size: 11px; font-weight: 800; color: #64748B; display: block; margin-bottom: 3px; text-align: center;">OVERALL</label>
+              <input type="text" id="intakePriorOverall" class="diag-input" placeholder="VD: 5.5" style="margin-top: 0; padding: 8px; text-align: center; font-weight: 900; color: var(--tram-red);">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 800; color: #64748B; display: block; margin-bottom: 3px; text-align: center;">LISTENING</label>
+              <input type="text" id="intakePriorLis" class="diag-input" placeholder="VD: 6.0" style="margin-top: 0; padding: 8px; text-align: center; font-weight: 800; color: #0284C7;">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 800; color: #64748B; display: block; margin-bottom: 3px; text-align: center;">READING</label>
+              <input type="text" id="intakePriorRead" class="diag-input" placeholder="VD: 5.5" style="margin-top: 0; padding: 8px; text-align: center; font-weight: 800; color: var(--tram-red);">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 800; color: #64748B; display: block; margin-bottom: 3px; text-align: center;">WRITING</label>
+              <input type="text" id="intakePriorWrite" class="diag-input" placeholder="VD: 5.0" style="margin-top: 0; padding: 8px; text-align: center; font-weight: 800; color: #7C3AED;">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 800; color: #64748B; display: block; margin-bottom: 3px; text-align: center;">SPEAKING</label>
+              <input type="text" id="intakePriorSpeak" class="diag-input" placeholder="VD: 5.0" style="margin-top: 0; padding: 8px; text-align: center; font-weight: 800; color: #D97706;">
+            </div>
+          </div>
+          <div style="font-size: 11.5px; color: #92400E; font-weight: 600;">(Em chỉ cần điền các điểm em nhớ, nếu không nhớ hết có thể để trống và bấm tiếp tục)</div>
+        </div>
+      </div>
+
+      <!-- BƯỚC 3: MỤC TIÊU BAND & DEADLINE (CỐT LÕI) -->
+      <div id="intakeStep_3" class="intake-step-pane" style="display: none;">
+        <b style="font-size: 15px; color: var(--tram-red); display: block; margin-bottom: 6px;">
+          🎯 3. Mục tiêu Band bắt buộc & Hạn chót cần bằng:
+        </b>
+        <p style="font-size: 12.5px; color: #64748B; margin: 0 0 12px 0; font-weight: 700;">
+          Hệ thống sẽ khóa con số này để tính toán chính xác số buổi học và học phí.
+        </p>
+
+        <label style="font-size: 13px; font-weight: 900; color: #1E293B; display: block; margin-bottom: 6px;">
+          MỤC TIÊU OVERALL BAND EM MUỐN ĐẠT: <span style="color: var(--tram-red);">*</span>
+        </label>
+        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px;">
+          <div class="intake-pill-btn intake-pill-band" onclick="window.selectIntakeBand('5.5', this)">5.5</div>
+          <div class="intake-pill-btn intake-pill-band" onclick="window.selectIntakeBand('6.0', this)">6.0</div>
+          <div class="intake-pill-btn intake-pill-band selected-band" onclick="window.selectIntakeBand('6.5', this)">6.5</div>
+          <div class="intake-pill-btn intake-pill-band" onclick="window.selectIntakeBand('7.0', this)">7.0</div>
+          <div class="intake-pill-btn intake-pill-band" onclick="window.selectIntakeBand('7.5+', this)">7.5+</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <div>
+            <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Mục đích học IELTS chính:</label>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <div class="intake-pill-btn selected" onclick="window.selectIntakeOption('purpose', 'Xét tuyển Đại học Top đầu', this)">🏛️ Xét tuyển Đại học</div>
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('purpose', 'Săn học bổng / Đi du học', this)">✈️ Săn học bổng / Du học</div>
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('purpose', 'Tốt nghiệp ĐH / Ra trường', this)">🎓 Chuẩn đầu ra ĐH</div>
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('purpose', 'Định cư / Công việc', this)">💼 Định cư / Công việc</div>
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Hạn chót em cần bằng:</label>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('deadline', 'Dưới 3 tháng (Cần gấp)', this)">⚡ Gấp: Dưới 3 tháng</div>
+              <div class="intake-pill-btn selected" onclick="window.selectIntakeOption('deadline', '4 - 6 tháng (Chuẩn)', this)">⏳ Tiêu chuẩn: 4 - 6 tháng</div>
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('deadline', '9 - 12 tháng (Dài hạn)', this)">📅 Dài hạn: 9 - 12 tháng</div>
+              <div class="intake-pill-btn" onclick="window.selectIntakeOption('deadline', 'Chưa có deadline', this)">🌱 Chưa có deadline cụ thể</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BƯỚC 4: TỬ HUYỆT & THÓI QUEN HỌC -->
+      <div id="intakeStep_4" class="intake-step-pane" style="display: none;">
+        <b style="font-size: 15px; color: var(--tram-red); display: block; margin-bottom: 12px;">
+          ⚡ 4. Kỹ năng sợ nhất & Quỹ thời gian tự cày:
+        </b>
+
+        <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Em tự thấy mình sợ hoặc tự ti nhất môn nào?</label>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 16px;">
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('fearedSkill', 'Listening (Nghe trôi băng)', this)">🎧 Listening (Nghe không kịp)</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('fearedSkill', 'Reading (Đọc chậm, từ khó)', this)">📖 Reading (Đọc chậm, nhiều từ mới)</div>
+          <div class="intake-pill-btn selected" onclick="window.selectIntakeOption('fearedSkill', 'Writing (Bí ý tưởng, sợ viết)', this)">✍️ Writing (Bí ý tưởng, sợ sai ngữ pháp)</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('fearedSkill', 'Speaking (Ngại nói, khựng)', this)">🎤 Speaking (Ngại nói, phản xạ chậm)</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('fearedSkill', 'Yếu đều cả 4 kỹ năng', this)">⚠️ Yếu đều cả 4 kỹ năng</div>
+        </div>
+
+        <label style="font-size: 13px; font-weight: 800; color: #1E293B; display: block; margin-bottom: 6px;">Mỗi ngày em có thể dành bao nhiêu tiếng để tự học BTVN ở nhà?</label>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('dailyStudyHours', '1 tiếng/ngày', this)">⏳ ~1 tiếng / ngày</div>
+          <div class="intake-pill-btn selected" onclick="window.selectIntakeOption('dailyStudyHours', '1.5 tiếng/ngày', this)">⚡ 1.5 tiếng (Chuẩn của Trạm)</div>
+          <div class="intake-pill-btn" onclick="window.selectIntakeOption('dailyStudyHours', '2 - 3 tiếng/ngày', this)">🔥 2 - 3 tiếng (Cày tối đa)</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FOOTER ĐIỀU HƯỚNG TỪNG BƯỚC -->
+    <div style="padding: 16px 24px; background: #FAF7F2; border-top: 2px solid var(--duo-border); display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+      <button type="button" id="btnIntakePrev" onclick="window.navIntakeStep(-1)" class="btn-3d btn-3d-white" style="display: none; padding: 10px 18px; font-size: 13px;">
+        &larr; Quay lại
+      </button>
+
+      <div style="flex: 1;"></div>
+
+      <button type="button" id="btnIntakeNext" onclick="window.navIntakeStep(1)" class="btn-3d btn-3d-blue" style="padding: 10px 22px; font-size: 13px;">
+        Tiếp theo &rarr;
+      </button>
+
+      <button type="button" id="btnIntakeFinish" onclick="window.finishIntakeAndStartTest()" class="btn-3d btn-3d-red" style="display: none; padding: 12px 26px; font-size: 14px; box-shadow: 0 4px 12px rgba(139, 21, 24, 0.3);">
+        🚀 Xong! Bắt Đầu Tính Giờ Làm Bài Thi &rarr;
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div class="runner-container">
+
+  <!-- HEADER PHÒNG THI STICKY -->
+  <div class="runner-header">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <a href="index-diag.html" class="btn-3d btn-3d-white" style="padding: 7px 12px; font-size: 12px;" onclick="return confirm('Em có chắc muốn tạm dừng bài thi chẩn đoán này?')">
+        ✕ Thoát
+      </a>
+      <span style="font-size: 15px; font-weight: 900; color: var(--tram-red);" id="currentTestTitle">
+        ĐỀ THI CHẨN ĐOÁN
+      </span>
+    </div>
+
+    <!-- 5 TAB KỸ NĂNG -->
+    <div class="skill-tabs-nav" id="skillTabsBar">
+      <div class="skill-tab-pill active" id="tabNav_grammar" onclick="window.switchSkillSection('grammar')">
+        1. Ngữ pháp & Từ vựng
+      </div>
+      <div class="skill-tab-pill" id="tabNav_listening" onclick="window.switchSkillSection('listening')">
+        2. Listening
+      </div>
+      <div class="skill-tab-pill" id="tabNav_reading" onclick="window.switchSkillSection('reading')">
+        3. Reading
+      </div>
+      <div class="skill-tab-pill" id="tabNav_writing" onclick="window.switchSkillSection('writing')">
+        4. Writing
+      </div>
+      <div class="skill-tab-pill" id="tabNav_speaking" onclick="window.switchSkillSection('speaking')">
+        5. Speaking
+      </div>
+    </div>
+
+    <!-- ĐỒNG HỒ ĐẾM NGƯỢC TỔNG THỂ -->
+    <div class="timer-badge" id="sectionTimerBadge">
+      <i class="fa-solid fa-clock"></i> <span id="sectionTimerDisplay">00:00</span>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PHẦN 1: NGỮ PHÁP TRỌNG TÂM & TỪ VỰNG HỌC THUẬT
+       ========================================================================= -->
+  <div id="section_grammar" class="exam-section-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #F4EFEB; padding-bottom: 12px; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
+      <div>
+        <h3 style="margin: 0; color: #059669; font-size: 18px; font-weight: 900;">
+          <i class="fa-solid fa-shapes"></i> PHẦN 1: NGỮ PHÁP TRỌNG TÂM & TỪ VỰNG HỌC THUẬT
+        </h3>
+        <p style="margin: 4px 0 0 0; font-size: 13px; font-weight: 700; color: #64748B;">
+          Đo tốc độ phản xạ nhận diện ngữ pháp và vốn từ học thuật. Hãy chọn đáp án nhanh và chính xác nhất.
+        </p>
+      </div>
+      <span style="font-size: 12px; font-weight: 900; background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 10px;">
+        Phần 1/5
+      </span>
+    </div>
+
+    <div id="grammarQuestionsMount">
+      <div style="text-align: center; padding: 30px; font-weight: 800; color: #64748B;">
+        ⏳ Đang chuẩn bị ngân hàng câu hỏi...
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; margin-top: 24px;">
+      <button type="button" onclick="window.switchSkillSection('listening')" class="btn-3d btn-3d-blue">
+        Tiếp tục sang phần Listening &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PHẦN 2: LISTENING (AUDIO PLAYER CHUẨN & NẠP ĐỘNG TỪ FILE JSON)
+       ========================================================================= -->
+  <div id="section_listening" class="exam-section-card" style="display: none;">
+    <div style="border-bottom: 2px solid #F4EFEB; padding-bottom: 12px; margin-bottom: 16px;">
+      <h3 style="margin: 0; color: #0284C7; font-size: 18px; font-weight: 900;">
+        <i class="fa-solid fa-headphones"></i> PHẦN 2: KIỂM TRA PHẢN XẠ ÂM THANH (LISTENING)
+      </h3>
+      <p style="margin: 4px 0 0 0; font-size: 13px; font-weight: 700; color: #64748B;">
+        Nghe audio và chọn đáp án trắc nghiệm hoặc điền thông tin vào chỗ trống. Bấm tab Part để tự động nhảy đúng mốc giây phát sóng.
+      </p>
+    </div>
+
+    <!-- KHUNG AUDIO PLAYER TỰ ĐỘNG CHUẨN HOÁ -->
+    <div class="audio-player-card" id="audioPlayerWrapper">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 44px; height: 44px; border-radius: 14px; background: #0284C7; color: white; display: flex; align-items: center; justify-content: center; font-size: 20px;">
+          <i class="fa-solid fa-volume-high"></i>
+        </div>
+        <div>
+          <b style="font-size: 14.5px; color: #0C4A6E;" id="currentAudioLabel">Audio Bài Nghe Khảo Thí</b>
+          <div style="font-size: 12px; color: #0284C7; font-weight: 700;">Băng nghe chuẩn khảo thí IELTS Cambridge</div>
+        </div>
+      </div>
+
+      <audio id="diagAudioPlayer" controls style="height: 40px; outline: none;"></audio>
+    </div>
+
+    <div id="listeningQuestionsMount">
+      <div style="text-align: center; padding: 30px; font-weight: 800; color: #64748B;">
+        ⏳ Đang nạp dữ liệu bài thi nghe...
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 24px;">
+      <button type="button" onclick="window.switchSkillSection('grammar')" class="btn-3d btn-3d-white">
+        &larr; Quay lại Ngữ pháp
+      </button>
+      <button type="button" onclick="window.switchSkillSection('reading')" class="btn-3d btn-3d-blue">
+        Tiếp tục sang phần Reading &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PHẦN 3: READING (TWO-TIER HOẶC CHUẨN CAMBRIDGE 21)
+       ========================================================================= -->
+  <div id="section_reading" class="exam-section-card" style="display: none;">
+    <div style="border-bottom: 2px solid #F4EFEB; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: gap: 10px;">
+      <div>
+        <h3 style="margin: 0; color: var(--tram-red); font-size: 18px; font-weight: 900;">
+          <i class="fa-solid fa-book-open"></i> PHẦN 3: READING CHẨN ĐOÁN (NẠP ĐỘNG TỪ FILE JSON)
+        </h3>
+        <p style="margin: 4px 0 0 0; font-size: 13px; font-weight: 700; color: #64748B;">
+          Đọc kỹ đoạn trích dẫn và trả lời. Ở dạng Two-Tier, bắt buộc chọn đúng cả 2 tầng mới tính điểm.
+        </p>
+      </div>
+      <span style="font-size: 12px; font-weight: 900; background: #FEE2E2; color: #991B1B; padding: 4px 10px; border-radius: 10px; border: 1px solid #FCA5A5;">
+        Cơ chế Chống Đoán Mò
+      </span>
+    </div>
+
+    <div id="readingQuestionsMount">
+      <div style="text-align: center; padding: 30px; font-weight: 800; color: #64748B;">
+        ⏳ Đang nạp dữ liệu bài đọc...
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 24px;">
+      <button type="button" onclick="window.switchSkillSection('listening')" class="btn-3d btn-3d-white">
+        &larr; Quay lại Listening
+      </button>
+      <button type="button" onclick="window.switchSkillSection('writing')" class="btn-3d btn-3d-blue">
+        Tiếp tục sang phần Writing &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PHẦN 4: WRITING DỊCH THUẬT & DÀN Ý (ĐIỀU KHIỂN BỞI DIAG-WRITING.JS)
+       ========================================================================= -->
+  <div id="section_writing" class="exam-section-card" style="display: none;">
+    <div id="writingMountContainer">
+      <div style="text-align: center; padding: 30px; font-weight: 800; color: #64748B;">
+        ⏳ Đang nạp dữ liệu bài thi Viết...
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 24px;">
+      <button type="button" onclick="window.switchSkillSection('reading')" class="btn-3d btn-3d-white">
+        &larr; Quay lại Reading
+      </button>
+      <button type="button" onclick="window.switchSkillSection('speaking')" class="btn-3d btn-3d-blue">
+        Tiếp tục sang phần Speaking &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PHẦN 5: SPEAKING (CONTAINER NẠP ĐỘNG & BẢO TOÀN NÚT NỘP BÀI TỔNG THỂ)
+       ========================================================================= -->
+  <div id="section_speaking" class="exam-section-card" style="display: none;">
+    
+    <!-- KHUNG MOUNT ĐỘNG NƠI DIAG-SPEAKING.JS TỰ ĐỘNG ĐỔ CÂU HỎI -->
+    <div id="speakingQuestionsMount">
+      <div style="text-align: center; padding: 36px 20px; font-weight: 800; color: #64748B;">
+        ⏳ Đang nạp danh sách câu hỏi Speaking từ hệ thống...
+      </div>
+    </div>
+
+    <!-- KHU VỰC CỐ ĐỊNH: NÚT NỘP BÀI TỔNG THỂ -->
+    <div style="margin-top: 28px; border-top: 2px dashed #E8E2D8; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <button type="button" onclick="window.switchSkillSection('writing')" class="btn-3d btn-3d-white">
+        &larr; Quay lại Writing
+      </button>
+
+      <button type="button" id="btnSubmitFullDiagnostic" onclick="window.submitDiagnosticExam()" class="btn-3d btn-3d-red" style="padding: 14px 28px; font-size: 15px; box-shadow: 0 4px 14px rgba(139, 21, 24, 0.35);">
+        🏁 HOÀN THÀNH & NỘP BÀI CHẨN ĐOÁN
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- LOGIC ĐIỀU KHIỂN CỔNG KHẢO SÁT KỲ VỌNG ONBOARDING -->
+<script>
+  let currentIntakeStep = 1;
+  const intakeAnswers = {
+    studentRole: 'Học sinh Cấp 3',
+    schoolType: 'Trường Công lập thường',
+    schoolEnglishGpa: '6.5 - 7.9',
+    schoolExamScore: '',
+    ieltsExperience: 'Mới bắt đầu tìm hiểu',
+    priorTesting: 'Chưa từng thi',
+    priorScores: {
+      overall: '',
+      listening: '',
+      reading: '',
+      writing: '',
+      speaking: ''
+    },
+    targetBand: '6.5',
+    purpose: 'Xét tuyển Đại học Top đầu',
+    deadline: '4 - 6 tháng (Chuẩn)',
+    fearedSkill: 'Writing (Bí ý tưởng, sợ viết)',
+    dailyStudyHours: '1.5 tiếng/ngày'
+  };
+
+  window.selectIntakeOption = function(key, val, el) {
+    intakeAnswers[key] = val;
+    const parent = el.parentElement;
+    if (parent) {
+      parent.querySelectorAll('.intake-pill-btn').forEach(btn => btn.classList.remove('selected'));
+    }
+    el.classList.add('selected');
+  };
+
+  // HÀM CHỌN 3 NÚT PHÂN LOẠI THI THỬ / THI THẬT & TRƯỢT MỞ BẢNG ĐIỂM
+  window.selectPriorTestingType = function(type, el) {
+    intakeAnswers.priorTesting = type;
+    const parent = el.parentElement;
+    if (parent) {
+      parent.querySelectorAll('.intake-pill-btn').forEach(btn => btn.classList.remove('selected'));
+    }
+    el.classList.add('selected');
+
+    const scoreBox = document.getElementById('intakePriorScoreBox');
+    const boxTitle = document.getElementById('intakeScoreBoxTitle');
+
+    if (scoreBox) {
+      if (type === 'Chưa từng thi') {
+        scoreBox.style.display = 'none';
+      } else {
+        scoreBox.style.display = 'block';
+        if (boxTitle) {
+          boxTitle.innerText = type.includes('IDP')
+            ? '🎖️ Điểm thi thật tại IDP / British Council (lần gần nhất):'
+            : '📝 Điểm thi thử bên ngoài (lần gần nhất):';
+        }
+      }
+    }
+  };
+
+  window.selectIntakeBand = function(bandStr, el) {
+    intakeAnswers.targetBand = bandStr;
+    const parent = el.parentElement;
+    if (parent) {
+      parent.querySelectorAll('.intake-pill-band').forEach(btn => btn.classList.remove('selected-band'));
+    }
+    el.classList.add('selected-band');
+  };
+
+  window.navIntakeStep = function(delta) {
+    currentIntakeStep += delta;
+    if (currentIntakeStep < 1) currentIntakeStep = 1;
+    if (currentIntakeStep > 4) currentIntakeStep = 4;
+
+    for (let i = 1; i <= 4; i++) {
+      const pane = document.getElementById('intakeStep_' + i);
+      if (pane) pane.style.display = (i === currentIntakeStep) ? 'block' : 'none';
+    }
+
+    const indicator = document.getElementById('intakeStepIndicator');
+    if (indicator) indicator.innerText = `Bước ${currentIntakeStep}/4`;
+
+    const btnPrev = document.getElementById('btnIntakePrev');
+    const btnNext = document.getElementById('btnIntakeNext');
+    const btnFinish = document.getElementById('btnIntakeFinish');
+
+    if (btnPrev) btnPrev.style.display = currentIntakeStep > 1 ? 'inline-flex' : 'none';
+    if (btnNext) btnNext.style.display = currentIntakeStep < 4 ? 'inline-flex' : 'none';
+    if (btnFinish) btnFinish.style.display = currentIntakeStep === 4 ? 'inline-flex' : 'none';
+  };
+
+  window.finishIntakeAndStartTest = function() {
+    const scoreInp = document.getElementById('intakeSchoolExamScore');
+    if (scoreInp) intakeAnswers.schoolExamScore = scoreInp.value.trim();
+
+    // Thu thập điểm cũ nếu có (không bắt buộc, để trống vẫn qua mượt mà)
+    intakeAnswers.priorScores = {
+      overall: document.getElementById('intakePriorOverall')?.value?.trim() || '',
+      listening: document.getElementById('intakePriorLis')?.value?.trim() || '',
+      reading: document.getElementById('intakePriorRead')?.value?.trim() || '',
+      writing: document.getElementById('intakePriorWrite')?.value?.trim() || '',
+      speaking: document.getElementById('intakePriorSpeak')?.value?.trim() || ''
+    };
+
+    intakeAnswers.completedAt = new Date().toISOString();
+
+    // Lưu ngay vào localStorage của học sinh để diag-engine bốc khi nộp bài
+    try {
+      localStorage.setItem('ielts_student_intake_profile', JSON.stringify(intakeAnswers));
+      localStorage.setItem('ielts_student_target_band', intakeAnswers.targetBand || '6.5');
+    } catch (e) {}
+
+    const modal = document.getElementById('diagOnboardingIntakeModal');
+    if (modal) modal.style.display = 'none';
+
+    // Bắt đầu kích hoạt đồng hồ đếm giây phòng thi
+    if (window.diagEngine?.snapshotSync?.startTimer) {
+      window.diagEngine.snapshotSync.startTimer();
+    }
+  };
+
+  // Tự động kiểm tra: Nếu vào xem lại bài cũ (có attemptId) thì tuyệt đối KHÔNG hiện popup
+  document.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isReview = !!urlParams.get('attemptId');
+    if (!isReview) {
+      const modal = document.getElementById('diagOnboardingIntakeModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        // Tạm dừng đồng hồ cho đến khi học sinh click Xong
+        if (window.diagEngine?.snapshotSync?.stopTimer) {
+          window.diagEngine.snapshotSync.stopTimer();
+        }
+      }
+    }
+  });
+</script>
+
+<!-- MODULE ĐIỀU KHIỂN CHÍNH -->
+<script type="module" src="js-diag/diag-engine.js"></script>
+</body>
+</html>

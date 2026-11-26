@@ -1,0 +1,409 @@
+/* ==========================================================================
+   listening/css-l/listening.css
+   DUOLINGO X TRẠM IELTS THEME SYSTEM (IELTS LISTENING MODULE)
+   - BẢN ĐẦY ĐỦ 100% TẤT CẢ CÁC CLASS CŨ KHÔNG BỊ MẤT DÒNG NÀO
+   - Cỡ chữ chuẩn thi máy (14.5px, không bị to quá mức)
+   - Thêm layout 2 cột cho Kéo thả Matching
+   ========================================================================== */
+
+:root {
+  --bg-cream: #FAF7F2;
+  --bg-card: #FFFFFF;
+  --bg-subcard: #F7F4EE;
+
+  /* Màu chủ đạo Banner 4 (IELTS Listening) */
+  --lis-blue: #0284C7;
+  --lis-blue-hover: #0369A1;
+  --lis-blue-shadow: #075985;
+  --lis-blue-light: #E0F2FE;
+
+  --duo-green: #22C55E;
+  --duo-green-shadow: #15803D;
+  --duo-gold: #FFC800;
+  --duo-gold-shadow: #CC8800;
+
+  --border-color: #E8E2D8;
+  --border-shadow: #D3CBC0;
+
+  --text-main: #261F1D;
+  --text-muted: #756D68;
+}
+
+/* ÉP 100% THẺ DÙNG CHUNG FONT PLUS JAKARTA SANS */
+*, select, option, input, button, textarea {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-cream) !important;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="%230284C7" stroke-width="8" opacity="0.045"/><rect x="15" y="44" width="70" height="12" rx="2" fill="%230284C7" opacity="0.045"/></svg>');
+  background-repeat: repeat;
+  background-size: 130px 130px;
+  color: var(--text-main);
+  line-height: 1.55;
+  font-size: 14.5px !important;
+}
+
+.container-lis {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 22px 18px 80px 18px;
+}
+
+/* NÚT BẤM 3D CHUNKY */
+.btn-3d {
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border: none;
+  border-radius: 16px;
+  padding: 10px 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: all 0.08s ease;
+  white-space: nowrap;
+}
+.btn-3d:active {
+  transform: translateY(3px);
+  box-shadow: none !important;
+}
+
+.btn-3d-blue {
+  background: var(--lis-blue);
+  color: #FFFFFF !important;
+  border-bottom: 5px solid var(--lis-blue-shadow);
+}
+.btn-3d-blue:hover { background: var(--lis-blue-hover); }
+
+.btn-3d-green {
+  background: var(--duo-green);
+  color: #FFFFFF !important;
+  border-bottom: 5px solid var(--duo-green-shadow);
+}
+.btn-3d-green:hover { background: #16A34A; }
+
+.btn-3d-white {
+  background: #FFFFFF;
+  color: var(--text-main) !important;
+  border: 2px solid var(--border-color);
+  border-bottom: 4.5px solid var(--border-shadow);
+}
+.btn-3d-white:hover { background: #FAF7F2; }
+
+/* AUDIO PLAYER DUOLINGO 3D */
+.audio-player-container {
+  background: #FFFFFF;
+  border: 2.5px solid var(--border-color);
+  border-bottom: 5px solid var(--border-shadow);
+  border-radius: 20px;
+  padding: 12px 18px;
+  margin-bottom: 18px;
+}
+.audio-player-element {
+  width: 100%;
+  height: 42px;
+  outline: none;
+}
+
+/* TỪNG DÒNG TRANSCRIPT */
+.transcript-line {
+  padding: 8px 12px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: all 0.2s ease;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+}
+.transcript-line:hover {
+  background-color: #FAF7F2;
+}
+.transcript-line.playing-active {
+  background-color: #FFFDF0 !important;
+  color: #854D0E !important;
+  border-left: 5px solid #FFC800 !important;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(255, 200, 0, 0.25);
+  font-weight: 800;
+}
+
+.time-stamp-tag {
+  font-size: 11.5px;
+  color: #0369A1;
+  margin-right: 8px;
+  font-weight: 900;
+  background: #E0F2FE;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid #BAE6FD;
+}
+
+/* THANH ĐIỀU HƯỚNG ĐÁY & CÁC Ô SỐ CÂU [1] [2]... */
+.bottom-nav-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: #FFFFFF;
+  border-top: 2.5px solid var(--border-color);
+  padding: 8px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 1000;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  gap: 12px;
+}
+
+.parts-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.part-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.part-nav-group.active-part {
+  border: 2px solid #BAE6FD;
+  background: #F0F9FF;
+  color: #0369A1;
+  font-weight: 900;
+}
+.part-nav-group.inactive-part {
+  border: 1.5px solid var(--border-color);
+  background: #FAF7F2;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.q-badge-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 2px solid var(--border-color);
+  border-bottom: 3px solid var(--border-shadow);
+  background: #FFFFFF;
+  color: var(--text-main);
+  font-weight: 900;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.1s ease;
+}
+.q-badge-btn:hover {
+  border-color: var(--lis-blue);
+  color: var(--lis-blue);
+}
+.q-badge-btn:active {
+  transform: translateY(2px);
+  border-bottom-width: 1.5px;
+}
+
+.q-badge-btn.status-correct {
+  background: #22C55E !important;
+  color: #FFFFFF !important;
+  border-color: #16A34A !important;
+  border-bottom-color: #15803D !important;
+}
+.q-badge-btn.status-incorrect {
+  background: #8B1518 !important;
+  color: #FFFFFF !important;
+  border-color: #630D10 !important;
+  border-bottom-color: #45080A !important;
+}
+
+.btn-submit-bar {
+  background: var(--duo-green);
+  color: #FFFFFF !important;
+  border: none;
+  border-bottom: 4px solid var(--duo-green-shadow);
+  padding: 9px 20px;
+  border-radius: 14px;
+  font-weight: 900;
+  font-size: 13.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.btn-submit-bar:hover { background: #16A34A; }
+.btn-submit-bar:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+/* =========================================================================
+   STYLE HIỂN THỊ KẾT QUẢ TRỰC QUAN CHO CÂU HỎI SAU KHI NỘP BÀI
+   ========================================================================= */
+
+/* 1. Lựa chọn MCQ học sinh chọn ĐÚNG */
+.mcq-option-item.is-user-correct {
+  background: #F0FDF4 !important;
+  border-color: #22C55E !important;
+  border-bottom: 4px solid #16A34A !important;
+}
+.mcq-option-item.is-user-correct .mcq-badge {
+  background: #22C55E !important;
+  color: #FFFFFF !important;
+}
+
+/* 2. Lựa chọn MCQ học sinh chọn SAI */
+.mcq-option-item.is-user-wrong {
+  background: #FFF5F5 !important;
+  border-color: #EF4444 !important;
+  border-bottom: 4px solid #DC2626 !important;
+}
+.mcq-option-item.is-user-wrong .mcq-badge {
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+}
+
+/* 3. Đánh dấu viền đáp án chính xác của đề */
+.mcq-option-item.is-official-key {
+  position: relative;
+  outline: 2.5px dashed #22C55E;
+  outline-offset: 1px;
+}
+.mcq-option-item.is-official-key::after {
+  content: '✓ ĐÁP ÁN CHUẨN';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #DCFCE7;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #86EFAC;
+}
+
+/* 4. Ô Dropzone của Matching khi ĐÚNG / SAI */
+.dropzone-box.is-correct {
+  border-color: #22C55E !important;
+  border-style: solid !important;
+  background: #F0FDF4 !important;
+}
+.dropzone-box.is-wrong {
+  border-color: #EF4444 !important;
+  border-style: solid !important;
+  background: #FFF5F5 !important;
+}
+
+/* 5. Thẻ đáp án được Click chọn (Click-to-place) */
+.matching-drag-card.is-selected-card {
+  border-color: #FFC800 !important;
+  background: #FFFDF0 !important;
+  box-shadow: 0 0 0 3px rgba(255, 200, 0, 0.4) !important;
+  transform: scale(1.02);
+}
+
+/* 6. Hộp giải thích chi tiết (Explanation Box) */
+.q-explanation-box {
+  background: #FFFDF0;
+  border: 1.5px solid #FDE047;
+  border-left: 5px solid #FFC800;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  font-size: 13.5px !important;
+  line-height: 1.6;
+  color: #261F1D;
+}
+
+/* =========================================================================
+   BỐ CỤC 2 CỘT MỚI THÊM CHO KÉO THẢ MATCHING (GỌN GÀNG, KHÔNG BỊ TO QUÁ)
+   ========================================================================= */
+.matching-2col-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 16px;
+  align-items: start;
+  margin: 14px 0;
+}
+@media (max-width: 800px) {
+  .matching-2col-layout { grid-template-columns: 1fr; }
+}
+
+.matching-left-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.matching-right-bank {
+  position: sticky;
+  top: 10px;
+  background: #FAF7F2;
+  border: 2px solid var(--border-color);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.matching-q-row {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-color);
+  border-bottom: 3px solid var(--border-shadow);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.dropzone-box {
+  min-height: 38px;
+  width: 140px;
+  border: 2px dashed #94A3B8;
+  border-radius: 10px;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.1s ease;
+}
+.dropzone-box.drag-over {
+  border-color: #0284C7;
+  background: #E0F2FE;
+}
+.dropzone-box.filled {
+  border-style: solid;
+  border-color: #0284C7;
+  background: #F0F9FF;
+}
+
+.matching-drag-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-color);
+  border-bottom: 2.5px solid var(--border-shadow);
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  transition: all 0.1s ease;
+}

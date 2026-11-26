@@ -1,0 +1,824 @@
+/* ==========================================================================
+   css/calendar.css - GIAO DIỆN GOOGLE CALENDAR THU NHỎ CHO ADMIN & GIÁO VIÊN
+   PHONG CÁCH: DUOLINGO X MODERN GOOGLE CALENDAR PRO (BẢN FULL-WIDTH 98%)
+   (NÂNG CẤP TÍCH HỢP TRỢ LÝ GIỌNG NÓI VOICE AI & CƠ CHẾ NGHỈ PHÉP / HỌC BÙ 1-CLICK)
+   ========================================================================== */
+
+/* 0. CƠ CHẾ BUNG RỘNG TRÀN VIỀN TOÀN MÀN HÌNH NHƯ PHÒNG READING */
+body.cal-fullwidth-active .main-container,
+.cal-expanded-container {
+  max-width: 98% !important;
+  width: 98% !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  transition: max-width 0.2s ease;
+}
+
+/* 1. KHUNG CHỨA TOÀN BỘ BỘ LỊCH */
+.cal-app-container {
+  background: #FFFFFF;
+  border: 2.5px solid #E8E2D8;
+  border-bottom: 5px solid #D3CBC0;
+  border-radius: 20px;
+  padding: 18px;
+  margin-top: 15px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: #261F1D;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 2. THANH ĐIỀU HƯỚNG HEADER (TOOLBAR) */
+.cal-top-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #FAF7F2;
+  margin-bottom: 16px;
+}
+
+.cal-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cal-title-display {
+  font-size: 17px;
+  font-weight: 900;
+  color: #8B1518;
+  min-width: 170px;
+}
+
+.cal-search-input {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid #E8E2D8;
+  background: #FAF7F2;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  outline: none;
+  width: 190px;
+}
+
+.cal-search-input:focus {
+  border-color: #8B1518;
+  background: #FFFFFF;
+}
+
+.cal-view-selector {
+  display: flex;
+  background: #FAF7F2;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1.5px solid #E8E2D8;
+}
+
+.cal-view-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #64748B;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cal-view-btn.active {
+  background: #FFFFFF;
+  color: #8B1518;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+/* NÚT TRỢ LÝ AI VOICE-TO-CALENDAR TRÊN TOOLBAR */
+.btn-voice-ai {
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+  color: #FFFFFF !important;
+  border: none;
+  border-bottom: 3.5px solid #3730A3;
+  padding: 9px 15px;
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.btn-voice-ai:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn-voice-ai.recording {
+  background: #DC2626 !important;
+  border-bottom-color: #991B1B !important;
+  animation: micPulse 1.2s infinite ease-in-out;
+}
+
+@keyframes micPulse {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+  70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+/* 3. BỐ CỤC 2 CỘT RỘNG RÃI */
+.cal-main-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 16px;
+  transition: grid-template-columns 0.2s ease;
+}
+
+.cal-main-layout.sidebar-collapsed {
+  grid-template-columns: 0px 1fr;
+}
+
+.cal-main-layout.sidebar-collapsed .cal-sidebar {
+  display: none;
+}
+
+.cal-sidebar {
+  background: #FAF7F2;
+  border: 2px solid #E8E2D8;
+  border-radius: 16px;
+  padding: 14px;
+}
+
+/* MINI CALENDAR */
+.cal-mini-box {
+  border-bottom: 2px dashed #E8E2D8;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+
+.cal-mini-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.cal-mini-btn {
+  background: #FFFFFF;
+  border: 1px solid #E8E2D8;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.cal-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.cal-mini-header-cell {
+  font-size: 10px;
+  font-weight: 800;
+  color: #78716C;
+  padding: 2px 0;
+}
+
+.cal-mini-cell {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #1E293B;
+}
+
+.cal-mini-cell:hover {
+  background: #E2E8F0;
+}
+
+.cal-mini-cell.selected {
+  background: #8B1518;
+  color: #FFFFFF;
+  font-weight: 900;
+}
+
+.cal-mini-cell.today {
+  border: 1.5px solid #8B1518;
+}
+
+.cal-mini-cell.empty {
+  cursor: default;
+}
+
+/* DANH SÁCH LỌC HỌC SINH TẠI SIDEBAR */
+.cal-sidebar-student-list {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal-sidebar-student-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  padding: 5px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.cal-sidebar-student-item:hover {
+  background: #F1ECE6;
+}
+
+.cal-sidebar-student-item.active {
+  background: #E2E8F0;
+  color: #8B1518;
+  font-weight: 900;
+}
+
+.cal-dot-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8B1518;
+}
+
+/* 4. LƯỚI TUẦN & NGÀY (WEEK & DAY VIEW) */
+.cal-week-grid-container {
+  overflow-x: auto;
+  border: 1.5px solid #E8E2D8;
+  border-radius: 14px;
+  background: #FFFFFF;
+  width: 100%;
+}
+
+.cal-week-header {
+  display: grid;
+  grid-template-columns: 65px repeat(7, minmax(130px, 1fr));
+  background: #FAF7F2;
+  border-bottom: 2px solid #E8E2D8;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.cal-day-header-single {
+  background: #FAF7F2;
+  border-bottom: 2px solid #E8E2D8;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cal-week-header-cell {
+  padding: 10px 4px;
+  text-align: center;
+  border-right: 1px solid #E8E2D8;
+}
+
+.cal-week-header-cell.is-today {
+  background: #FFFBEB;
+}
+
+.cal-week-header-dayname {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #64748B;
+  text-transform: uppercase;
+}
+
+.cal-week-header-daynum {
+  font-size: 17px;
+  font-weight: 900;
+  color: #1E293B;
+  margin-top: 2px;
+}
+
+.cal-week-header-cell.is-today .cal-week-header-daynum {
+  color: #8B1518;
+}
+
+.cal-week-body {
+  display: grid;
+  grid-template-columns: 65px repeat(7, minmax(130px, 1fr));
+  position: relative;
+  max-height: 580px;
+  overflow-y: auto;
+}
+
+.cal-time-col {
+  background: #FAF7F2;
+  border-right: 1.5px solid #E8E2D8;
+}
+
+.cal-time-slot-label {
+  height: 52px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #78716C;
+  text-align: center;
+  padding-top: 4px;
+  border-bottom: 1px solid #E8E2D8;
+  box-sizing: border-box;
+}
+
+.cal-day-col {
+  border-right: 1px solid #F1ECE6;
+  position: relative;
+  min-height: 832px;
+  background: #FFFFFF;
+}
+
+.cal-day-col.is-today {
+  background: rgba(254, 243, 199, 0.15);
+}
+
+.cal-hour-cell {
+  height: 52px;
+  border-bottom: 1px dashed #F1ECE6;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.cal-hour-cell:hover {
+  background: #F8FAFC;
+}
+
+/* 5. THẺ SỰ KIỆN BUỔI HỌC */
+.cal-event-card {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  z-index: 5;
+  box-sizing: border-box;
+  line-height: 1.35;
+}
+
+.cal-event-card:hover {
+  transform: scale(1.02);
+  z-index: 20;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+.cal-event-title {
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-event-time {
+  font-size: 10.5px;
+  opacity: 0.9;
+  font-weight: 700;
+}
+
+/* ĐẶC TẢ GIAO DIỆN HỌC BÙ & NGHỈ CÓ BẢO LƯU */
+.cal-event-card.is-excused {
+  background: repeating-linear-gradient(
+    45deg,
+    #F8FAFC,
+    #F8FAFC 8px,
+    #F1F5F9 8px,
+    #F1F5F9 16px
+  ) !important;
+  border: 1.5px dashed #94A3B8 !important;
+  border-left: 5px solid #64748B !important;
+  color: #64748B !important;
+  opacity: 0.88;
+}
+
+.cal-event-card.is-makeup {
+  border-left: 5px solid #EA580C !important;
+  border: 1.5px solid #FDBA74 !important;
+  background: #FFF7ED !important;
+  color: #C2410C !important;
+}
+
+.cal-makeup-badge {
+  display: inline-block;
+  background: #FFEDD5;
+  color: #C2410C;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid #FDBA74;
+  margin-right: 3px;
+}
+
+.btn-cal-makeup {
+  background: #F97316;
+  color: #FFFFFF !important;
+  border: none;
+  border-bottom: 2px solid #C2410C;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 4px;
+  display: inline-block;
+}
+
+.btn-cal-makeup:hover {
+  background: #EA580C;
+}
+
+/* 6. LƯỚI THÁNG (MONTH VIEW) */
+.cal-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.cal-month-day-cell {
+  background: #FAF7F2;
+  border: 1.5px solid #E8E2D8;
+  border-radius: 12px;
+  min-height: 95px;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-month-day-cell.is-today {
+  border-color: #8B1518;
+  background: #FFFBEB;
+}
+
+.cal-month-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+.cal-month-event-item {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 7. LỊCH BIỂU (AGENDA VIEW) */
+.cal-agenda-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 600px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.cal-agenda-group {
+  background: #FFFFFF;
+  border: 2px solid #E8E2D8;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.cal-agenda-group.is-today {
+  border-color: #8B1518;
+}
+
+.cal-agenda-date-header {
+  background: #FAF7F2;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #1E293B;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #E8E2D8;
+}
+
+.cal-pill-today {
+  background: #8B1518;
+  color: #FFFFFF;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 900;
+}
+
+.cal-agenda-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #F1ECE6;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.cal-agenda-item:hover {
+  background: #F8FAFC;
+}
+
+.cal-agenda-time-pill {
+  padding-left: 8px;
+  font-size: 12.5px;
+  color: #1E293B;
+  min-width: 110px;
+}
+
+.cal-agenda-content {
+  flex: 1;
+}
+
+.status-badge {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.status-scheduled { background: #E0F2FE; color: #0369A1; }
+.status-completed { background: #DCFCE7; color: #166534; }
+.status-reschedule_requested { background: #FEE2E2; color: #991B1B; }
+.status-excused_absence { background: #F1F5F9; color: #475569; border: 1px dashed #94A3B8; }
+
+/* 8. FOOTER TIME INSIGHTS */
+.cal-time-insights-bar {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: #FAF7F2;
+  border: 2px solid #E8E2D8;
+  border-radius: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.cal-insights-stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* 9. MODALS & KHỐI TÙY CHỌN LẶP LẠI */
+.cal-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cal-modal-box {
+  background: #FFFFFF;
+  border: 3px solid #E8E2D8;
+  border-bottom: 7px solid #D3CBC0;
+  border-radius: 24px;
+  max-width: 530px;
+  width: 100%;
+  padding: 24px;
+  position: relative;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.cal-modal-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  background: #F1ECE6;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 900;
+  color: #7E7672;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.cal-form-group {
+  margin-bottom: 12px;
+}
+
+.cal-form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1E293B;
+  margin-bottom: 4px;
+}
+
+.cal-form-input, .cal-form-select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 2px solid #E8E2D8;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  outline: none;
+  background: #FAF7F2;
+}
+
+.cal-form-input:focus, .cal-form-select:focus {
+  border-color: #8B1518;
+  background: #FFFFFF;
+}
+
+/* SKILL RADIO TAGS */
+.cal-skill-tag-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cal-skill-radio-label {
+  cursor: pointer;
+}
+
+.cal-skill-radio-label input {
+  display: none;
+}
+
+.cal-skill-pill {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1.5px solid;
+  font-size: 11.5px;
+  font-weight: 900;
+  transition: transform 0.1s;
+}
+
+.cal-skill-radio-label input:checked + .cal-skill-pill {
+  transform: scale(1.05);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  border-width: 2.5px;
+}
+
+/* KHỐI LẶP LẠI NÂNG CAO */
+.cal-recurrence-card {
+  background: #F0FDF4;
+  border: 2px dashed #86EFAC;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 10px;
+}
+
+.cal-series-badge {
+  background: #DCFCE7;
+  color: #15803D;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1px solid #86EFAC;
+}
+
+.cal-repeat-mode-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #FFFFFF;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #DCFCE7;
+}
+
+.cal-radio-repeat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1E293B;
+  cursor: pointer;
+}
+
+.cal-dow-selector {
+  display: flex;
+  gap: 6px;
+}
+
+.cal-dow-btn {
+  flex: 1;
+  text-align: center;
+  cursor: pointer;
+}
+
+.cal-dow-btn input {
+  display: none;
+}
+
+.cal-dow-btn span {
+  display: block;
+  padding: 6px 0;
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 12px;
+  color: #334155;
+}
+
+.cal-dow-btn input:checked + span {
+  background: #16A34A;
+  color: #FFFFFF;
+  border-color: #15803D;
+}
+
+/* HỘP CẢNH BÁO */
+.cal-notice-box {
+  background: #FEF2F2;
+  border: 1.5px solid #FCA5A5;
+  padding: 8px 12px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: #991B1B;
+}
+
+.cal-conflict-box {
+  background: #FFFBEB;
+  border: 2px solid #FCD34D;
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: #B45309;
+}
+
+.btn-3d-delete {
+  background: #EF4444;
+  color: #FFFFFF !important;
+  border-bottom: 4px solid #B91C1C;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+/* BẢNG HỌC PHÍ */
+.cal-tuition-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.cal-tuition-table th, .cal-tuition-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #E8E2D8;
+  text-align: left;
+}
+
+.cal-tuition-table th {
+  background: #FAF7F2;
+  font-weight: 900;
+  color: #78716C;
+  font-size: 12px;
+  text-transform: uppercase;
+}

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pre-Writing Task 2 - AI Essay Coach & Sửa bài 2 tầng - Trạm IELTS</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style-pwt2.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+<div class="pwt2-container">
+  <!-- TOPBAR BANNER 7B: HỒNG ĐỎ RUBY -->
+  <header class="pwt2-topbar">
+    <div class="pwt2-topbar-content">
+      <div class="pwt2-brand-group">
+        <a href="../index.html" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
+          ← Trang Chủ
+        </a>
+        <div class="tram-roundel-pwt2"></div>
+        <div>
+          <h1 class="pwt2-brand-title">
+            PRE-WRITING TASK 2 COACH
+          </h1>
+          <p class="pwt2-brand-sub">Rèn luyện tư duy viết luận • Dịch ý tưởng song ngữ • AI Nâng cấp Collocation C1-C2</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- THANH CHỌN ĐỀ & BAND TARGET DUOLINGO 3D -->
+  <div class="pwt2-control-panel">
+    <div class="pwt2-control-group" style="flex: 2;">
+      <label for="essaySelect">Chọn chủ đề bài luận (Opinion, Discussion, Problem-Solution):</label>
+      <select id="essaySelect" class="pwt2-select-picker"></select>
+    </div>
+    <div class="pwt2-control-group" style="flex: 1;">
+      <label for="bandTargetSelect">Mục tiêu dàn ý đối chiếu:</label>
+      <select id="bandTargetSelect" class="pwt2-select-picker">
+        <option value="band8">Dàn ý & Bài mẫu Band 8.0 (Lập luận sắc bén)</option>
+        <option value="band7">Dàn ý & Bài mẫu Band 7.0 (Rõ ràng, chặt chẽ)</option>
+        <option value="band6">Dàn ý & Bài mẫu Band 6.0 (Cơ bản)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- WORKSPACE VIẾT BÀI -->
+  <div class="pwt2-workspace">
+    <div class="pwt2-card">
+      <div class="pwt2-card-header">
+        <span class="pwt2-card-title">Đề bài & Dàn ý ý tưởng tiếng Việt</span>
+        <span id="essayTypeBadge" class="pwt2-badge-type">Opinion Essay</span>
+      </div>
+      <div id="vietnameseSourceText" class="vietnamese-box">Đang tải đề bài...</div>
+    </div>
+
+    <div class="pwt2-card">
+      <div class="pwt2-card-header">
+        <span class="pwt2-card-title">Bài viết / Đoạn văn tiếng Anh của em</span>
+        <span id="wordCountDisplay" style="font-size: 13.5px; font-weight: 900; color: var(--text-muted);">0 từ</span>
+      </div>
+      <textarea id="studentEssayInput" placeholder="Viết câu mở bài, từng luận điểm Body hoặc toàn bộ bài viết bằng tiếng Anh vào đây..."></textarea>
+      
+      <div class="pwt2-action-bar">
+        <span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Tập trung liên kết logic giữa Topic Sentence và ví dụ dẫn chứng</span>
+        <button id="btnGrading" class="btn-3d btn-3d-rose" style="padding: 12px 24px; font-size: 14.5px;">
+          Chấm & Sửa bài 2 tầng &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KHUNG TRỢ GIẢNG AI HỎI ĐÁP & HẠ ĐỘ KHÓ TỪ VỰNG CHO TASK 2 (MỚI BỔ SUNG) -->
+  <div class="pwt2-card" style="margin-bottom: 22px;">
+    <div class="pwt2-card-header">
+      <span class="pwt2-card-title" style="color: #E11D48;">🤖 Trợ Giảng AI: Hỏi Luận Điểm & Giảm Độ Khó Từ Vựng</span>
+      <span style="font-size: 12.5px; font-weight: 800; color: var(--text-muted);">Hỏi thoải mái nhiều câu xếp chồng</span>
+    </div>
+    
+    <div id="qaChatContainer" style="max-height: 280px; overflow-y: auto; padding: 10px; background: #FAF7F2; border: 1.5px solid var(--border-color); border-radius: 14px; margin-bottom: 12px;">
+      <div style="font-size: 13px; color: var(--text-muted); font-weight: 700; text-align: center; padding: 16px;">
+        💡 Em chưa biết triển khai ví dụ hay muốn từ vựng đơn giản hơn? Gõ câu hỏi vào ô bên dưới nhé!
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+      <input type="text" id="qaInputText" placeholder="Ví dụ: Anh gợi ý câu mở đoạn Body 1 đơn giản hơn được không?..." style="flex: 1; padding: 11px 16px; border: 2px solid var(--border-color); border-radius: 12px; font-size: 14px; font-weight: 700; outline: none;" onkeydown="if(event.key==='Enter') window.askPWT2Assistant()">
+      <button type="button" class="btn-3d btn-3d-rose" onclick="window.askPWT2Assistant()" style="padding: 11px 20px; font-size: 13.5px;">
+        Gửi Hỏi AI
+      </button>
+    </div>
+  </div>
+
+  <div id="result-box">
+    <div id="status-bar">Sẵn sàng hỗ trợ học sinh...</div>
+    <div id="result-content"></div>
+  </div>
+</div>
+
+<script type="module" src="js/app-pwt2.js"></script>
+  <script type="module" src="../js/auth-lock.js"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IELTS Speaking Master - Trạm IELTS</title>
+  
+  <!-- Font Plus Jakarta Sans chuẩn Duolingo, hỗ trợ tiếng Việt 100% -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="speaking.css">
+</head>
+<body>
+
+  <!-- ==================== MÀN HÌNH 1: PORTAL CHỌN ĐỀ SPEAKING ==================== -->
+  <div id="portalScreen">
+    <header class="spk-topbar">
+      <div class="spk-topbar-content">
+        <div class="spk-brand-group">
+          <a href="../index.html" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
+            ← Trang Chủ
+          </a>
+          <div class="tram-roundel-spk"></div>
+          <div>
+            <h1 class="spk-brand-title">IELTS SPEAKING PORTAL</h1>
+            <p class="spk-brand-sub">Kho Đề Thi Forecast • Tự Động Ký Âm STT • Sửa Bài AI 2 Tầng</p>
+          </div>
+        </div>
+
+        <div>
+          <button type="button" onclick="window.startCustomSpeaking()" class="btn-3d btn-3d-gold" style="padding: 11px 22px; font-size: 14px;">
+            Tự Luyện Đề Riêng →
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="spk-main-container">
+      <!-- 3 Tabs Lớn: Part 1, Part 2, Part 3 Duolingo 3D -->
+      <div class="spk-part-tabs">
+        <button type="button" id="tabPart1Btn" onclick="window.switchSpeakingPart(1)" class="spk-part-btn active">
+          💬 Part 1: Daily Topics
+        </button>
+        <button type="button" id="tabPart2Btn" onclick="window.switchSpeakingPart(2)" class="spk-part-btn">
+          🎙️ Part 2: Long Turn (Cue Cards)
+        </button>
+        <button type="button" id="tabPart3Btn" onclick="window.switchSpeakingPart(3)" class="spk-part-btn">
+          🧠 Part 3: Deep Discussion
+        </button>
+      </div>
+
+      <!-- Thanh Tìm Kiếm & Tiến Độ -->
+      <div class="spk-filter-bar">
+        <div class="spk-progress-wrap">
+          <span>Tiến độ luyện tập:</span>
+          <span id="portalProgressBadge" class="spk-pill-progress">0/0 Đã luyện</span>
+        </div>
+        <input type="text" id="portalSearchInput" oninput="window.filterSpeakingCards()" placeholder="Tìm kiếm chủ đề hoặc câu hỏi..." class="spk-search-input">
+      </div>
+
+      <!-- Lưới Card Bài Tập -->
+      <div id="portalCardsGrid" class="spk-cards-grid"></div>
+    </main>
+  </div>
+
+  <!-- ==================== MÀN HÌNH 2: WORKSPACE PHÒNG LUYỆN NÓI ==================== -->
+  <div id="workspaceScreen" class="hidden">
+    <div class="s-container">
+      <!-- Header Workspace -->
+      <div class="spk-workspace-header">
+        <button type="button" onclick="window.backToPortalSpeaking()" class="btn-3d btn-3d-white" style="padding: 9px 18px; font-size: 13.5px;">
+          ← Quay lại kho đề Speaking
+        </button>
+        <span class="part-tag" id="currentPartTag">Part 1</span>
+      </div>
+
+      <!-- Đề bài Card -->
+      <div class="prompt-card">
+        <div class="prompt-card-header">
+          <span class="prompt-badge-title">Đề bài & Hướng dẫn trả lời</span>
+        </div>
+        <div class="prompt-box">
+          <div class="prompt-heading">IELTS SPEAKING PROMPT:</div>
+          <div id="promptDisplayArea" class="prompt-text">Vui lòng chọn đề bài...</div>
+          <textarea id="customPromptInput" class="custom-prompt-input" rows="4" placeholder="Dán toàn bộ câu hỏi Speaking của em vào đây..." style="display:none;"></textarea>
+        </div>
+
+        <!-- Thanh mở hướng dẫn và bấm giờ tự lực -->
+        <div class="guide-actions-bar">
+          <button type="button" id="btnToggleGuide" class="btn-guide-toggle" onclick="toggleGuide()">
+            📖 MỞ HƯỚNG DẪN CHI TIẾT (GỢI Ý & TỪ VỰNG)
+          </button>
+          <div id="selfRelianceBadge" class="self-reliance-badge clean">
+            🟢 Tự lực (<span id="timerCount">0</span>s / tối đa 20s)
+          </div>
+        </div>
+
+        <!-- Hộp gợi ý ẩn -->
+        <div id="guideContentBox" class="guide-content-box" style="display:none;">
+          <div class="guide-section">
+            <strong style="color: #0284C7;">💡 Ý tưởng & Chiến lược phản xạ:</strong>
+            <p id="guideIdeasText" style="margin: 4px 0 0 0; color: var(--text-main);">Chưa có hướng dẫn cho đề này.</p>
+          </div>
+          <div class="guide-section">
+            <strong style="color: #D97706;">🚀 Từ vựng & Collocations đắt giá:</strong>
+            <ul id="guideVocabList" class="guide-vocab-list"></ul>
+          </div>
+          <div class="guide-section">
+            <strong style="color: #16A34A;">📝 Dàn ý tham khảo nhanh:</strong>
+            <pre id="guideOutlineText" class="guide-outline"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khu vực thu âm & Speech-to-Text Duolingo 3D -->
+      <div class="record-box">
+        <button type="button" id="recBtn" class="rec-btn" onclick="toggleRecording()">
+          <span id="recIcon">🎙️</span> <span id="recText">Bắt đầu ghi âm & nói tiếng Anh (1 lần cho toàn bộ câu)</span>
+        </button>
+        <p class="rec-tip">
+          ⚡ Tích hợp <b>Web Speech API</b>: Trả lời liên tục, bài nói sẽ tự ký âm trực tiếp vào ô bên dưới.
+        </p>
+        <div id="audioContainer" class="audio-container" style="display:none;">
+          <audio id="audioPreview" controls style="margin: 0 auto; display: block;"></audio>
+        </div>
+      </div>
+
+      <!-- Bản Ký Âm -->
+      <div class="input-group">
+        <label for="speechTranscript" class="spk-input-label">Bản ký âm câu trả lời của em (Transcript - có thể gõ hoặc sửa tự do):</label>
+        <textarea id="speechTranscript" rows="6" class="spk-textarea" placeholder="Bấm nút đỏ ghi âm để nói, hoặc gõ/dán trực tiếp toàn bộ bài nói tiếng Anh của em vào đây..."></textarea>
+      </div>
+
+      <!-- Actions -->
+      <div class="btn-container">
+        <button type="button" id="btnStartGrading" class="btn-3d btn-3d-gold" style="flex: 1; padding: 14px; font-size: 15.5px;" onclick="startGrading()">
+          GIÁO VIÊN BẮT ĐẦU CHẤM SPEAKING &rarr;
+        </button>
+        <button type="button" id="btnPrintReport" class="btn-3d btn-3d-white" style="display:none; padding: 14px 22px; font-size: 14px;" onclick="window.print()">
+          Xuất Báo Cáo (PDF) ↑
+        </button>
+      </div>
+
+      <div id="status-bar"></div>
+
+      <!-- Kết Quả Chấm 2 Tầng -->
+      <div id="result-box">
+        <div class="color-legend">
+          <div class="legend-item"><span class="badge-dot" style="background:#334155;"></span> Chữ thường: Em nói thực tế</div>
+          <div class="legend-item"><span class="badge-dot" style="background:#DC2626;"></span> <del class="err">Gạch đỏ:</del> Lỗi sai / Phát âm nhầm</div>
+          <div class="legend-item"><span class="badge-dot" style="background:#16A34A;"></span> <ins class="fix">Xanh lá:</ins> Sửa đúng chuẩn tự nhiên</div>
+          <div class="legend-item"><span class="badge-dot" style="background:#EAB308;"></span> <mark class="vocab">Vàng:</mark> Collocation / Idiom Band 8.0+</div>
+          <div class="legend-item"><span class="badge-dot" style="background:#9333EA;"></span> <span class="teacher-note">Tím: Lưu ý phản xạ</span></div>
+        </div>
+        <div id="result-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="speaking.js"></script>
+  <script type="module" src="../js/auth-lock.js"></script>
+</body>
+</html>

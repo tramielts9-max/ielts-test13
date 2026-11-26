@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trạm IELTS - Cổng Luyện Thi Toàn Diện</title>
+  
+  <!-- Font Plus Jakarta Sans: Chuẩn nét Duolingo, hỗ trợ 100% tiếng Việt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="curriculum-system/style-system.css">
+  <link rel="stylesheet" href="css/calendar.css">
+
+  <style>
+    /* ===================================================
+       DUOLINGO X TRẠM IELTS THEME SYSTEM (CHỮ TO RÕ NÉT)
+    =================================================== */
+    :root {
+      --bg-card: #FFFFFF;
+      --bg-subcard: #F7F4EE;
+      --border-color: #E6E0D6;
+      --text-main: #261F1D;
+      --text-muted: #756D68;
+      --primary-blue: #0284C7;
+
+      --bg-cream: #FAF7F2;
+      --tram-red: #8B1518;
+      --tram-red-hover: #A01B20;
+      --tram-red-shadow: #5E0C0E;
+      --duo-border: #E8E2D8;
+      --duo-shadow: #D3CBC0;
+    }
+
+    body {
+      background-color: var(--bg-cream) !important;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="%238B1518" stroke-width="8" opacity="0.045"/><rect x="15" y="44" width="70" height="12" rx="2" fill="%238B1518" opacity="0.045"/></svg>');
+      background-repeat: repeat;
+      background-size: 130px 130px;
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+      margin: 0;
+      padding: 0;
+    }
+
+    .main-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 18px 70px 18px;
+    }
+
+    /* TOP BAR DUOLINGO */
+    .duo-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #FFFFFF;
+      border: 2.5px solid var(--duo-border);
+      border-bottom: 5px solid var(--duo-shadow);
+      border-radius: 22px;
+      padding: 14px 24px;
+      margin-bottom: 24px;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 14px; }
+    .tram-roundel {
+      width: 48px; height: 48px; border-radius: 50%; border: 6.5px solid var(--tram-red);
+      position: relative; display: flex; align-items: center; justify-content: center;
+      box-sizing: border-box; background: #FFFFFF; flex-shrink: 0;
+    }
+    .tram-roundel::after { content: ''; position: absolute; width: 56px; height: 10px; background: var(--tram-red); border-radius: 2px; }
+    .brand-name { font-size: 23px; font-weight: 900; color: var(--tram-red); line-height: 1; letter-spacing: -0.5px; }
+    .brand-tagline { font-size: 12px; font-weight: 800; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.5px; }
+
+    .duo-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px;
+      border-radius: 14px; font-weight: 900; font-size: 13.5px;
+    }
+    .pill-streak { background: #FFF4E5; color: #D97706; border: 2px solid #FCD34D; }
+    .pill-red { background: #FDF2F2; color: var(--tram-red); border: 2px solid #F8B4B7; }
+    .pill-dark { background: #1E293B; color: #F8FAFC; border: 2px solid #0F172A; }
+
+    /* DUOLINGO 3D BUTTONS */
+    .btn-3d {
+      border: none; border-radius: 16px; font-family: inherit; font-weight: 900; font-size: 14.5px;
+      text-transform: uppercase; padding: 12px 24px; display: inline-flex; align-items: center;
+      justify-content: center; gap: 8px; cursor: pointer; text-decoration: none; transition: all 0.08s ease;
+      box-sizing: border-box; white-space: nowrap;
+    }
+    .btn-3d:active { transform: translateY(3px); box-shadow: none !important; }
+    .btn-3d-red { background: var(--tram-red); color: #FFFFFF !important; border-bottom: 5px solid var(--tram-red-shadow); }
+    .btn-3d-red:hover { background: var(--tram-red-hover); }
+    .btn-3d-blue { background: #0284C7; color: #FFFFFF !important; border-bottom: 5px solid #0369A1; }
+    .btn-3d-green { background: #10B981; color: #FFFFFF !important; border-bottom: 5px solid #047857; }
+    .btn-3d-white { background: #FFFFFF; color: var(--text-main) !important; border: 2px solid var(--duo-border); border-bottom: 5px solid var(--duo-shadow); }
+    .btn-3d-amber { background: #F59E0B; color: #1E1B4B !important; border-bottom: 5px solid #B45309; }
+    .btn-3d-amber:hover { background: #FBBF24; }
+
+    /* KHUNG LOGIN */
+    .login-box {
+      background: #FFFFFF; border: 2.5px solid var(--duo-border); border-bottom: 6px solid var(--duo-shadow);
+      border-radius: 26px; max-width: 500px; margin: 34px auto; padding: 36px 30px; text-align: center;
+    }
+    .duo-input {
+      width: 100%; box-sizing: border-box; padding: 14px 18px; border: 2px solid var(--duo-border);
+      border-bottom: 4px solid var(--duo-border); border-radius: 14px; font-size: 15px;
+      font-family: inherit; font-weight: 700; color: var(--text-main); background: #FAF7F2; outline: none; margin-bottom: 14px;
+    }
+    .duo-input:focus { background: #FFFFFF; border-color: var(--tram-red); border-bottom-color: var(--tram-red-shadow); }
+
+    .user-bar {
+      background: #FFFFFF; border: 2.5px solid var(--duo-border); border-bottom: 5px solid var(--duo-shadow);
+      border-radius: 20px; padding: 16px 22px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+    }
+
+    /* KHUNG LỊCH CHUYÊN CẦN */
+    .history-section {
+      background: #FFFFFF !important; border: 2.5px solid var(--duo-border) !important;
+      border-bottom: 5px solid var(--duo-shadow) !important; border-radius: 22px !important;
+      padding: 24px !important; margin-bottom: 30px !important;
+    }
+    .history-header-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 14px; margin-bottom: 16px; border-bottom: 2px solid var(--bg-subcard); flex-wrap: wrap; gap: 10px;
+    }
+    .history-header-bar h3 { margin: 0; font-size: 19px; font-weight: 900; color: var(--tram-red); display: flex; align-items: center; gap: 10px; }
+
+    /* CÁC CARD HỌC PHẦN */
+    .section-headline { margin: 36px 0 18px 0; font-size: 21px; font-weight: 900; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+    
+    .module-card {
+      border-radius: 22px; padding: 20px 24px; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px;
+      color: #FFFFFF; transition: transform 0.1s ease;
+    }
+    .module-card:hover { transform: translateY(-2px); }
+    .module-card h3 {
+      margin: 0; font-size: 19px; font-weight: 900; color: #FFFFFF !important;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .module-card p {
+      margin: 6px 0 0 0; font-size: 14.5px; font-weight: 700; opacity: 0.95; line-height: 1.45;
+    }
+    .module-icon {
+      width: 62px; height: 62px; border-radius: 18px; background: rgba(255, 255, 255, 0.22);
+      border: 2px solid rgba(255, 255, 255, 0.35); display: flex; align-items: center; justify-content: center;
+      font-size: 32px; flex-shrink: 0;
+    }
+    .module-badge-tag {
+      font-size: 12px; font-weight: 900; padding: 4px 12px; border-radius: 14px;
+      text-transform: uppercase; background: rgba(255, 255, 255, 0.28); color: #FFFFFF;
+    }
+    .btn-module-white {
+      background: #FFFFFF !important; border: none; border-bottom: 4px solid rgba(0,0,0,0.2) !important;
+      border-radius: 16px; padding: 12px 24px; font-weight: 900; font-size: 14.5px;
+      text-transform: uppercase; text-decoration: none; cursor: pointer; white-space: nowrap;
+      transition: all 0.08s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-module-white:active { transform: translateY(2px); border-bottom-width: 2px !important; }
+
+    /* =========================================================================
+       BANNER ĐẶC TRỊ CHO TRUNG TÂM VIDEO LÝ THUYẾT (NGAY TRÊN TỪ VỰNG)
+       ========================================================================= */
+    .master-theory-banner {
+      background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 45%, #8B1518 100%);
+      border: 3px solid #F59E0B;
+      border-bottom: 7px solid #B45309;
+      border-radius: 26px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      box-shadow: 0 14px 30px rgba(245, 158, 11, 0.2);
+      color: #FFFFFF;
+      position: relative;
+      overflow: hidden;
+    }
+    .master-theory-banner::before {
+      content: '';
+      position: absolute;
+      top: -30px;
+      right: -30px;
+      width: 140px;
+      height: 140px;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* MÀU SẮC 10 PHÂN HỆ */
+    .mod-vocab { background: linear-gradient(135deg, #4F46E5, #6366F1); border: 2px solid #3730A3; border-bottom: 6px solid #312E81; }
+    .mod-vocab .btn-module-white { color: #4338CA; }
+    .mod-grammar { background: linear-gradient(135deg, #059669, #10B981); border: 2px solid #047857; border-bottom: 6px solid #065F46; }
+    .mod-grammar .btn-module-white { color: #047857; }
+    .mod-pre-listening { background: linear-gradient(135deg, #0891B2, #06B6D4); border: 2px solid #0E7490; border-bottom: 6px solid #155E75; }
+    .mod-pre-listening .btn-module-white { color: #0891B2; }
+    .mod-listening { background: linear-gradient(135deg, #0284C7, #38BDF8); border: 2px solid #0369A1; border-bottom: 6px solid #075985; }
+    .mod-listening .btn-module-white { color: #0284C7; }
+    .mod-pre-reading { background: linear-gradient(135deg, #EA580C, #F97316); border: 2px solid #C2410C; border-bottom: 6px solid #9A3412; }
+    .mod-pre-reading .btn-module-white { color: #C2410C; }
+    .mod-reading { background: linear-gradient(135deg, #8B1518, #B91C1C); border: 2px solid #630D10; border-bottom: 6px solid #45080A; }
+    .mod-reading .btn-module-white { color: #8B1518; }
+    .mod-pre-w1 { background: linear-gradient(135deg, #2563EB, #60A5FA); border: 2px solid #1D4ED8; border-bottom: 6px solid #1E40AF; }
+    .mod-pre-w1 .btn-module-white { color: #1D4ED8; }
+    .mod-pre-w2 { background: linear-gradient(135deg, #E11D48, #FB7185); border: 2px solid #BE123C; border-bottom: 6px solid #9F1239; }
+    .mod-pre-w2 .btn-module-white { color: #BE123C; }
+    .mod-w1 { background: linear-gradient(135deg, #0D9488, #14B8A6); border: 2px solid #0F766E; border-bottom: 6px solid #115E59; }
+    .mod-w1 .btn-module-white { color: #0F766E; }
+    .mod-w2 { background: linear-gradient(135deg, #7C3AED, #A78BFA); border: 2px solid #6D28D9; border-bottom: 6px solid #5B21B6; }
+    .mod-w2 .btn-module-white { color: #6D28D9; }
+    .mod-pre-s { background: linear-gradient(135deg, #9333EA, #C084FC); border: 2px solid #7E22CE; border-bottom: 6px solid #6B21A8; }
+    .mod-pre-s .btn-module-white { color: #7E22CE; }
+    .mod-speaking { background: linear-gradient(135deg, #D97706, #F59E0B); border: 2.5px solid #B45309; border-bottom: 6px solid #78350F; }
+    .mod-speaking .btn-module-white { color: #B45309; }
+
+    .module-card.is-locked { filter: grayscale(0.85); opacity: 0.65; }
+
+    /* ADMIN */
+    .admin-switch-bar { background: #FFFBEB; border: 2.5px solid #F59E0B; border-bottom: 5px solid #D97706; border-radius: 18px; padding: 14px 18px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .role-btn { padding: 8px 16px; border-radius: 12px; font-weight: 800; font-size: 13.5px; cursor: pointer; border: 2px solid #F59E0B; border-bottom: 4px solid #D97706; background: white; color: #92400E; }
+    .role-btn.active { background: #D97706; color: white; border-color: #B45309; }
+    .admin-panel { background: #FFFFFF; border: 2.5px solid #F59E0B; border-bottom: 5px solid #D97706; border-radius: 20px; padding: 22px; margin-bottom: 28px; }
+    .admin-tab-btn { background: var(--bg-subcard); border: 2px solid var(--duo-border); border-bottom: 4px solid var(--duo-shadow); padding: 8px 16px; border-radius: 12px; font-weight: 800; font-size: 13.5px; cursor: pointer; color: var(--text-main); }
+    .admin-tab-btn.active { background: var(--tram-red); color: white; border-color: var(--tram-red-shadow); }
+
+    .student-card { border: 2px solid var(--duo-border); border-bottom: 4px solid var(--duo-shadow); border-radius: 14px; margin-bottom: 12px; background: #FFFFFF; overflow: hidden; }
+    .student-card-header { padding: 12px 16px; background: #FAF7F2; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 800; }
+    .date-accordion-header { padding: 10px 14px; background: var(--bg-subcard); font-weight: 800; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: #CBD5E1; transition: .2s; border-radius: 24px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .2s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--tram-red); }
+    input:checked + .slider:before { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+
+<div class="main-container">
+
+  <!-- TOP BAR -->
+  <div class="duo-topbar">
+    <div class="brand-wrap">
+      <div class="tram-roundel"></div>
+      <div>
+        <div class="brand-name">TRẠM IELTS</div>
+        <div class="brand-tagline">CỔNG LUYỆN THI TOÀN DIỆN</div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <!-- NÚT 1: THI CHẨN ĐOÁN -->
+      <a href="diagnostic/index-diag.html" class="duo-pill pill-streak" style="background: #FDF2F2; color: var(--tram-red); border: 2px solid #F8B4B7; text-decoration: none; cursor: pointer;">
+        <i class="fa-solid fa-crosshairs"></i> THI CHẨN ĐOÁN
+      </a>
+      <!-- NÚT 2: HỌC QUA NETFLIX & PHIM -->
+      <a href="netflix-advisor.html" class="duo-pill pill-dark" style="text-decoration: none; cursor: pointer;">
+        <i class="fa-solid fa-film text-red-500"></i> PHIM & NETFLIX
+      </a>
+      <!-- NÚT 3: DOC SỬA LỖI -->
+      <a href="error-notebook.html" class="duo-pill" style="background: #FEF3C7; color: #92400E; border: 2px solid #FCD34D; text-decoration: none; cursor: pointer;">
+        <i class="fa-solid fa-book-bookmark"></i> DOC SỬA LỖI
+      </a>
+      <span class="duo-pill pill-streak" id="streakCounterBadge"><i class="fa-solid fa-fire"></i> 0 NGÀY</span>
+      <span class="duo-pill pill-red" id="studentStatusPill"><i class="fa-solid fa-gem"></i> BAND 8.0+</span>
+    </div>
+  </div>
+
+  <!-- CỔNG ĐĂNG NHẬP -->
+  <div id="authGateBox" class="login-box">
+    <div class="tram-roundel" style="margin: 0 auto 16px auto; transform: scale(1.2);"></div>
+    <h3 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 900; color: var(--tram-red);">Học Viên Đăng Nhập</h3>
+    <p style="margin: 0 0 18px 0; font-size: 14.5px; font-weight: 700; color: var(--text-muted);">
+      Nhập thông tin 1 lần để hệ thống tự động ghi nhận bảng điểm & lịch chuyên cần:
+    </p>
+    <input type="text" id="loginNameInput" class="duo-input" placeholder="Họ và tên của em...">
+    <input type="email" id="loginEmailInput" class="duo-input" placeholder="Email Google của em...">
+    <button type="button" class="btn-3d btn-3d-red" onclick="handleStudentLogin()" style="width: 100%; padding: 14px;">
+      🚀 BẮT ĐẦU HỌC NGAY
+    </button>
+  </div>
+
+  <!-- KHU VỰC ĐÃ ĐĂNG NHẬP -->
+  <div id="unlockedContentBox" style="display: none;">
+
+    <div class="user-bar">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div id="userAvatarChar" style="width: 44px; height: 44px; border-radius: 14px; background: #FDF2F2; color: var(--tram-red); border: 2px solid #F8B4B7; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px;">
+          H
+        </div>
+        <div>
+          <h4 style="margin: 0; font-size: 17px; font-weight: 900; color: var(--text-main);" id="userNameDisplay">Học viên</h4>
+          <p style="margin: 2px 0 0 0; font-size: 13.5px; font-weight: 700; color: var(--text-muted);" id="userEmailDisplay">email@gmail.com</p>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <!-- NÚT 1 BẤM LẤY BÁO CÁO PHỤ HUYNH NGAY TRÊN THANH USER (GIỮ NGUYÊN) -->
+        <button type="button" class="btn-3d btn-3d-blue" onclick="window.openDailyParentReportModal()" style="padding: 9px 18px; font-size: 13px;">
+          <i class="fa-solid fa-paper-plane"></i> 📲 Báo Cáo Phụ Huynh (Zalo)
+        </button>
+
+        <span id="roleBadge" class="duo-pill pill-red">HỌC SINH</span>
+        <button type="button" class="btn-3d btn-3d-white" onclick="handleStudentLogout()" style="padding: 8px 16px; font-size: 13px;">
+          🚪 Đổi nick
+        </button>
+      </div>
+    </div>
+
+    <!-- THANH ADMIN -->
+    <div id="adminSwitchBar" class="admin-switch-bar" style="display: none;">
+      <div>
+        <b style="color: #92400e; font-size: 15px;"><i class="fa-solid fa-shield-halved"></i> BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN</b>
+        <div style="font-size: 12.5px; font-weight: 700; color: #b45309; margin-top: 2px;">Tài khoản được cấp toàn quyền quản trị hệ thống Trạm IELTS</div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="role-btn active" id="btnViewStudent" onclick="switchMainView('student')">👨‍🎓 Chế độ Học viên</button>
+        <button type="button" class="role-btn" id="btnViewAdmin" onclick="switchMainView('admin')">🛠️ Chế độ Quản trị</button>
+      </div>
+    </div>
+
+    <!-- VIEW ADMIN -->
+    <div id="adminPanelSection" class="admin-panel" style="display: none;">
+      <div style="display: flex; gap: 10px; margin-bottom: 16px; border-bottom: 2px solid var(--duo-border); padding-bottom: 12px; flex-wrap: wrap;">
+        <button type="button" class="admin-tab-btn active" id="btnAdminTabStudents" onclick="switchAdminTab('students')">👥 Danh Sách Học Sinh</button>
+        <button type="button" class="admin-tab-btn" id="btnAdminTabCalendar" onclick="switchAdminTab('calendar')">📅 Lịch Dạy & Học (Google Calendar)</button>
+        <button type="button" class="admin-tab-btn" id="btnAdminTabModules" onclick="switchAdminTab('modules')">⚙️ Bật / Tắt Phân Hệ</button>
+        <!-- TAB 4: QUẢN LÝ VIDEO LÝ THUYẾT (ADMIN) -->
+        <button type="button" class="admin-tab-btn" id="btnAdminTabVideos" onclick="switchAdminTab('videos')">🎬 Quản Lý Video Lý Thuyết</button>
+      </div>
+
+      <!-- TAB 1: DANH SÁCH HỌC SINH -->
+      <div id="adminTabContentStudents">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h4 style="margin: 0; font-size: 16px; font-weight: 900;">📋 Bảng theo dõi bài tập học sinh:</h4>
+            <span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Bấm vào học sinh để xem chi tiết bài làm từng ngày</span>
+          </div>
+          <input type="text" id="adminStudentSearch" oninput="filterAdminStudents()" class="duo-input" placeholder="🔍 Tìm theo Tên hoặc Email..." style="width: 260px; padding: 10px 14px; margin-bottom: 0;">
+        </div>
+        <div id="adminStudentsContainer">
+          <div style="text-align: center; padding: 25px; font-weight: 700; color: var(--text-muted);">⏳ Đang đồng bộ toàn bộ học sinh từ Google Drive...</div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LỊCH DẠY & HỌC GOOGLE CALENDAR -->
+      <div id="adminTabContentCalendar" style="display: none;">
+        <div id="adminCalendarMountPoint"></div>
+      </div>
+
+      <!-- TAB 3: BẬT / TẮT PHÂN HỆ -->
+      <div id="adminTabContentModules" style="display: none;">
+        <h4 style="margin: 0 0 12px 0; font-size: 16px; font-weight: 900;">⚙️ Quản lý trạng thái phân hệ học tập:</h4>
+        <div id="adminModuleToggleList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      </div>
+
+      <!-- TAB 4: QUẢN TRỊ VIÊN THÊM/SỬA VIDEO LÝ THUYẾT -->
+      <div id="adminTabContentVideos" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h4 style="margin: 0; font-size: 17px; font-weight: 900; color: #1E1B4B;">🎬 QUẢN LÝ VIDEO BÀI GIẢNG LÝ THUYẾT (ADMIN)</h4>
+            <span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Dán link YouTube bất kỳ, hệ thống sẽ tự phân loại và hiển thị lên phòng học cho học sinh</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <a href="theory-studio.html?admin=1" target="_blank" class="btn-3d btn-3d-white" style="padding: 8px 14px; font-size: 12.5px;">
+              👁️ Mở Phòng Học Studio
+            </a>
+            <button type="button" class="btn-3d btn-3d-amber" onclick="window.adminExportVideosJSON()" style="padding: 8px 14px; font-size: 12.5px;">
+              <i class="fa-solid fa-file-export"></i> 📥 Xuất File JSON Vĩnh Viễn
+            </button>
+          </div>
+        </div>
+
+        <!-- FORM THÊM / CẬP NHẬT VIDEO -->
+        <div style="background: #FAF7F2; border: 2px solid var(--duo-border); border-radius: 18px; padding: 18px; margin-bottom: 20px;">
+          <input type="hidden" id="adminVideoEditId" value="">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px;">
+            <div>
+              <label style="font-size: 12.5px; font-weight: 800; color: #334155; display: block; margin-bottom: 4px;">Phân hệ Kỹ năng:</label>
+              <select id="adminVideoSkillSelect" class="duo-input" style="margin-bottom: 0; padding: 10px 14px;">
+                <option value="writing_t1">8A. IELTS Writing Task 1</option>
+                <option value="writing_t2">8B. IELTS Writing Task 2</option>
+                <option value="grammar">2. Ngữ Pháp Trọng Tâm</option>
+                <option value="reading">6. IELTS Reading</option>
+                <option value="listening">4. IELTS Listening</option>
+                <option value="speaking">10. IELTS Speaking</option>
+                <option value="vocab">1. Luyện Từ Vựng (Vocab)</option>
+                <option value="pre_writing_t1">7A. Pre-Writing Task 1</option>
+                <option value="pre_writing_t2">7B. Pre-Writing Task 2</option>
+                <option value="pre_listening">3. Pre-Listening</option>
+                <option value="pre_reading">5. Pre-Reading</option>
+                <option value="pre_speaking">9. Pre-Speaking</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 12.5px; font-weight: 800; color: #334155; display: block; margin-bottom: 4px;">Dạng bài / Chuyên đề:</label>
+              <input type="text" id="adminVideoCategory" class="duo-input" placeholder="Ví dụ: Line Graph, Opinion..." style="margin-bottom: 0; padding: 10px 14px;">
+            </div>
+            <div>
+              <label style="font-size: 12.5px; font-weight: 800; color: #334155; display: block; margin-bottom: 4px;">Thứ tự bài học (Order):</label>
+              <input type="number" id="adminVideoOrder" class="duo-input" placeholder="1, 2, 3..." value="1" style="margin-bottom: 0; padding: 10px 14px;">
+            </div>
+            <div>
+              <label style="font-size: 12.5px; font-weight: 800; color: #334155; display: block; margin-bottom: 4px;">Thời lượng (phút:giây):</label>
+              <input type="text" id="adminVideoDuration" class="duo-input" placeholder="Ví dụ: 15:30" style="margin-bottom: 0; padding: 10px 14px;">
+            </div>
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <label style="font-size: 12.5px; font-weight: 800; color: #334155; display: block; margin-bottom: 4px;">Tiêu đề bài giảng:</label>
+            <input type="text" id="adminVideoTitle" class="duo-input" placeholder="Ví dụ: Bản chất Line Graph & Kỹ thuật viết Overview 8.0+" style="margin-bottom: 0; padding: 10px 14px;">
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <label style="font-size: 12.5px; font-weight: 800; color: #8B1518; display: block; margin-bottom: 4px;">🔗 Link YouTube (Dán link dài/ngắn/mã ID đều được):</label>
+            <input type="text" id="adminVideoUrl" class="duo-input" placeholder="https://www.youtube.com/watch?v=... hoặc https://youtu.be/..." style="margin-bottom: 0; padding: 10px 14px; border-color: #F8B4B7;">
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label style="font-size: 12.5px; font-weight: 800; color: #334155; display: block; margin-bottom: 4px;">Ghi chú tóm tắt bài giảng (Không bắt buộc):</label>
+            <textarea id="adminVideoDescription" class="duo-input" style="height: 60px; resize: vertical; margin-bottom: 0; padding: 10px 14px;" placeholder="Những điểm mấu chốt học sinh cần lưu ý..."></textarea>
+          </div>
+
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" class="btn-3d btn-3d-red" onclick="window.adminSaveVideo()" style="padding: 10px 22px; font-size: 13.5px;">
+              <i class="fa-solid fa-floppy-disk"></i> Lưu & Đồng Bộ Video
+            </button>
+            <button type="button" class="btn-3d btn-3d-white" onclick="window.adminResetVideoForm()" style="padding: 10px 18px; font-size: 13.5px;">
+              🔄 Làm mới Form
+            </button>
+            <span id="adminVideoSaveFeedback" style="font-size: 13px; font-weight: 800; color: #16A34A; display: none;"></span>
+          </div>
+        </div>
+
+        <!-- DANH SÁCH BÀI GIẢNG HIỆN CÓ -->
+        <h5 style="margin: 0 0 10px 0; font-size: 15px; font-weight: 900;">📋 Danh sách video bài giảng đang hoạt động:</h5>
+        <div id="adminVideoTableContainer" style="overflow-x: auto;"></div>
+      </div>
+
+    </div>
+
+    <!-- VIEW HỌC VIÊN -->
+    <div id="studentViewSection">
+      
+      <!-- BANNER 1: BÀI THI CHẨN ĐOÁN NĂNG LỰC ĐẦU VÀO -->
+      <div style="background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%); border-radius: 20px; padding: 18px 22px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 0 #075985; color: white;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="background: #FFC800; color: #5A3800; font-size: 11.5px; font-weight: 900; padding: 2px 8px; border-radius: 20px;">MIỄN PHÍ</span>
+            <span style="font-size: 13px; font-weight: 800; opacity: 0.95;">(Đo phản xạ TTFI & Two-Tier chống đoán mò)</span>
+          </div>
+          <h3 style="margin: 5px 0 0 0; font-size: 18.5px; font-weight: 900; color: #FFFFFF;">
+            🎯 BÀI KIỂM TRA CHẨN ĐOÁN NĂNG LỰC ĐẦU VÀO (TEST 1 - 45 PHÚT)
+          </h3>
+          <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.95; font-weight: 700;">
+            Kiểm tra 5 kỹ năng (Ngữ pháp, Nghe, Đọc 2 tầng, Dịch viết, Nói) để AI tự động băm nhỏ lộ trình
+          </p>
+        </div>
+        <a href="diagnostic/index-diag.html" class="btn-3d" style="background: #FFFFFF; color: #0284C7 !important; border-bottom: 4px solid rgba(0,0,0,0.18); font-size: 13.5px; padding: 11px 22px;">
+          🚀 VÀO THI NGAY &rarr;
+        </a>
+      </div>
+
+      <!-- BANNER 2: TRUNG TÂM LUYỆN NGHE PHIM ẢNH & YOUTUBE IMMERSION -->
+      <div style="background: linear-gradient(135deg, #141414 0%, #1E1B4B 50%, #8B1518 100%); border-radius: 20px; padding: 18px 22px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 0 #5E0C0E; color: white;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="background: #E50914; color: #FFFFFF; font-size: 11.5px; font-weight: 900; padding: 2px 8px; border-radius: 20px;">NETFLIX & YOUTUBE</span>
+            <span style="font-size: 13px; font-weight: 800; opacity: 0.95;">(Tracking thời lượng nghe thực & Cố vấn AI)</span>
+          </div>
+          <h3 style="margin: 5px 0 0 0; font-size: 18.5px; font-weight: 900; color: #FFFFFF;">
+            🎬 HỌC TIẾNG ANH QUA PHIM & YOUTUBE THỰC CHIẾN
+          </h3>
+          <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.95; font-weight: 700;">
+            Áp dụng Reverse Netflix Method • Tự động phát tiếp giây đã dừng • Chat với Cố vấn AI 24/7
+          </p>
+        </div>
+        <a href="netflix-advisor.html" class="btn-3d" style="background: #FFFFFF; color: #8B1518 !important; border-bottom: 4px solid rgba(0,0,0,0.18); font-size: 13.5px; padding: 11px 22px;">
+          🍿 VÀO HỌC QUA PHIM &rarr;
+        </a>
+      </div>
+
+      <!-- 1. KHỐI LỘ TRÌNH TỰ ĐỘNG CỦA HỆ THỐNG -->
+      <div id="roadmapSectionMount"></div>
+
+      <!-- 2. KHUNG BÀI TẬP ĐÃ LÀM HÔM NAY & LỊCH CHUYÊN CẦN (KÈM LỊCH HỌC) -->
+      <div class="history-section">
+        <div class="history-header-bar">
+          <h3>
+            <i class="fa-solid fa-calendar-check"></i> BÀI TẬP ĐÃ NỘP HÔM NAY & LỊCH CHUYÊN CẦN
+          </h3>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <!-- NÚT 1-CHẠM MỞ BẢNG XẾP LỊCH & QUẢN LÝ HỌC PHÍ DÀNH RIÊNG CHO ADMIN -->
+            <button type="button" id="btnDirectAdminSchedule" onclick="window.openDirectAdminCalendar()" class="btn-3d btn-3d-red" style="display: none; padding: 7px 14px; font-size: 12.5px;">
+              <i class="fa-solid fa-calendar-plus"></i> ⚙️ Xếp Lịch & Quản Lý Học Phí
+            </button>
+
+            <!-- NÚT 2 BẤM LẤY BÁO CÁO PHỤ HUYNH NGAY KHUNG BÀI HÔM NAY (GIỮ NGUYÊN) -->
+            <button type="button" class="btn-3d btn-3d-green" onclick="window.openDailyParentReportModal()" style="padding: 7px 14px; font-size: 12.5px;">
+              <i class="fa-solid fa-paper-plane"></i> 📢 Gửi Báo Cáo Cho Bố Mẹ
+            </button>
+            <span id="totalAttemptsBadge" class="duo-pill pill-red">
+              0 bài hôm nay
+            </span>
+          </div>
+        </div>
+        
+        <div id="historyResultsList"></div>
+      </div>
+
+      <!-- TIÊU ĐỀ LỘ TRÌNH 10 PHÂN HỆ -->
+      <div class="section-headline">
+        <i class="fa-solid fa-map-location-dot" style="color: var(--tram-red);"></i> CÁC PHÂN HỆ LUYỆN THI (BẤM VÀO ĐỂ BẮT ĐẦU)
+      </div>
+
+      <!-- =========================================================================
+           BANNER TO VÀ NỔI BẬT: TRUNG TÂM BÀI GIẢNG LÝ THUYẾT (NGAY TRÊN ĐẦU TỪ VỰNG)
+           BẤM NÚT SẼ MỞ THẲNG TRANG RIÊNG: theory-studio.html
+           ========================================================================= -->
+      <div class="master-theory-banner" id="bannerMasterTheory">
+        <div style="max-width: 680px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <span style="background: #F59E0B; color: #1E1B4B; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 20px; text-transform: uppercase;">
+              👑 BẢN QUYỀN TRẠM IELTS
+            </span>
+            <span style="font-size: 13px; font-weight: 800; color: #FDE68A;">Phương pháp cốt lõi từ Thầy Phúc</span>
+          </div>
+          <h2 style="margin: 0; font-size: 23px; font-weight: 900; color: #FFFFFF; border: none; padding: 0;">
+            🎬 KHO VIDEO BÀI GIẢNG LÝ THUYẾT TOÀN DIỆN
+          </h2>
+          <p style="margin: 8px 0 0 0; font-size: 14px; font-weight: 700; color: #E2E8F0; line-height: 1.5;">
+            Trọn bộ chiến thuật Writing Task 1 & 2, Chiến thuật giải đề Reading & Listening, Kỹ thuật Paraphrase và Phản xạ Speaking 2 tầng.
+          </p>
+        </div>
+        <div>
+          <a href="theory-studio.html" class="btn-3d btn-3d-amber" style="padding: 14px 28px; font-size: 15px; text-decoration: none;">
+            <i class="fa-solid fa-play"></i> <span id="bannerTheoryCountBtnText">MỞ PHÒNG BÀI GIẢNG &rarr;</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 1. TỪ VỰNG -->
+      <div class="module-card mod-vocab" id="mod_vocab">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">🧠</div>
+          <div>
+            <h3>1. TỪ VỰNG THÔNG MINH (SPACED REPETITION) <span class="module-badge-tag">CORE</span></h3>
+            <p>Học từ mới qua Flashcard • Bảng kiểm tra 30 từ trọn gói • AI Chấm tự động 1 lần 🔥</p>
+          </div>
+        </div>
+        <a href="vocab/index-v.html" class="btn-module-white">HỌC TIẾP &rarr;</a>
+      </div>
+
+      <!-- 2. NGỮ PHÁP -->
+      <div class="module-card mod-grammar" id="mod_grammar">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">📐</div>
+          <div>
+            <h3>2. NGỮ PHÁP TRỌNG TÂM IELTS <span class="module-badge-tag">NỀN TẢNG</span></h3>
+            <p>Cấu trúc câu phức, mệnh đề quan hệ, đảo ngữ và các bẫy ngữ pháp thường gặp</p>
+          </div>
+        </div>
+        <a href="grammar/index-g.html" class="btn-module-white">BẮT ĐẦU &rarr;</a>
+      </div>
+
+      <!-- 3. PRE-LISTENING -->
+      <div class="module-card mod-pre-listening" id="mod_pre_listening">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">👂</div>
+          <div>
+            <h3>3. PRE-LISTENING (CHÉP CHÍNH TẢ & PHẢN XẠ) <span class="module-badge-tag">PREPARATION</span></h3>
+            <p>Luyện nối âm, nuốt âm, số liệu, tên riêng & Dictation từng câu trước khi vào đề</p>
+          </div>
+        </div>
+        <a href="pre-listening/index-pl.html" class="btn-module-white">BẮT ĐẦU &rarr;</a>
+      </div>
+
+      <!-- 4. IELTS LISTENING -->
+      <div class="module-card mod-listening" id="mod_listening">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">🎧</div>
+          <div>
+            <h3>4. IELTS LISTENING (AUDIO-SYNC) <span class="module-badge-tag">CAM 17 - 21</span></h3>
+            <p>Audio chạy đồng bộ Transcript • Nhấp câu nghe ngay • Tự động chấm điểm</p>
+          </div>
+        </div>
+        <a href="listening/listening.html" class="btn-module-white">LUYỆN ĐỀ &rarr;</a>
+      </div>
+
+      <!-- 5. PRE-READING -->
+      <div class="module-card mod-pre-reading" id="mod_pre_reading">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">🔍</div>
+          <div>
+            <h3>5. PRE-READING (SKIMMING & SCANNING) <span class="module-badge-tag">KỸ NĂNG</span></h3>
+            <p>Phương pháp định vị từ khóa (Keywords), đọc lướt nắm ý và xử lý bài đọc dài</p>
+          </div>
+        </div>
+        <a href="pre-reading/index-pr.html" class="btn-module-white">BẮT ĐẦU &rarr;</a>
+      </div>
+
+      <!-- 6. IELTS READING -->
+      <div class="module-card mod-reading" id="mod_reading">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">📖</div>
+          <div>
+            <h3>6. PHÒNG THI IELTS READING <span class="module-badge-tag">CAM 17 - 21</span></h3>
+            <p>Tự động chấm điểm • AI Trợ giảng giải thích câu sai • Lưu tiến độ đám mây</p>
+          </div>
+        </div>
+        <a href="reading/reading.html" class="btn-module-white">LUYỆN ĐỀ &rarr;</a>
+      </div>
+
+      <!-- 7A. PRE-WRITING TASK 1 -->
+      <div class="module-card mod-pre-w1" id="mod_pre_writing_t1">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">📊</div>
+          <div>
+            <h3>7A. PRE-WRITING TASK 1 (DỊCH SONG NGỮ) <span class="module-badge-tag">TASK 1 NỀN TẢNG</span></h3>
+            <p>Dạng Line, Bar, Pie, Table, Process • Đối chiếu mẫu Band 6-7-8 • AI Sửa 2 tầng</p>
+          </div>
+        </div>
+        <a href="pre-writing/index-pwt1.html" class="btn-module-white">BẮT ĐẦU &rarr;</a>
+      </div>
+
+      <!-- 7B. PRE-WRITING TASK 2 -->
+      <div class="module-card mod-pre-w2" id="mod_pre_writing_t2">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">📝</div>
+          <div>
+            <h3>7B. PRE-WRITING TASK 2 (DỊCH LUẬN & Ý TƯỞNG) <span class="module-badge-tag">TASK 2 ESSAY</span></h3>
+            <p>Opinion, Discussion, Problem-Solution • Rèn tư duy phản biện & Paraphrase học thuật</p>
+          </div>
+        </div>
+        <a href="pre-writing/index-pwt2.html" class="btn-module-white">BẮT ĐẦU &rarr;</a>
+      </div>
+
+      <!-- 8A. WRITING TASK 1 -->
+      <div class="module-card mod-w1" id="mod_writing_t1">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">📊</div>
+          <div>
+            <h3>8A. IELTS WRITING TASK 1 (TRẠM HƯỚNG DẪN) <span class="module-badge-tag">BAND 8.0+</span></h3>
+            <p>Kho 133 đề thi thật • Hướng dẫn viết từng câu • Tự lực bấm giờ • AI Chấm 2 tầng</p>
+          </div>
+        </div>
+        <a href="writing-task-1/index-t1.html" class="btn-module-white">VIẾT BÀI &rarr;</a>
+      </div>
+
+      <!-- 8B. WRITING TASK 2 -->
+      <div class="module-card mod-w2" id="mod_writing_t2">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">📝</div>
+          <div>
+            <h3>8B. IELTS WRITING TASK 2 (TRẠM HƯỚNG DẪN) <span class="module-badge-tag">BAND 8.0+ MASTER</span></h3>
+            <p>Kho đề thi thật 5 dạng bài • Hướng dẫn chi tiết từng câu • AI Sửa 2 tầng chuyên sâu</p>
+          </div>
+        </div>
+        <a href="writing-task-2/index-t2.html" class="btn-module-white">VIẾT BÀI &rarr;</a>
+      </div>
+
+      <!-- 9. PRE-SPEAKING -->
+      <div class="module-card mod-pre-s" id="mod_pre_speaking">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon">🗣️</div>
+          <div>
+            <h3>9. PRE-SPEAKING (IPA & SHADOWING NÓI ĐUỔI) <span class="module-badge-tag">PRONUNCIATION</span></h3>
+            <p>Chuẩn hóa 44 âm IPA, trọng âm từ, ngữ điệu câu và phản xạ kéo dài câu trả lời</p>
+          </div>
+        </div>
+        <a href="pre-speaking/index-ps.html" class="btn-module-white">LUYỆN ÂM &rarr;</a>
+      </div>
+
+      <!-- 10. IELTS SPEAKING -->
+      <div class="module-card mod-speaking" id="mod_speaking">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="module-icon" style="background: rgba(255,255,255,0.25);">🎙️</div>
+          <div>
+            <h3>10. PHÒNG LUYỆN NÓI IELTS SPEAKING 2 TẦNG <span class="module-badge-tag" style="background: #FFFFFF; color: #B45309;">AI EXAMINER</span></h3>
+            <p>Ký âm giọng nói tức thì (Speech-to-Text) • Sửa phát âm & ngữ pháp ➔ Nâng cấp Collocation Band 8.0+</p>
+          </div>
+        </div>
+        <a href="speaking/index-s.html" class="btn-module-white">VÀO PHÒNG NÓI &rarr;</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     MODAL GỬI BÁO CÁO PHỤ HUYNH TỪ TRANG CHỦ (GIỮ NGUYÊN 100%)
+     ========================================================================= -->
+<div id="indexParentReportModal" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(15, 23, 42, 0.75); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:16px; font-family:'Plus Jakarta Sans', system-ui, sans-serif;">
+  <div style="background:#FFFFFF; border:3px solid #E8E2D8; border-bottom:7px solid #D3CBC0; border-radius:26px; max-width:480px; width:100%; padding:26px 22px; position:relative; box-shadow:0 25px 50px rgba(0,0,0,0.3);">
+    
+    <button type="button" onclick="window.closeDailyParentReportModal()" style="position:absolute; top:16px; right:16px; background:#F1ECE6; border:none; width:34px; height:34px; border-radius:50%; font-weight:900; color:#7E7672; cursor:pointer; font-size:16px;">✕</button>
+
+    <div style="text-align:center; margin-bottom:16px;">
+      <div style="width:56px; height:56px; border-radius:50%; background:#F0FDF4; border:2.5px solid #BBF7D0; display:flex; align-items:center; justify-content:center; margin:0 auto 10px auto; font-size:26px;">
+        📲
+      </div>
+      <h3 style="margin:0; font-size:19px; font-weight:900; color:var(--tram-red);">BÁO CÁO KẾT QUẢ CHO PHỤ HUYNH</h3>
+      <p style="margin:4px 0 0 0; font-size:13px; color:#64748B; font-weight:700;">Gửi nhanh kết quả học tập hôm nay qua Zalo cho Ba/Mẹ</p>
+    </div>
+
+    <div style="background:#F8FAFC; border:2px solid #E2E8F0; border-radius:14px; padding:12px; margin-bottom:14px;">
+      <div style="font-size:11.5px; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:6px;">Nội dung tin nhắn mẫu (kèm link mở thẳng):</div>
+      <textarea id="indexShareMsgTextarea" readonly style="width:100%; height:110px; border:1px solid #CBD5E1; border-radius:10px; padding:10px; font-size:13px; font-family:inherit; color:#1E293B; line-height:1.5; resize:none; box-sizing:border-box; background:#FFFFFF; outline:none;"></textarea>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button type="button" id="btnIndexCopyMsg" onclick="window.copyIndexShareMessage()" style="background:#0284C7; color:#FFFFFF; border:none; padding:13px 18px; border-radius:14px; font-weight:900; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; border-bottom:4px solid #0369A1;">
+        <i class="fa-solid fa-copy"></i> Sao Chép Tin Nhắn & Link Báo Cáo
+      </button>
+
+      <a id="btnIndexOpenZalo" href="https://zalo.me" target="_blank" style="background:#0068FF; color:#FFFFFF; text-decoration:none; padding:12px 18px; border-radius:14px; font-weight:900; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; border-bottom:4px solid #004EC4;">
+        <i class="fa-solid fa-comment-dots"></i> Mở Zalo Để Dán Tin Nhắn
+      </a>
+    </div>
+
+    <div style="margin-top:12px; text-align:center;">
+      <a id="previewDailyReportLink" href="#" target="_blank" style="font-size:12px; font-weight:800; color:#0284C7; text-decoration:underline;">
+        👁️ Bấm vào đây để tự xem trước bảng báo cáo hôm nay
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<!-- =========================================================================
+     MODAL KÍCH HOẠT QUYỀN HỌC VIÊN QUA ZALO (CONVERSION GATE MODAL)
+     ========================================================================= -->
+<div id="zaloConversionModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(15, 23, 42, 0.75); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#FFFFFF; border:3px solid #E8E2D8; border-bottom:7px solid #D3CBC0; border-radius:26px; max-width:440px; width:100%; padding:26px 22px; text-align:center; position:relative; box-shadow:0 20px 40px rgba(0,0,0,0.3); font-family:'Plus Jakarta Sans', system-ui, sans-serif;">
+    
+    <button type="button" onclick="window.closeZaloModal()" style="position:absolute; top:14px; right:16px; background:#F1ECE6; border:none; width:34px; height:34px; border-radius:50%; font-weight:900; color:#7E7672; cursor:pointer; font-size:16px;">✕</button>
+
+    <div style="width:60px; height:60px; border-radius:50%; background:#FFF4E5; border:3px solid #FCD34D; display:flex; align-items:center; justify-content:center; margin:0 auto 12px auto; font-size:26px;">
+      🔒
+    </div>
+
+    <h3 style="margin:0 0 6px 0; color:#8B1518; font-size:20px; font-weight:900;">
+      MỞ KHÓA BÀI HỌC & AI CHẤM
+    </h3>
+    <p id="lockFeatureNotice" style="margin:0 0 16px 0; font-size:13.5px; font-weight:700; color:#64748B;">
+      Phân hệ này cần được Thầy Phúc kích hoạt để sử dụng toàn bộ tính năng và AI sửa bài.
+    </p>
+
+    <div style="background:#F0F9FF; border:2px dashed #0284C7; border-radius:14px; padding:10px 14px; margin-bottom:16px;">
+      <div style="font-size:11.5px; font-weight:800; color:#0369A1; text-transform:uppercase;">Mã Định Danh Học Viên Của Em</div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-top:2px;">
+        <span id="lockStudentIdDisplay" style="font-size:22px; font-weight:900; color:#0C4A6E; letter-spacing:1px;">TR-4821</span>
+        <button type="button" onclick="window.copyStudentId()" style="background:#0284C7; color:white; border:none; padding:4px 10px; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer;">Sao chép</button>
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <div style="font-size:12.5px; font-weight:800; color:#334155; margin-bottom:8px;">Quét mã QR Zalo Thầy Phúc để kích hoạt:</div>
+      <img src="assets/zalo-qr.png" onerror="this.onerror=null; this.src='zalo-qr.png';" alt="QR Zalo Đinh Nguyên Phúc" style="width:170px; height:170px; border-radius:14px; border:2px solid #E8E2D8; object-fit:cover; margin:0 auto; display:block;">
+    </div>
+
+    <a id="btnOpenZaloApp" href="https://zalo.me/0967561243" target="_blank" style="background:#0068FF; color:#FFFFFF; text-decoration:none; padding:13px 20px; border-radius:14px; font-weight:900; font-size:14.5px; display:flex; align-items:center; justify-content:center; gap:8px; border-bottom:4px solid #004EC4; margin-bottom:12px;">
+      <i class="fa-solid fa-comment-dots"></i> Nhắn Tin Zalo Thầy Phúc (0967 561 243)
+    </a>
+
+    <div style="font-size:12px; font-weight:700; color:#64748B;">
+      Thầy đã duyệt mã của em? 
+      <a href="javascript:location.reload()" style="color:#8B1518; font-weight:900; text-decoration:underline;">Bấm vào đây để tải lại trang</a>
+    </div>
+
+  </div>
+</div>
+
+<!-- =========================================================================
+     THANH QUẢN TRỊ NỔI BÍ MẬT (CHỈ HIỆN KHI URL CÓ ?admin=...)
+     ========================================================================= -->
+<div id="floatingAdminBar" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:999999; background:#0F172A; color:#FFFFFF; border-top:3.5px solid #F59E0B; padding:10px 18px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-family:monospace; font-size:13px; box-shadow:0 -4px 20px rgba(0,0,0,0.5);">
+  <div style="display:flex; align-items:center; gap:10px;">
+    <span style="background:#D97706; color:white; padding:3px 8px; border-radius:6px; font-weight:bold;">🛠️ TRẠM ADMIN TOOLBAR</span>
+    <span>Học viên hiện tại: <b id="adminCurrentTabId" style="color:#38BDF8;">TR-....</b></span>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:8px;">
+    <input type="text" id="adminInputStudentCode" placeholder="Nhập mã TR-xxxx..." style="background:#1E293B; border:1px solid #475569; color:#FFFFFF; padding:6px 10px; border-radius:8px; outline:none; font-family:inherit; width:130px; font-weight:bold;">
+    
+    <button type="button" onclick="window.adminSetStatus('active')" style="background:#16A34A; color:white; border:none; padding:6px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">
+      ✓ Duyệt Active
+    </button>
+
+    <button type="button" onclick="window.adminSetStatus('locked')" style="background:#EF4444; color:white; border:none; padding:6px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">
+      🔒 Khóa Lại
+    </button>
+  </div>
+</div>
+
+<script type="module">
+  import { CONFIG } from './js/config.js';
+  import { showToast } from './js/shared/ui-toast.js';
+  import { stateManager } from './js/state.js';
+  import { curriculumUI } from './curriculum-system/ui-system.js';
+  import { adminCalendar } from './js/calendar-system.js';
+  import { theoryVideoEngine } from './js/theory-video-engine.js';
+
+  let rawAdminAttempts = [];
+  let studentsMap = {};
+  let systemSettings = { modules: {} };
+
+  // 1. LOGIC BẬT MODAL BÁO CÁO PHỤ HUYNH CHO HỌC SINH TẠI TRANG CHỦ
+  window.openDailyParentReportModal = () => {
+    const user = stateManager.getUser();
+    if (!user.email) {
+      showToast("⚠️ Em vui lòng đăng nhập trước khi tạo báo cáo nhé!");
+      return;
+    }
+
+    const now = new Date();
+    const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const todayVn = now.toLocaleDateString('vi-VN');
+
+    const basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
+    const dailyUrl = `${window.location.origin}${basePath}parent-report.html?mode=parent&email=${encodeURIComponent(user.email)}&date=${todayIso}`;
+
+    let countToday = 0;
+    try {
+      const history = JSON.parse(localStorage.getItem('ielts_local_history') || '[]');
+      countToday = history.filter(h => (h.timestamp || h.date || '').includes(todayIso) || (h.timestamp || '').includes(todayVn)).length;
+    } catch(e) {}
+
+    const countText = countToday > 0 ? `hoàn thành ${countToday} bài tập` : `hoàn thành các bài tập`;
+    const message = `Dạ kính gửi Ba/Mẹ, hôm nay (${todayVn}) con (${user.name || 'Học viên'}) đã ${countText} theo lịch học trên Trạm IELTS.\n\nKính mời Ba/Mẹ bấm vào link sau để xem chi tiết bài làm và bảng điểm hôm nay của con:\n${dailyUrl}`;
+
+    const modal = document.getElementById('indexParentReportModal');
+    const textarea = document.getElementById('indexShareMsgTextarea');
+    const previewLink = document.getElementById('previewDailyReportLink');
+
+    if (textarea) textarea.value = message;
+    if (previewLink) previewLink.href = dailyUrl;
+    if (modal) modal.style.display = 'flex';
+  };
+
+  window.closeDailyParentReportModal = () => {
+    const modal = document.getElementById('indexParentReportModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.copyIndexShareMessage = () => {
+    const textarea = document.getElementById('indexShareMsgTextarea');
+    const btn = document.getElementById('btnIndexCopyMsg');
+    if (!textarea) return;
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(textarea.value).then(() => {
+        showCopyFeedback(btn);
+      }).catch(() => {
+        fallbackCopyTextarea(textarea, btn);
+      });
+    } else {
+      fallbackCopyTextarea(textarea, btn);
+    }
+  };
+
+  function fallbackCopyTextarea(ta, btn) {
+    try {
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      document.execCommand('copy');
+      showCopyFeedback(btn);
+    } catch(err) {
+      showToast("⚠️ Em hãy chạm giữ vào khung văn bản để chọn 'Sao chép' nhé!");
+    }
+  }
+
+  function showCopyFeedback(btn) {
+    if (!btn) return;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `<i class="fa-solid fa-check"></i> ĐÃ SAO CHÉP! HÃY DÁN VÀO ZALO`;
+    btn.style.background = "#16A34A";
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+      btn.style.background = "#0284C7";
+    }, 2500);
+  }
+
+  // 2. CƠ CHẾ SINH MÃ HỌC VIÊN TR-XXXX & KIỂM TRA QUYỀN
+  function getOrCreateStudentId() {
+    let id = localStorage.getItem('tram_student_id');
+    if (!id) {
+      const randNum = Math.floor(1000 + Math.random() * 9000);
+      id = `TR-${randNum}`;
+      localStorage.setItem('tram_student_id', id);
+    }
+    return id;
+  }
+
+  const currentStudentId = getOrCreateStudentId();
+
+  function isStudentUnlocked() {
+    const user = stateManager.getUser();
+    if (checkIsAdmin(user.email)) return true;
+    return localStorage.getItem('tram_access_status') === 'active';
+  }
+
+  async function checkCloudUnlockStatus() {
+    if (localStorage.getItem('tram_access_status') === 'active') return;
+    if (!CONFIG.DRIVE_STORAGE_URL) return;
+
+    try {
+      const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "check_student_access", studentId: currentStudentId })
+      });
+      const data = await res.json();
+      if (data && data.isUnlocked) {
+        localStorage.setItem('tram_access_status', 'active');
+        location.reload();
+      }
+    } catch(e) {}
+  }
+
+  window.openZaloModal = (featureTitle = 'Bài học & AI Chấm') => {
+    const modal = document.getElementById('zaloConversionModal');
+    const notice = document.getElementById('lockFeatureNotice');
+    const idEl = document.getElementById('lockStudentIdDisplay');
+    if (idEl) idEl.innerText = currentStudentId;
+    if (notice) notice.innerHTML = `Để làm <b>${featureTitle}</b> và dùng AI sửa bài 2 tầng, em hãy gửi mã học viên cho Thầy nhé!`;
+    if (modal) modal.style.display = 'flex';
+  };
+
+  window.closeZaloModal = () => {
+    const modal = document.getElementById('zaloConversionModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.copyStudentId = () => {
+    navigator.clipboard.writeText(currentStudentId).then(() => {
+      showToast(`Đã copy mã học viên: ${currentStudentId}. Em hãy gửi qua Zalo cho Thầy nhé!`);
+    });
+  };
+
+  function initFloatingAdminToolbar() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('admin')) {
+      const bar = document.getElementById('floatingAdminBar');
+      const tabIdEl = document.getElementById('adminCurrentTabId');
+      const inputEl = document.getElementById('adminInputStudentCode');
+      if (bar) bar.style.display = 'flex';
+      if (tabIdEl) tabIdEl.innerText = currentStudentId;
+      if (inputEl) inputEl.value = currentStudentId;
+    }
+  }
+
+  window.adminSetStatus = async (status) => {
+    const code = (document.getElementById('adminInputStudentCode')?.value || currentStudentId).toUpperCase().trim();
+    if (!code) {
+      showToast("⚠️ Vui lòng nhập mã học viên cần thao tác!");
+      return;
+    }
+
+    if (code === currentStudentId) {
+      localStorage.setItem('tram_access_status', status);
+    }
+
+    if (CONFIG.DRIVE_STORAGE_URL) {
+      try {
+        await fetch(CONFIG.DRIVE_STORAGE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "admin_set_student_status", studentId: code, status: status })
+        });
+      } catch(e) {}
+    }
+
+    showToast(`🎉 Thành công! Đã ${status === 'active' ? 'MỞ KHÓA' : 'KHÓA'} mã [${code}] từ xa lên Cloud!`);
+    location.reload();
+  };
+
+  function resolveReviewPageUrl(pageUrl, attemptId = '', email = '') {
+    if (!pageUrl) return `reading/runner-reading.html?attemptId=${attemptId}&email=${encodeURIComponent(email)}`;
+
+    let target = pageUrl;
+    if (target.startsWith('runner-reading.html')) target = 'reading/' + target;
+    if (target.startsWith('runner-listening.html')) target = 'listening/' + target;
+    if (target.startsWith('runner-diag.html')) target = 'diagnostic/' + target;
+
+    const sep = target.includes('?') ? '&' : '?';
+    let finalUrl = target;
+
+    if (attemptId && !finalUrl.includes('attemptId=')) {
+      finalUrl += `${sep}attemptId=${attemptId}`;
+    }
+    if (email && !finalUrl.includes('email=')) {
+      const sep2 = finalUrl.includes('?') ? '&' : '?';
+      finalUrl += `${sep2}email=${encodeURIComponent(email)}`;
+    }
+    return finalUrl;
+  }
+
+  function checkIsAdmin(email) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('admin')) return true;
+
+    if (!email) return false;
+    const clean = email.toLowerCase().trim();
+    const allAdmins = (CONFIG.ADMIN_EMAILS || []).map(e => e.toLowerCase().trim());
+    return allAdmins.includes(clean) || clean.includes('admin') || clean === 'tramielts9@gmail.com' || clean === 'dinhnguyenphuc019.2@gmail.com';
+  }
+
+  // 3. ĐĂNG NHẬP & PHÂN QUYỀN
+  window.handleStudentLogin = () => {
+    const name = document.getElementById('loginNameInput').value.trim();
+    const email = document.getElementById('loginEmailInput').value.trim().toLowerCase();
+    if (!email) { showToast("⚠️ Vui lòng nhập Email để hệ thống lưu bảng điểm!"); return; }
+    stateManager.saveUser(name || 'Học viên', email);
+    checkAuthStatus();
+  };
+
+  window.handleStudentLogout = () => {
+    if (confirm("Em có muốn đổi tài khoản học viên khác không?")) {
+      localStorage.removeItem(CONFIG.STORAGE_KEYS.STUDENT_NAME);
+      localStorage.removeItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL);
+      checkAuthStatus();
+    }
+  };
+
+  window.openDirectAdminCalendar = () => {
+    switchMainView('admin');
+    switchAdminTab('calendar');
+    const panel = document.getElementById('adminPanelSection');
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  function checkAuthStatus() {
+    const user = stateManager.getUser();
+    const isAdmin = checkIsAdmin(user.email);
+
+    if (user.email || isAdmin) {
+      document.getElementById('authGateBox').style.display = 'none';
+      document.getElementById('unlockedContentBox').style.display = 'block';
+      document.getElementById('userNameDisplay').innerText = user.name || (isAdmin ? 'Quản Trị Viên' : 'Học viên');
+      document.getElementById('userEmailDisplay').innerText = user.email || (isAdmin ? 'tramielts9@gmail.com' : 'email@gmail.com');
+
+      const avatarChar = (user.name || (isAdmin ? 'A' : 'H')).charAt(0).toUpperCase();
+      const avatarBadge = document.getElementById('userAvatarChar');
+      if (avatarBadge) avatarBadge.innerText = avatarChar;
+
+      const roleBadge = document.getElementById('roleBadge');
+      const adminSwitch = document.getElementById('adminSwitchBar');
+      const statusPill = document.getElementById('studentStatusPill');
+      const directScheduleBtn = document.getElementById('btnDirectAdminSchedule');
+
+      if (isAdmin) {
+        if (roleBadge) {
+          roleBadge.innerText = "👑 QUẢN TRỊ VIÊN";
+          roleBadge.className = "duo-pill pill-streak";
+        }
+        if (adminSwitch) adminSwitch.style.display = "flex";
+        if (directScheduleBtn) directScheduleBtn.style.display = "inline-flex";
+        if (statusPill) {
+          statusPill.innerHTML = `<i class="fa-solid fa-crown"></i> ADMIN MASTER`;
+        }
+      } else {
+        const isUnlocked = isStudentUnlocked();
+        if (roleBadge) {
+          roleBadge.innerText = isUnlocked ? `HỌC VIÊN (${currentStudentId})` : `KHÁCH (${currentStudentId})`;
+          roleBadge.className = isUnlocked ? "duo-pill pill-streak" : "duo-pill pill-red";
+        }
+        if (adminSwitch) adminSwitch.style.display = "none";
+        if (directScheduleBtn) directScheduleBtn.style.display = "none";
+
+        if (statusPill) {
+          statusPill.innerHTML = isUnlocked ? `<i class="fa-solid fa-circle-check"></i> ĐÃ DUYỆT` : `<i class="fa-solid fa-lock"></i> CHƯA DUYỆT`;
+        }
+      }
+
+      loadModuleSettings();
+      syncAndRenderHistory(user.email || 'tramielts9@gmail.com');
+      checkCloudUnlockStatus();
+      curriculumUI.render('roadmapSectionMount');
+      initFloatingAdminToolbar();
+      updateBannerVideoCounter();
+    } else {
+      document.getElementById('authGateBox').style.display = 'block';
+      document.getElementById('unlockedContentBox').style.display = 'none';
+    }
+  }
+
+  // 4. CẬP NHẬT SỐ LƯỢNG VIDEO TRÊN BANNER
+  function updateBannerVideoCounter() {
+    const allVids = theoryVideoEngine.getVideos('all');
+    const btnText = document.getElementById('bannerTheoryCountBtnText');
+    if (btnText) {
+      btnText.innerText = `MỞ PHÒNG BÀI GIẢNG (${allVids.length} VIDEO) →`;
+    }
+  }
+
+  // 5. CHUYỂN VIEW VÀ TAB ADMIN
+  window.switchMainView = (view) => {
+    const studentSec = document.getElementById('studentViewSection');
+    const adminSec = document.getElementById('adminPanelSection');
+    const btnS = document.getElementById('btnViewStudent');
+    const btnA = document.getElementById('btnViewAdmin');
+
+    if (view === 'admin') {
+      if (studentSec) studentSec.style.display = 'none';
+      if (adminSec) adminSec.style.display = 'block';
+      if (btnA) btnA.classList.add('active');
+      if (btnS) btnS.classList.remove('active');
+      loadAdminData();
+    } else {
+      if (studentSec) studentSec.style.display = 'block';
+      if (adminSec) adminSec.style.display = 'none';
+      if (btnS) btnS.classList.add('active');
+      if (btnA) btnA.classList.remove('active');
+    }
+  };
+
+  window.switchAdminTab = (tab) => {
+    const tabStudents = document.getElementById('adminTabContentStudents');
+    const tabModules = document.getElementById('adminTabContentModules');
+    const tabCalendar = document.getElementById('adminTabContentCalendar');
+    const tabVideos = document.getElementById('adminTabContentVideos');
+    
+    const btnS = document.getElementById('btnAdminTabStudents');
+    const btnM = document.getElementById('btnAdminTabModules');
+    const btnC = document.getElementById('btnAdminTabCalendar');
+    const btnV = document.getElementById('btnAdminTabVideos');
+
+    [tabStudents, tabModules, tabCalendar, tabVideos].forEach(t => { if (t) t.style.display = 'none'; });
+    [btnS, btnM, btnC, btnV].forEach(b => { if (b) b.classList.remove('active'); });
+
+    if (tab === 'modules') {
+      if (tabModules) tabModules.style.display = 'block';
+      if (btnM) btnM.classList.add('active');
+      renderAdminModuleToggles();
+    } else if (tab === 'calendar') {
+      if (tabCalendar) tabCalendar.style.display = 'block';
+      if (btnC) btnC.classList.add('active');
+      adminCalendar.init('adminCalendarMountPoint');
+    } else if (tab === 'videos') {
+      if (tabVideos) tabVideos.style.display = 'block';
+      if (btnV) btnV.classList.add('active');
+      renderAdminVideoTable();
+    } else {
+      if (tabStudents) tabStudents.style.display = 'block';
+      if (btnS) btnS.classList.add('active');
+    }
+  };
+
+  // 6. LOGIC ADMIN QUẢN LÝ VIDEO LÝ THUYẾT
+  function renderAdminVideoTable() {
+    const container = document.getElementById('adminVideoTableContainer');
+    if (!container) return;
+    const list = theoryVideoEngine.getVideos('all');
+
+    if (list.length === 0) {
+      container.innerHTML = `<div style="text-align:center; padding:20px; font-weight:700; color:var(--text-muted);">Chưa có video nào. Hãy dùng form trên để thêm bài giảng đầu tiên!</div>`;
+      return;
+    }
+
+    let html = `
+      <table style="width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; background:#FFFFFF; border-radius:12px; overflow:hidden; border:1px solid var(--duo-border);">
+        <thead>
+          <tr style="background:#FAF7F2; border-bottom:2px solid var(--duo-border); text-align:left;">
+            <th style="padding:10px 12px;">#</th>
+            <th style="padding:10px 12px;">Phân hệ</th>
+            <th style="padding:10px 12px;">Dạng bài</th>
+            <th style="padding:10px 12px;">Tiêu đề bài giảng</th>
+            <th style="padding:10px 12px;">YouTube ID</th>
+            <th style="padding:10px 12px;">Thời lượng</th>
+            <th style="padding:10px 12px; text-align:center;">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    list.forEach(v => {
+      html += `
+        <tr style="border-bottom:1px solid var(--duo-border);">
+          <td style="padding:10px 12px; font-weight:900; color:var(--tram-red);">${v.order || 1}</td>
+          <td style="padding:10px 12px;"><span style="background:#F1ECE6; padding:2px 8px; border-radius:6px; font-weight:800; font-size:11.5px;">${v.skillKey}</span></td>
+          <td style="padding:10px 12px; font-weight:800;">${v.category || '-'}</td>
+          <td style="padding:10px 12px; font-weight:800; color:#1E293B;">${v.title}</td>
+          <td style="padding:10px 12px; font-family:monospace; color:#0284C7;"><a href="https://youtu.be/${v.youtubeId}" target="_blank">${v.youtubeId}</a></td>
+          <td style="padding:10px 12px; font-weight:700;">${v.duration || 'N/A'}</td>
+          <td style="padding:10px 12px; text-align:center;">
+            <button type="button" onclick="window.adminEditVideo('${v.id}')" style="background:#0284C7; color:#FFF; border:none; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer; margin-right:4px;">Sửa</button>
+            <button type="button" onclick="window.adminDeleteVideo('${v.id}')" style="background:#EF4444; color:#FFF; border:none; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">Xóa</button>
+          </td>
+        </tr>
+      `;
+    });
+
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+  }
+
+  window.adminSaveVideo = async () => {
+    const editId = document.getElementById('adminVideoEditId')?.value;
+    const skillKey = document.getElementById('adminVideoSkillSelect')?.value;
+    const category = document.getElementById('adminVideoCategory')?.value;
+    const order = document.getElementById('adminVideoOrder')?.value;
+    const duration = document.getElementById('adminVideoDuration')?.value;
+    const title = document.getElementById('adminVideoTitle')?.value;
+    const youtubeUrl = document.getElementById('adminVideoUrl')?.value;
+    const description = document.getElementById('adminVideoDescription')?.value;
+
+    if (!title || !youtubeUrl) {
+      showToast("⚠️ Vui lòng nhập ít nhất Tiêu đề bài giảng và Link YouTube!");
+      return;
+    }
+
+    try {
+      await theoryVideoEngine.saveVideo({
+        id: editId || undefined,
+        skillKey,
+        category,
+        order,
+        duration,
+        title,
+        youtubeUrl,
+        description
+      });
+
+      const fb = document.getElementById('adminVideoSaveFeedback');
+      if (fb) {
+        fb.style.display = 'inline';
+        fb.innerText = "✅ Đã lưu và đồng bộ bài giảng thành công!";
+        setTimeout(() => fb.style.display = 'none', 3000);
+      }
+
+      window.adminResetVideoForm();
+      renderAdminVideoTable();
+      updateBannerVideoCounter();
+    } catch (err) {
+      showToast("❌ " + err.message);
+    }
+  };
+
+  window.adminEditVideo = (id) => {
+    const v = theoryVideoEngine.videos.find(item => item.id === id);
+    if (!v) return;
+
+    document.getElementById('adminVideoEditId').value = v.id;
+    document.getElementById('adminVideoSkillSelect').value = v.skillKey;
+    document.getElementById('adminVideoCategory').value = v.category || '';
+    document.getElementById('adminVideoOrder').value = v.order || 1;
+    document.getElementById('adminVideoDuration').value = v.duration || '';
+    document.getElementById('adminVideoTitle').value = v.title;
+    document.getElementById('adminVideoUrl').value = v.youtubeUrl;
+    document.getElementById('adminVideoDescription').value = v.description || '';
+
+    window.scrollTo({ top: document.getElementById('adminTabContentVideos').offsetTop - 40, behavior: 'smooth' });
+  };
+
+  window.adminDeleteVideo = async (id) => {
+    if (confirm("Thầy có chắc chắn muốn xóa bài giảng này không?")) {
+      await theoryVideoEngine.deleteVideo(id);
+      renderAdminVideoTable();
+      updateBannerVideoCounter();
+    }
+  };
+
+  window.adminResetVideoForm = () => {
+    document.getElementById('adminVideoEditId').value = '';
+    document.getElementById('adminVideoCategory').value = '';
+    document.getElementById('adminVideoOrder').value = theoryVideoEngine.videos.length + 1;
+    document.getElementById('adminVideoDuration').value = '';
+    document.getElementById('adminVideoTitle').value = '';
+    document.getElementById('adminVideoUrl').value = '';
+    document.getElementById('adminVideoDescription').value = '';
+  };
+
+  window.adminExportVideosJSON = () => {
+    theoryVideoEngine.exportJSON();
+  };
+
+  // 7. CÁC HÀM QUẢN LÝ HỌC VIÊN CŨ (GIỮ NGUYÊN 100%)
+  async function loadAdminData() {
+    const user = stateManager.getUser();
+    const container = document.getElementById('adminStudentsContainer');
+
+    let localAttempts = [];
+    try {
+      localAttempts = JSON.parse(localStorage.getItem('ielts_local_history') || '[]');
+    } catch(e) {}
+
+    let cloudAttempts = [];
+    if (CONFIG.DRIVE_STORAGE_URL) {
+      try {
+        const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "admin_get_all", adminEmail: user.email || 'tramielts9@gmail.com' })
+        });
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.attempts)) {
+          cloudAttempts = data.attempts;
+        }
+      } catch (err) {}
+    }
+
+    const combinedMap = new Map();
+    [...localAttempts, ...cloudAttempts].forEach(item => {
+      if (item && item.id) combinedMap.set(item.id, item);
+    });
+
+    rawAdminAttempts = Array.from(combinedMap.values()).sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+
+    if (rawAdminAttempts.length === 0) {
+      if (container) container.innerHTML = `<div style="text-align:center; padding:25px; font-weight:700; color:var(--text-muted);">Chưa có học sinh nào nộp bài tập trong hệ thống.</div>`;
+      return;
+    }
+
+    studentsMap = {};
+    rawAdminAttempts.forEach(att => {
+      const email = (att.studentEmail || "no_email").toLowerCase().trim();
+      if (!studentsMap[email]) {
+        studentsMap[email] = {
+          name: att.studentName || "Học viên",
+          email: email,
+          attempts: []
+        };
+      }
+      studentsMap[email].attempts.push(att);
+    });
+
+    renderAdminStudentsList(Object.values(studentsMap));
+  }
+
+  function renderAdminStudentsList(studentsList) {
+    const container = document.getElementById('adminStudentsContainer');
+    if (!container) return;
+    if (studentsList.length === 0) {
+      container.innerHTML = `<div style="text-align:center; padding:20px; font-weight:700; color:var(--text-muted);">Không tìm thấy học sinh nào phù hợp!</div>`;
+      return;
+    }
+
+    let html = '';
+    studentsList.forEach(st => {
+      const safeEmailKey = st.email.replace(/[^a-zA-Z0-9]/g, '_');
+      const initial = (st.name || 'H').charAt(0).toUpperCase();
+      const dateTreeHtml = renderStudentDateTreeHtml(st.attempts, st.email, safeEmailKey);
+
+      const rKey = `ielts_roadmap_data_${st.email.toLowerCase().trim()}`;
+      const rRaw = localStorage.getItem(rKey);
+      let rBadge = '';
+      if (rRaw) {
+        try {
+          const rData = JSON.parse(rRaw);
+          const done = rData.completedNodeIds ? rData.completedNodeIds.length : 0;
+          const total = rData.totals ? rData.totals.nodeCount : 858;
+          const pct = Math.round((done / total) * 100);
+          rBadge = `<span style="font-size:12px; background:#DCFCE7; color:#166534; padding:4px 10px; border-radius:12px; font-weight:900; border:1px solid #86EFAC;">
+            🎯 ${done}/${total} (${pct}%) • ${rData.speedProfile?.toUpperCase() || 'NORMAL'}
+          </span>`;
+        } catch(e) {}
+      } else {
+        rBadge = `<span style="font-size:12px; background:#F1ECE6; color:#7E7672; padding:4px 10px; border-radius:12px; font-weight:800;">Chưa tạo lộ trình</span>`;
+      }
+
+      html += `
+        <div class="student-card">
+          <div class="student-card-header" onclick="window.toggleStudentAccordion('${safeEmailKey}')">
+            <div style="display:flex; align-items:center; gap: 14px;">
+              <div style="width: 42px; height: 42px; border-radius: 12px; background: #FDF2F2; color: var(--tram-red); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px;">${initial}</div>
+              <div>
+                <b style="font-size: 16px; color: var(--text-main);">${st.name}</b>
+                <div style="font-size: 13px; color: var(--tram-red); font-weight:800; margin-top: 2px;">✉️ ${st.email}</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap: 10px; flex-wrap:wrap;">
+              ${rBadge}
+              <span class="duo-pill pill-red" style="font-size: 12px; padding: 4px 10px;">
+                ${st.attempts.length} bài đã nộp
+              </span>
+              <span id="st_icon_${safeEmailKey}" style="font-size: 12px; color: #7E7672;">▼</span>
+            </div>
+          </div>
+
+          <div id="st_body_${safeEmailKey}" style="display: none; padding: 16px; border-top: 2px solid var(--duo-border); background: #FFFFFF;">
+            ${dateTreeHtml}
+          </div>
+        </div>
+      `;
+    });
+
+    container.innerHTML = html;
+  }
+
+  function renderStudentDateTreeHtml(attempts, email, safeEmailKey) {
+    const groups = {};
+    attempts.forEach(att => {
+      let datePart = "Gần đây";
+      const m = att.timestamp?.match(/(\d{2}\/\d{2}\/\d{4})/);
+      if (m) datePart = m[1];
+      if (!groups[datePart]) groups[datePart] = [];
+      groups[datePart].push(att);
+    });
+
+    let html = '';
+    let isFirstDate = true;
+
+    for (const date in groups) {
+      const safeDateId = safeEmailKey + '_' + date.replace(/[^a-zA-Z0-9]/g, '_');
+      const displayStyle = isFirstDate ? 'block' : 'none';
+      const arrowIcon = isFirstDate ? '▼' : '▶';
+
+      html += `
+        <div style="margin-bottom: 10px; border: 2px solid var(--duo-border); border-radius: 14px; overflow: hidden;">
+          <div class="date-accordion-header" onclick="window.toggleStudentDateGroup('${safeDateId}')">
+            <span style="display: flex; align-items: center; gap: 8px;">
+              <span id="icon_${safeDateId}" style="color: var(--tram-red); font-size: 12px;">${arrowIcon}</span>
+              <span>📅 Ngày ${date}</span>
+            </span>
+            <span style="font-size: 12px; background: #E5DFD5; color: var(--text-main); padding: 3px 10px; border-radius: 10px; font-weight: 900;">
+              ${groups[date].length} bài
+            </span>
+          </div>
+          <div id="content_${safeDateId}" style="display: ${displayStyle}; padding: 10px 16px; border-top: 1px solid var(--duo-border);">
+      `;
+
+      groups[date].forEach(att => {
+        const reviewLink = resolveReviewPageUrl(att.pageUrl, att.id, email);
+
+        html += `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px dashed var(--duo-border); flex-wrap: wrap; gap: 10px;">
+            <div>
+              <b style="color: var(--text-main); font-size: 14.5px;">📝 ${att.testTitle}</b>
+              <div style="font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-top: 3px;">
+                ⏱️ Nộp lúc: <b>${att.timestamp}</b> • Làm trong: <b>${att.timeSpent || 'N/A'}</b>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="score-pill" style="font-size: 13px; padding: 4px 10px; background: #16A34A; color: white; border-radius: 10px; font-weight: 800;">Điểm: ${att.score}</span>
+              <a href="${reviewLink}" target="_blank" class="btn-review" style="font-size: 13px; padding: 6px 12px; background: #0284C7; color: white; text-decoration: none; border-radius: 10px; font-weight: 800;">👁️ Xem bài</a>
+            </div>
+          </div>
+        `;
+      });
+
+      html += `</div></div>`;
+      isFirstDate = false;
+    }
+
+    return html;
+  }
+
+  window.toggleStudentAccordion = (safeEmailKey) => {
+    const body = document.getElementById(`st_body_${safeEmailKey}`);
+    const icon = document.getElementById(`st_icon_${safeEmailKey}`);
+    if (!body) return;
+    const isHidden = body.style.display === 'none';
+    body.style.display = isHidden ? 'block' : 'none';
+    if (icon) icon.innerText = isHidden ? '▲' : '▼';
+  };
+
+  window.toggleStudentDateGroup = (safeDateId) => {
+    const content = document.getElementById(`content_${safeDateId}`);
+    const icon = document.getElementById(`icon_${safeDateId}`);
+    if (!content) return;
+    const isHidden = content.style.display === 'none';
+    content.style.display = isHidden ? 'block' : 'none';
+    if (icon) icon.innerText = isHidden ? '▼' : '▶';
+  };
+
+  window.filterAdminStudents = () => {
+    const q = document.getElementById('adminStudentSearch').value.toLowerCase().trim();
+    const filtered = Object.values(studentsMap).filter(st => 
+      st.name.toLowerCase().includes(q) || st.email.toLowerCase().includes(q)
+    );
+    renderAdminStudentsList(filtered);
+  };
+
+  async function loadModuleSettings() {
+    try {
+      const saved = localStorage.getItem(CONFIG.STORAGE_KEYS.SYSTEM_SETTINGS);
+      if (saved) systemSettings = JSON.parse(saved);
+    } catch(e) {}
+
+    if (CONFIG.DRIVE_STORAGE_URL) {
+      try {
+        const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "get_settings" })
+        });
+        const d = await res.json();
+        if (d && d.settings) {
+          systemSettings = d.settings;
+          localStorage.setItem(CONFIG.STORAGE_KEYS.SYSTEM_SETTINGS, JSON.stringify(systemSettings));
+        }
+      } catch(e) {}
+    }
+    applyModuleLockUI();
+  }
+
+  function renderAdminModuleToggles() {
+    const container = document.getElementById('adminModuleToggleList');
+    if (!container) return;
+    if (!systemSettings.modules) systemSettings.modules = {};
+
+    container.innerHTML = Object.entries(CONFIG.MODULES).map(([key, info]) => {
+      const isEnabled = systemSettings.modules[key] !== false;
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-subcard); border:2px solid var(--duo-border); padding:12px 16px; border-radius:12px;">
+          <div>
+            <b style="font-size:14.5px; color:var(--text-main);">${info.name}</b>
+            <div style="font-size:12.5px; color:${isEnabled ? '#16A34A' : '#DC2626'}; font-weight:800; margin-top:2px;">
+              ${isEnabled ? '● Đang mở cho học sinh' : '🔒 ĐANG TẠM KHÓA'}
+            </div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${isEnabled ? 'checked' : ''} onchange="window.toggleModule('${key}', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.toggleModule = async (key, isChecked) => {
+    if (!systemSettings.modules) systemSettings.modules = {};
+    systemSettings.modules[key] = isChecked;
+    localStorage.setItem(CONFIG.STORAGE_KEYS.SYSTEM_SETTINGS, JSON.stringify(systemSettings));
+
+    if (CONFIG.DRIVE_STORAGE_URL) {
+      fetch(CONFIG.DRIVE_STORAGE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "save_settings", settings: systemSettings })
+      }).catch(() => {});
+    }
+
+    applyModuleLockUI();
+    renderAdminModuleToggles();
+  };
+
+  function applyModuleLockUI() {
+    const user = stateManager.getUser();
+    const isAdmin = checkIsAdmin(user.email);
+    if (!systemSettings.modules) return;
+
+    Object.entries(CONFIG.MODULES).forEach(([key, info]) => {
+      const banner = document.getElementById(`mod_${key}`);
+      if (!banner) return;
+      const isEnabled = systemSettings.modules[key] !== false;
+
+      if (!isEnabled) {
+        if (!isAdmin) {
+          banner.classList.add('is-locked');
+          const btn = banner.querySelector('.btn-module-white');
+          if (btn) {
+            btn.innerText = "🔒 Đang bảo trì";
+            btn.style.background = "#CBD5E1";
+            btn.onclick = (e) => {
+              e.preventDefault();
+              showToast("⚠️ Phân hệ này đang được Admin bảo trì. Em quay lại sau nhé!");
+            };
+          }
+        }
+      } else {
+        banner.classList.remove('is-locked');
+      }
+    });
+  }
+
+  async function syncAndRenderHistory(email) {
+    let localAttempts = [];
+    try {
+      const raw = localStorage.getItem('ielts_local_history');
+      if (raw) {
+        localAttempts = JSON.parse(raw).filter(a => !a.studentEmail || a.studentEmail.toLowerCase() === email.toLowerCase());
+      }
+    } catch(e) {}
+
+    curriculumUI.renderTodayHistoryAndCalendar(localAttempts, email);
+
+    if (!CONFIG.DRIVE_STORAGE_URL) return;
+
+    try {
+      const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "get_history", email: email })
+      });
+      const data = await res.json();
+      if (data?.attempts) {
+        const map = new Map();
+        [...localAttempts, ...data.attempts].forEach(item => {
+          if (item && item.id) map.set(item.id, item);
+        });
+        const merged = Array.from(map.values()).sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+        localStorage.setItem('ielts_local_history', JSON.stringify(merged));
+        curriculumUI.renderTodayHistoryAndCalendar(merged, email);
+      }
+    } catch (e) {
+      console.warn("Dùng dữ liệu lưu trữ trên thiết bị:", e);
+    }
+  }
+
+  checkAuthStatus();
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+/* =========================================================================
+   curriculum-system/style-system.css
+   GIAO DIỆN LỘ TRÌNH, 4 Ô THỐNG KÊ 3D & LỊCH DUOLINGO CHỮ TO RÕ NÉT
+   ========================================================================= */
+
+.cs-container {
+  background: var(--bg-card, #ffffff);
+  border: 2.5px solid #E8E2D8;
+  border-bottom: 5px solid #D3CBC0;
+  border-radius: 22px;
+  padding: 24px;
+  margin-bottom: 26px;
+  color: var(--text-main, #261F1D);
+}
+
+.cs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #F4EFEB;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cs-title-group h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: #8B1518;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 4 Ô THỐNG KÊ DUOLINGO 3D - CHỮ TO, NỔI BẬT, MÀU SẮC RIÊNG BIỆT */
+.cs-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.cs-stat-box {
+  border-radius: 16px;
+  padding: 14px 16px;
+  text-align: center;
+  transition: transform 0.1s ease;
+}
+.cs-stat-box:hover {
+  transform: translateY(-2px);
+}
+
+/* 4 Card thống kê theo 4 gam màu chủ đạo Duolingo */
+.stat-box-red {
+  background: #FFF5F5;
+  border: 2px solid #FCA5A5;
+  border-bottom: 5px solid #EF4444;
+}
+.stat-box-green {
+  background: #F0FDF4;
+  border: 2px solid #86EFAC;
+  border-bottom: 5px solid #22C55E;
+}
+.stat-box-blue {
+  background: #F0F9FF;
+  border: 2px solid #7DD3FC;
+  border-bottom: 5px solid #0284C7;
+}
+.stat-box-gold {
+  background: #FFFDF0;
+  border: 2px solid #FDE047;
+  border-bottom: 5px solid #EAB308;
+}
+
+.cs-stat-val {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.cs-stat-lbl {
+  font-size: 13px;
+  font-weight: 800;
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* THANH TIẾN ĐỘ */
+.cs-progress-container { margin: 16px 0 24px 0; }
+.cs-progress-header { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; color: #756D68; margin-bottom: 8px; }
+.cs-progress-bar-bg { width: 100%; height: 16px; background: #E8E2D8; border-radius: 99px; overflow: hidden; position: relative; }
+.cs-progress-bar-fill { height: 100%; background: #8B1518; border-radius: 99px; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* DANH SÁCH BÀI TẬP HÔM NAY - CHỮ TO RÕ */
+.cs-task-list { display: flex; flex-direction: column; gap: 12px; }
+.cs-task-card {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-radius: 18px; flex-wrap: wrap; gap: 14px;
+  transition: all 0.15s ease;
+}
+.cs-task-card.is-done { background: #F0FDF4 !important; border: 2px solid #86EFAC !important; border-bottom: 5px solid #4ADE80 !important; }
+.cs-task-card:not(.is-done) { background: #FFFFFF; border: 2px solid #E8E2D8; border-bottom: 5px solid #D3CBC0; }
+
+.cs-task-info { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 260px; }
+.cs-task-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cs-node-id { font-family: monospace; font-weight: 900; font-size: 12px; background: #1E293B; color: #FFFFFF; padding: 3px 8px; border-radius: 6px; }
+.cs-node-domain { font-size: 12px; font-weight: 900; color: #8B1518; background: #FDEDEE; padding: 3px 10px; border-radius: 10px; }
+.cs-node-time { font-size: 13px; font-weight: 700; color: #756D68; }
+.cs-task-title { font-size: 16.5px; font-weight: 900; color: #261F1D; line-height: 1.4; }
+.cs-task-card.is-done .cs-task-title { color: #166534; }
+
+.cs-btn-action {
+  padding: 11px 20px; border-radius: 14px; font-weight: 900; font-size: 14px;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; border: none;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.cs-btn-start { background: #8B1518; color: #FFFFFF; border-bottom: 4px solid #5E0C0E; }
+.cs-btn-start:hover { background: #A01B20; }
+.cs-btn-done { background: #DCFCE7; color: #166534; border: 2px solid #86EFAC; border-bottom: 4px solid #4ADE80; cursor: default; }
+
+/* LỊCH THÁNG HEATMAP DUOLINGO CHỮ TO & MÀU VÀNG CHUẨN XỊN */
+.cs-calendar-wrapper {
+  margin-top: 20px; background: #FAF7F2; border: 2.5px solid #E8E2D8;
+  border-bottom: 5px solid #D3CBC0; border-radius: 22px; padding: 22px;
+}
+.cs-calendar-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.cs-calendar-title { font-size: 17.5px; font-weight: 900; color: #261F1D; }
+.cs-cal-btn {
+  background: #FFFFFF; border: 2px solid #E8E2D8; border-bottom: 4px solid #D3CBC0;
+  padding: 8px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+}
+.cs-cal-btn:hover { background: #F4EFEB; }
+
+.cs-calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+.cs-cal-day-name { text-align: center; font-size: 14px; font-weight: 900; color: #756D68; padding-bottom: 8px; text-transform: uppercase; }
+
+.cs-cal-cell {
+  height: 52px; border-radius: 14px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; font-size: 16px; font-weight: 900;
+  cursor: pointer; transition: transform 0.1s ease; user-select: none;
+}
+.cs-cal-cell:hover { transform: scale(1.08); z-index: 5; }
+.cs-cal-cell-empty { opacity: 0; pointer-events: none; }
+.cs-cal-subtext { font-size: 11.5px; font-weight: 900; margin-top: 2px; }
+
+/* 5 CẤP ĐỘ MÀU LỊCH CHUYÊN CẦN DUOLINGO */
+.cal-color-future { background: #FFFFFF !important; color: #CBD5E1 !important; border: 1.5px dashed #E2E8F0 !important; cursor: default; }
+.cal-color-zero { background: #FFFFFF !important; color: #64748B !important; border: 2px solid #E8E2D8 !important; border-bottom: 3.5px solid #D3CBC0 !important; }
+.cal-color-low { background: #DCFCE7 !important; color: #166534 !important; border: 2px solid #86EFAC !important; border-bottom: 3.5px solid #4ADE80 !important; }
+.cal-color-mid { background: #86EFAC !important; color: #14532D !important; border: 2px solid #4ADE80 !important; border-bottom: 3.5px solid #22C55E !important; }
+.cal-color-full { background: #22C55E !important; color: #FFFFFF !important; border: 2px solid #16A34A !important; border-bottom: 3.5px solid #15803D !important; }
+
+/* MÀU VÀNG DUOLINGO CHUẨN XỊN (#FFC800) CHO MỨC CAO NHẤT */
+.cal-color-over {
+  background: #FFC800 !important;
+  color: #5A3800 !important;
+  border: 2px solid #E5A500 !important;
+  border-bottom: 4px solid #CC8800 !important;
+  box-shadow: 0 4px 12px rgba(255, 200, 0, 0.45) !important;
+  font-weight: 900 !important;
+}
+
+/* THANH CHÚ THÍCH (LEGEND) */
+.cs-legend-bar {
+  display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+  margin-top: 18px; padding-top: 14px; border-top: 2px solid #E8E2D8; font-size: 13px; font-weight: 800;
+}
+.cs-legend-item { display: flex; align-items: center; gap: 6px; }
+.cs-legend-dot { width: 16px; height: 16px; border-radius: 6px; display: inline-block; }
+
+/* CỔNG CHẨN ĐOÁN & MODAL */
+.cs-diag-box { background: #F0FDF4; border: 2px dashed #0284C7; border-radius: 16px; padding: 20px; margin-top: 20px; text-align: left; }
+.cs-diag-mic-btn { background: #EF4444; color: white; border: none; padding: 10px 18px; border-radius: 25px; font-weight: 800; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.cs-diag-textarea { width: 100%; height: 90px; border: 2px solid #CBD5E1; border-radius: 10px; padding: 10px; font-size: 14px; font-family: inherit; outline: none; margin: 10px 0; box-sizing: border-box; }
+.cs-ai-report-card { background: #FFFFFF; border: 2px solid #86EFAC; border-left: 6px solid #16A34A; border-radius: 12px; padding: 16px; margin-top: 14px; }

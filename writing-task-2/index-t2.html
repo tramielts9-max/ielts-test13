@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IELTS Writing Task 2 Master - Trạm IELTS</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style-t2.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+  <!-- ==================== MÀN HÌNH 1: PORTAL CHỌN ĐỀ BÀI ==================== -->
+  <div id="portalScreen">
+    <header class="t2-topbar">
+      <div class="t2-brand-group">
+        <a href="../index.html" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
+          ← Trang Chủ
+        </a>
+        <div class="tram-roundel-t2"></div>
+        <div>
+          <h1 class="t2-brand-title">IELTS WRITING TASK 2 PORTAL</h1>
+          <p class="t2-brand-sub">Kho 116 Đề Thi Thật • Lập Dàn Ý PEEL • Sửa Bài AI 2 Tầng</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="t2-main-container">
+      <!-- Tabs Lọc Thể Loại Duolingo 3D -->
+      <div class="t2-card" style="margin-bottom: 20px;">
+        <div class="t2-tabs-container" id="categoryTabsContainer"></div>
+      </div>
+
+      <!-- Thanh Tìm Kiếm & Tiến Độ -->
+      <div class="t2-filter-bar">
+        <div class="t2-progress-wrap">
+          <span>Tiến độ hoàn thành:</span>
+          <span id="portalProgressBadge" class="t2-pill-progress">0/0 Đã viết</span>
+        </div>
+        <input type="text" id="portalSearchInput" oninput="window.filterTask2Cards()" placeholder="Tìm kiếm đề luận..." class="t2-search-input">
+      </div>
+
+      <!-- Lưới Card Bài Tập -->
+      <div id="portalCardsGrid" class="t2-cards-grid"></div>
+    </main>
+  </div>
+
+  <!-- ==================== MÀN HÌNH 2: WORKSPACE PHÒNG LUYỆN VIẾT ==================== -->
+  <div id="workspaceScreen" class="hidden">
+    <div class="container-t2">
+      <header class="header-t2">
+        <div class="header-left">
+          <button type="button" onclick="window.backToPortalTask2()" class="btn-3d btn-3d-white" style="padding: 9px 18px; font-size: 13.5px;">
+            ← Quay lại kho đề
+          </button>
+          <div>
+            <h1 style="margin: 0; font-size: 20px; font-weight: 900; color: var(--t2-violet);">IELTS WRITING TASK 2 WORKSPACE</h1>
+            <p style="margin: 3px 0 0 0; font-size: 13px; font-weight: 700; color: var(--text-muted);">Kho đề thi thật • Hướng dẫn viết từng câu • AI Sửa bài 2 tầng</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="workspace-t2">
+        <!-- CỘT TRÁI: ĐỀ BÀI & HƯỚNG DẪN & TRỢ GIẢNG AI -->
+        <div class="card-t2 left-column">
+          <div class="card-header">
+            <span class="card-title">Đề bài & Hướng dẫn chi tiết</span>
+            <span id="essayTypeBadge" class="badge">Opinion</span>
+          </div>
+
+          <div class="prompt-box" id="promptDisplayBox">
+            <span class="prompt-label">WRITING TASK 2 PROMPT:</span>
+            <div id="promptDisplayText" class="prompt-text">Đang tải đề bài...</div>
+          </div>
+
+          <div class="guide-control-bar">
+            <button type="button" id="btnToggleGuide" class="btn-guide-toggle">
+              <span id="guideIcon">📖</span> <span id="guideToggleText">MỞ HƯỚNG DẪN CHI TIẾT (TRẠM IELTS)</span>
+            </button>
+            <span id="guideTimerBadge" class="timer-tag independent">Tự lực (0s)</span>
+          </div>
+
+          <div id="guideCollapsibleBox" class="guide-collapsible" style="display: none;">
+            <div id="guideContentBox" class="guide-content">Đang tải hướng dẫn...</div>
+          </div>
+
+          <!-- KHUNG TRỢ GIẢNG AI HỎI ĐÁP & HẠ ĐỘ KHÓ TỪ VỰNG CHO TASK 2 (MỚI BỔ SUNG) -->
+          <div style="margin-top: 18px; padding-top: 16px; border-top: 2px dashed var(--border-color);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <b style="font-size: 14px; color: var(--t2-violet);">🤖 Trợ Giảng AI Task 2: Hỏi Luận Điểm & Dàn Ý</b>
+              <span style="font-size: 11.5px; font-weight: 800; color: var(--text-muted);">Stacking Q&A</span>
+            </div>
+
+            <div id="qaChatContainer" style="max-height: 220px; overflow-y: auto; padding: 10px; background: #FAF7F2; border: 1.5px solid var(--border-color); border-radius: 12px; margin-bottom: 10px;">
+              <div style="font-size: 12.5px; color: var(--text-muted); font-weight: 700; text-align: center; padding: 10px;">
+                💡 Chưa biết triển khai ví dụ hay muốn từ vựng đơn giản hơn? Hãy hỏi Thầy ở ô dưới nhé!
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 6px;">
+              <input type="text" id="qaInputText" placeholder="Ví dụ: Thầy gợi ý câu Topic Sentence đơn giản hơn được không?..." style="flex: 1; padding: 10px 14px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 13.5px; font-weight: 700; outline: none;" onkeydown="if(event.key==='Enter') window.askTask2Assistant()">
+              <button type="button" class="btn-3d btn-3d-violet" onclick="window.askTask2Assistant()" style="padding: 10px 16px; font-size: 13px;">
+                Hỏi AI
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: BÀI VIẾT & ĐỒNG HỒ BẤM GIỜ -->
+        <div class="card-t2 right-column">
+          <div class="card-header">
+            <span class="card-title">Bài viết Task 2 của em</span>
+            
+            <div class="stopwatch-container">
+              <span>⏱️</span>
+              <span id="stopwatchDisplay" class="stopwatch-display">00:00:00</span>
+              <div class="stopwatch-buttons">
+                <button type="button" id="btnStartStopwatch" class="btn-sw start">▶ Bắt đầu</button>
+                <button type="button" id="btnPauseStopwatch" class="btn-sw pause" style="display:none;">⏸ Tạm dừng</button>
+                <button type="button" id="btnResetStopwatch" class="btn-sw reset">🔄</button>
+              </div>
+            </div>
+
+            <span id="wordCounter" class="word-counter">0 từ</span>
+          </div>
+
+          <textarea id="studentEssayInput" placeholder="Đọc kỹ đề bài bên trái và viết bài luận Task 2 (tối thiểu 250 từ). Bấm 'Bắt đầu' trên đồng hồ để đo thời gian làm bài của em nhé!"></textarea>
+          
+          <div class="action-footer">
+            <span class="tip-text">Chuẩn Task 2: 4 đoạn (Intro, Body 1, Body 2, Conclusion) & trên 250 từ.</span>
+            <button type="button" id="btnSubmitGrading" class="btn-submit-grading">Chấm & Sửa bài 2 tầng &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="scrollSignalBar" class="scroll-signal-bar" style="display: none;">
+        <button type="button" id="btnJumpToResult" class="btn-jump-result">
+          Thầy đang chấm bài ở bên dưới! Bấm vào đây để xem chi tiết ↓
+        </button>
+      </div>
+
+      <!-- KẾT QUẢ SỬA BÀI -->
+      <div id="resultBox" class="result-box" style="display: none;">
+        <div id="statusBar" class="status-bar">Sẵn sàng hỗ trợ học sinh...</div>
+        <div class="color-legend">
+          <div class="legend-item"><span class="dot normal"></span> Chữ thường: Câu em viết</div>
+          <div class="legend-item"><span class="dot err"></span> <del class="err">Gạch đỏ:</del> Lỗi sai cần bỏ</div>
+          <div class="legend-item"><span class="dot fix"></span> <ins class="fix">Xanh lá:</ins> Sửa sạch lỗi cơ bản (Band 6.0)</div>
+          <div class="legend-item"><span class="dot vocab"></span> <mark class="vocab">Vàng:</mark> Nâng cấp hoàn mỹ C1-C2 (Band 8.0+)</div>
+          <div class="legend-item"><span class="dot note"></span> <span class="teacher-note">Tím: Lời dặn dò</span></div>
+        </div>
+        <div id="resultMarkdown" class="result-markdown"></div>
+        <center>
+          <button type="button" class="btn-print" onclick="window.print()">Xuất Báo Cáo PDF ↑</button>
+        </center>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app-t2.js"></script>
+</body>
+</html>

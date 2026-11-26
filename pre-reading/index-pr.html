@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pre-Reading Portal (Test-English) - Trạm IELTS</title>
+  
+  <!-- Font Plus Jakarta Sans chuẩn Duolingo, hỗ trợ tiếng Việt 100% -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style-pr.css">
+</head>
+<body>
+
+  <!-- HEADER TOPBAR: ĐỒNG BỘ MÀU CAM HỔ PHÁCH THEO BANNER 5 TRANG CHỦ -->
+  <header class="pr-topbar">
+    <div class="pr-topbar-content">
+      <div class="pr-brand-group">
+        <a href="../index.html" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
+          ← Trang Chủ
+        </a>
+        <div class="tram-roundel-pr"></div>
+        <div>
+          <h1 class="pr-brand-title">
+            PRE-READING (TEST-ENGLISH)
+          </h1>
+          <p class="pr-brand-sub">Luyện kỹ năng đọc hiểu A1-C1 & lưu trữ bằng chứng làm bài</p>
+        </div>
+      </div>
+
+      <div>
+        <button onclick="window.exportSummaryPR()" class="btn-3d btn-3d-green" style="padding: 11px 22px; font-size: 14px;">
+          Xuất Báo Cáo ↑
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="pr-main-container">
+    <!-- KHUNG CHỌN LEVEL CEFR ĐA SẮC MÀU DUOLINGO -->
+    <div class="pr-level-card">
+      <div class="pr-level-header">
+        <span class="pr-level-label">CẤP ĐỘ CEFR:</span>
+        <div id="level-container" class="pr-level-buttons"></div>
+      </div>
+    </div>
+
+    <!-- THANH TIẾN ĐỘ & Ô TÌM KIẾM -->
+    <div class="pr-filter-bar">
+      <div class="pr-progress-badge-wrap">
+        <span>Tiến độ cấp độ:</span>
+        <span id="progress-badge" class="pr-pill-progress">0/0 Đã nộp</span>
+      </div>
+      <input type="text" id="searchInput" placeholder="Tìm kiếm bài đọc theo tên..." class="pr-search-input">
+    </div>
+
+    <!-- DANH SÁCH BÀI TẬP DẠNG LƯỚI CARD 3D -->
+    <div id="lessonList" class="pr-lesson-grid"></div>
+  </main>
+
+  <!-- MODAL NỘP BÀI TẬP VỚI PASTE ẢNH (CTRL + V) -->
+  <div id="submitModal" class="pr-modal-overlay hidden">
+    <div class="pr-modal-card">
+      <div class="pr-modal-header">
+        <div>
+          <span id="mLevel" class="pr-modal-level-tag">LEVEL</span>
+          <h3 id="mTitle" class="pr-modal-title">Tiêu đề bài làm</h3>
+        </div>
+        <button onclick="window.closeModalPR()" class="pr-modal-close-btn">&times;</button>
+      </div>
+
+      <div class="pr-modal-body">
+        <div class="pr-grid-2">
+          <div>
+            <label class="pr-input-label">Số câu đúng *</label>
+            <input type="number" id="mCorrect" min="0" placeholder="VD: 8" class="pr-input-field">
+          </div>
+          <div>
+            <label class="pr-input-label">Tổng số câu hỏi *</label>
+            <input type="number" id="mTotal" min="1" placeholder="VD: 10" class="pr-input-field">
+          </div>
+        </div>
+
+        <div>
+          <label class="pr-input-label">Những câu đã làm sai (nếu có)</label>
+          <input type="text" id="mWrongList" placeholder="VD: Câu 1, 5 (hoặc ghi Không nếu đúng hết)" class="pr-input-field">
+        </div>
+
+        <hr style="border: none; border-top: 2px dashed var(--border-color); margin: 6px 0;">
+
+        <!-- 1. VÙNG DÁN ẢNH CÂU SAI -->
+        <div>
+          <label class="pr-input-label" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>1. Ảnh chụp chi tiết các câu sai</span>
+            <span style="font-weight: 700; color: var(--text-muted); font-size: 12.5px; text-transform: none;">(dán được nhiều ảnh)</span>
+          </label>
+
+          <div id="pasteZoneWrong" class="paste-zone">
+            <p style="margin: 0; font-size: 14px; font-weight: 800; color: #D97706;">
+              Nhấp vào đây rồi bấm <kbd class="pr-kbd">Ctrl + V</kbd> để dán ảnh
+            </p>
+            <p style="margin: 4px 0 0 0; font-size: 12.5px; font-weight: 700; color: var(--text-muted);">
+              hoặc chọn ảnh từ máy tính bên dưới
+            </p>
+          </div>
+
+          <input type="file" id="mWrongImgs" multiple accept="image/*" class="pr-file-input">
+          <div id="previewWrong" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;"></div>
+        </div>
+
+        <!-- 2. VÙNG DÁN ẢNH FULL BÀI LÀM -->
+        <div>
+          <label class="pr-input-label">
+            2. Ảnh chụp FULL màn hình đã làm xong bài <span style="color: #DC2626;">*</span>
+          </label>
+
+          <div id="pasteZoneFull" class="paste-zone active-paste">
+            <p style="margin: 0; font-size: 14px; font-weight: 800; color: #D97706;">
+              Nhấp vào đây rồi bấm <kbd class="pr-kbd">Ctrl + V</kbd> để dán ảnh
+            </p>
+            <p style="margin: 4px 0 0 0; font-size: 12.5px; font-weight: 700; color: var(--text-muted);">
+              hoặc chọn ảnh từ máy tính bên dưới
+            </p>
+          </div>
+
+          <input type="file" id="mFullImg" accept="image/*" class="pr-file-input">
+          <div id="previewFull"></div>
+        </div>
+      </div>
+
+      <div class="pr-modal-footer">
+        <button onclick="window.closeModalPR()" class="btn-3d btn-3d-white" style="padding: 10px 20px; font-size: 14px;">
+          Hủy
+        </button>
+        <button onclick="window.submitFormPR()" class="btn-3d btn-3d-amber" style="padding: 11px 24px; font-size: 14px;">
+          Lưu Bằng Chứng &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app-pr.js"></script>
+  <script type="module" src="../js/auth-lock.js"></script>
+</body>
+</html>

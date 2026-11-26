@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pre-Writing Task 1 Portal & AI Translation Coach - Trạm IELTS</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style-pwt1.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+  <!-- ==================== MÀN HÌNH 1: PORTAL CHỌN ĐỀ BÀI ==================== -->
+  <div id="portalScreen">
+    <header class="pwt1-topbar">
+      <div class="pwt1-topbar-content">
+        <div class="pwt1-brand-group">
+          <a href="../index.html" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
+            ← Trang Chủ
+          </a>
+          <div class="tram-roundel-pwt1"></div>
+          <div>
+            <h1 class="pwt1-brand-title">
+              PRE-WRITING TASK 1 COACH
+            </h1>
+            <p class="pwt1-brand-sub">Luyện dịch tư duy số liệu song ngữ 3 Band (6.0 - 7.0 - 8.0)</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="pwt1-main-container">
+      <!-- Tabs Lọc Dạng Biểu Đồ Duolingo 3D -->
+      <div class="pwt1-tabs-card">
+        <div class="pwt1-tabs-scroll" id="categoryTabsContainer"></div>
+      </div>
+
+      <!-- Thanh Tìm Kiếm & Tiến Độ -->
+      <div class="pwt1-filter-bar">
+        <div class="pwt1-progress-wrap">
+          <span>Tiến độ hoàn thành:</span>
+          <span id="portalProgressBadge" class="pwt1-pill-progress">0/0 Đã xong</span>
+        </div>
+        <input type="text" id="portalSearchInput" oninput="window.filterPWT1Cards()" placeholder="Tìm kiếm tên đề bài..." class="pwt1-search-input">
+      </div>
+
+      <!-- Lưới Card Bài Tập -->
+      <div id="portalCardsGrid" class="pwt1-cards-grid"></div>
+    </main>
+  </div>
+
+  <!-- ==================== MÀN HÌNH 2: WORKSPACE PHÒNG LÀM BÀI ==================== -->
+  <div id="workspaceScreen" class="hidden">
+    <div class="pwt1-workspace-container">
+      <header class="pwt1-workspace-nav">
+        <button type="button" onclick="window.backToPortalPWT1()" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
+          ← Quay lại danh mục bài
+        </button>
+        <div class="pwt1-band-select-group">
+          <label for="bandTargetSelect">Mục tiêu đối chiếu:</label>
+          <select id="bandTargetSelect" class="pwt1-select-picker">
+            <option value="band8">Mẫu chuẩn Band 8.0 (Học thuật sắc bén)</option>
+            <option value="band7">Mẫu chuẩn Band 7.0 (Rõ ràng, đủ ý)</option>
+            <option value="band6">Mẫu chuẩn Band 6.0 (Cơ bản)</option>
+          </select>
+        </div>
+      </header>
+
+      <div class="pwt1-workspace-grid">
+        <div class="pwt1-card">
+          <div class="pwt1-card-header">
+            <span class="pwt1-card-title">Biểu đồ gốc & Bản dịch đối chiếu</span>
+            <span id="chartTypeBadge" class="pwt1-badge-type">Line Graph</span>
+          </div>
+          
+          <div class="image-preview-container" id="imageBox">
+            <img id="chartImage" src="" alt="Biểu đồ Task 1" style="display: none;" onclick="window.open(this.src, '_blank')">
+            <div id="imageFallback">
+              <p style="margin: 0; font-weight: 800;">Tìm ảnh: <strong id="expectedImgName">...</strong></p>
+              <input type="file" id="localImgPicker" accept="image/*" style="display: none;" onchange="handleManualImage(this)">
+              <button class="btn-3d btn-3d-white" style="margin-top: 10px; padding: 6px 14px; font-size: 12.5px;" onclick="document.getElementById('localImgPicker').click()">Chọn ảnh từ máy</button>
+            </div>
+          </div>
+
+          <div id="vietnameseSourceText" class="vietnamese-box">Đang tải đề bài...</div>
+        </div>
+
+        <div class="pwt1-card">
+          <div class="pwt1-card-header">
+            <span class="pwt1-card-title">Bản dịch tiếng Anh của em</span>
+            <span id="wordCountDisplay" style="font-size: 13.5px; font-weight: 900; color: var(--text-muted);">0 từ</span>
+          </div>
+          <textarea id="studentEnglishInput" placeholder="Nhìn biểu đồ và bản tiếng Việt bên trái rồi gõ bài dịch tiếng Anh của em vào đây (viết từng câu, từng đoạn hoặc cả bài)..."></textarea>
+          
+          <div class="pwt1-action-bar">
+            <span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Bấm vào ảnh để phóng to xem số liệu</span>
+            <button id="btnGrading" class="btn-3d btn-3d-blue" style="padding: 12px 24px; font-size: 14.5px;">
+              Chấm & Sửa bài 2 tầng &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KHUNG TRỢ GIẢNG AI HỎI ĐÁP & HẠ ĐỘ KHÓ TỪ VỰNG (MỚI BỔ SUNG) -->
+      <div class="pwt1-card" style="margin-bottom: 22px;">
+        <div class="pwt1-card-header">
+          <span class="pwt1-card-title" style="color: #0284C7;">🤖 Trợ Giảng AI: Hỏi Dàn Ý & Giảm Độ Khó Từ Vựng</span>
+          <span style="font-size: 12.5px; font-weight: 800; color: var(--text-muted);">Hỏi thoải mái nhiều câu xếp chồng</span>
+        </div>
+        
+        <div id="qaChatContainer" style="max-height: 280px; overflow-y: auto; padding: 10px; background: #FAF7F2; border: 1.5px solid var(--border-color); border-radius: 14px; margin-bottom: 12px;">
+          <div style="font-size: 13px; color: var(--text-muted); font-weight: 700; text-align: center; padding: 16px;">
+            💡 Em chưa hiểu câu nào hoặc muốn đổi sang từ vựng đơn giản hơn? Gõ câu hỏi vào ô bên dưới nhé!
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="qaInputText" placeholder="Ví dụ: Anh dịch mẫu câu mở bài đơn giản hơn được không?..." style="flex: 1; padding: 11px 16px; border: 2px solid var(--border-color); border-radius: 12px; font-size: 14px; font-weight: 700; outline: none;" onkeydown="if(event.key==='Enter') window.askPWT1Assistant()">
+          <button type="button" class="btn-3d btn-3d-blue" onclick="window.askPWT1Assistant()" style="padding: 11px 20px; font-size: 13.5px;">
+            Gửi Hỏi AI
+          </button>
+        </div>
+      </div>
+
+      <!-- HỘP KẾT QUẢ AI SỬA 2 TẦNG -->
+      <div id="result-box" style="display: none;">
+        <div id="status-bar">Sẵn sàng hỗ trợ học sinh...</div>
+        <div id="result-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app-pwt1.js"></script>
+  <script type="module" src="../js/auth-lock.js"></script>
+</body>
+</html>
