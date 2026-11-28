@@ -1,0 +1,197 @@
+/* ==========================================================================
+   css/dark-theme.css - CHẾ ĐỘ TỐI TOÀN HỆ THỐNG TRẠM IELTS (DEEP SLATE UI)
+   ========================================================================== */
+
+html.dark-theme,
+body.dark-theme {
+  background-color: #0B1120 !important;
+  background-image: none !important;
+  color: #F1F5F9 !important;
+}
+
+body.dark-theme {
+  --bg-body: #0B1120;
+  --bg-card: #1E293B;
+  --bg-subcard: #0F172A;
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --border-color: #334155;
+  --primary-blue: #38BDF8;
+  --primary-dark: #020617;
+}
+
+/* Các khối nền trắng / kem phổ biến trên toàn web */
+body.dark-theme [style*="background:#FFFFFF"],
+body.dark-theme [style*="background: #FFFFFF"],
+body.dark-theme [style*="background:#ffffff"],
+body.dark-theme [style*="background: #ffffff"],
+body.dark-theme [style*="background:#fff"],
+body.dark-theme [style*="background: #fff"],
+body.dark-theme [style*="background-color:#FFFFFF"],
+body.dark-theme [style*="background-color: #FFFFFF"],
+body.dark-theme [style*="background-color: white"],
+body.dark-theme .cs-task-card,
+body.dark-theme .cs-stat-box,
+body.dark-theme .cs-diag-box,
+body.dark-theme .cs-ai-report-card,
+body.dark-theme .day-card,
+body.dark-theme .ai-summary-card,
+body.dark-theme .top-nav,
+body.dark-theme .duo-card,
+body.dark-theme .header-card,
+body.dark-theme .auth-card,
+body.dark-theme .module-card,
+body.dark-theme .card,
+body.dark-theme .modal-content,
+body.dark-theme .passage-pane,
+body.dark-theme .questions-pane,
+body.dark-theme .quiz-card,
+body.dark-theme .report-container {
+  background-color: #1E293B !important;
+  background: #1E293B !important;
+  border-color: #334155 !important;
+  color: #F1F5F9 !important;
+}
+
+/* Các khối nền phụ (#FAF7F2, #F8FAFC, #F1F5F9) */
+body.dark-theme [style*="background:#FAF7F2"],
+body.dark-theme [style*="background: #FAF7F2"],
+body.dark-theme [style*="background:#F8FAFC"],
+body.dark-theme [style*="background: #F8FAFC"],
+body.dark-theme [style*="background:#F1F5F9"],
+body.dark-theme [style*="background: #F1F5F9"],
+body.dark-theme .day-card-header,
+body.dark-theme .quick-jump-bar,
+body.dark-theme .stats-card {
+  background-color: #0F172A !important;
+  background: #0F172A !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+/* Các khối thông báo dịu mắt trong Dark Mode */
+body.dark-theme [style*="background:#F0FDF4"],
+body.dark-theme [style*="background: #F0FDF4"] {
+  background: rgba(22, 163, 74, 0.14) !important;
+  border-color: rgba(74, 222, 128, 0.35) !important;
+  color: #BBF7D0 !important;
+}
+body.dark-theme [style*="background:#FFFBEB"],
+body.dark-theme [style*="background: #FFFBEB"],
+body.dark-theme [style*="background:#FFFDF7"],
+body.dark-theme [style*="background: #FFFDF7"],
+body.dark-theme [style*="background:#FFFDF5"] {
+  background: rgba(217, 119, 6, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #FDE68A !important;
+}
+body.dark-theme [style*="background:#FEF2F2"],
+body.dark-theme [style*="background: #FEF2F2"] {
+  background: rgba(220, 38, 38, 0.14) !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  color: #FECACA !important;
+}
+body.dark-theme [style*="background:#F0F9FF"],
+body.dark-theme [style*="background: #F0F9FF"] {
+  background: rgba(2, 132, 199, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  color: #BAE6FD !important;
+}
+
+/* Chữ tối chuyển sang sáng */
+body.dark-theme [style*="color:#1E293B"],
+body.dark-theme [style*="color: #1E293B"],
+body.dark-theme [style*="color:#1e293b"],
+body.dark-theme [style*="color: #1e293b"],
+body.dark-theme [style*="color:#0F172A"],
+body.dark-theme [style*="color: #0F172A"],
+body.dark-theme [style*="color:#261F1D"],
+body.dark-theme [style*="color: #261F1D"],
+body.dark-theme [style*="color:#334155"],
+body.dark-theme [style*="color: #334155"] {
+  color: #F1F5F9 !important;
+}
+
+body.dark-theme [style*="color:#64748B"],
+body.dark-theme [style*="color: #64748B"],
+body.dark-theme [style*="color:#756D68"],
+body.dark-theme [style*="color: #756D68"],
+body.dark-theme [style*="color:#475569"],
+body.dark-theme [style*="color: #475569"] {
+  color: #94A3B8 !important;
+}
+
+/* Form inputs, textareas, selects */
+body.dark-theme input,
+body.dark-theme textarea,
+body.dark-theme select {
+  background-color: #0F172A !important;
+  color: #F8FAFC !important;
+  border-color: #475569 !important;
+}
+body.dark-theme input::placeholder,
+body.dark-theme textarea::placeholder {
+  color: #64748B !important;
+}
+
+/* Bảng biểu */
+body.dark-theme table,
+body.dark-theme th,
+body.dark-theme td {
+  border-color: #334155 !important;
+}
+body.dark-theme th {
+  background-color: #0F172A !important;
+  color: #E2E8F0 !important;
+}
+
+/* Nút bật tắt chế độ tối nổi */
+#ieltsGlobalThemeToggleBtn {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 99990;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+#ieltsGlobalThemeToggleBtn:hover {
+  transform: translateY(-2px);
+}
+body.dark-theme #ieltsGlobalThemeToggleBtn {
+  background: #1E293B !important;
+  color: #FCD34D !important;
+  border-color: #475569 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 640px) {
+  #ieltsGlobalThemeToggleBtn .theme-label-text {
+    display: none;
+  }
+  #ieltsGlobalThemeToggleBtn {
+    padding: 10px 12px;
+  }
+}
+
+@media print {
+  #ieltsGlobalThemeToggleBtn {
+    display: none !important;
+  }
+  html.dark-theme,
+  body.dark-theme {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

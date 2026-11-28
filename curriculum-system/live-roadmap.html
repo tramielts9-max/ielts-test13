@@ -64,10 +64,9 @@
     const email = (paramEmail || savedTarget || curriculumUI.getActiveWorkingEmail()).toLowerCase().trim();
 
     let data = curriculumUI.getSavedRoadmap(email);
-    if (!data && email && email !== 'guest') {
-      data = await curriculumUI.fetchStudentRoadmapFromCloud(email);
-    }
     if (email && email !== 'guest') {
+      const cloudData = await curriculumUI.fetchStudentRoadmapFromCloud(email);
+      if (cloudData) data = cloudData;
       await curriculumUI.fetchStudentHistoryFromCloud(email).catch(() => []);
     }
 
@@ -94,5 +93,6 @@
 
   initLiveRoadmapPage();
 </script>
+  <script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

@@ -54,7 +54,8 @@ export class UIAdminGateManager {
   }
 
   checkIsAdmin() {
-    if (this.isImpersonating()) return true;
+    // Khi đang đóng vai học sinh thì ẩn quyền Admin để hiển thị 100% đúng góc nhìn học sinh
+    if (this.isImpersonating()) return false;
 
     try {
       const currentEmail = (localStorage.getItem('ielts_student_email') || '').toLowerCase().trim();
@@ -318,7 +319,7 @@ export class UIAdminGateManager {
   }
 
   renderAdminControlBar() {
-    if (!this.checkIsAdmin() && !this.isImpersonating()) return '';
+    if (!this.checkIsAdmin() || this.isImpersonating()) return '';
 
     const activeTarget = (this.context?.targetStudentEmail || '').toLowerCase().trim();
     const currentTargetLabel = activeTarget || 'Chính mình (Mặc định)';

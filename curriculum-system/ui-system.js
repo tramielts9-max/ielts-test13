@@ -230,14 +230,15 @@ class CurriculumUISystem {
   async fetchStudentRoadmapFromCloud(email) {
     if (!CLOUD_SCRIPT_URL || !email || email === 'guest') return null;
     try {
-      const response = await fetch(`${CLOUD_SCRIPT_URL}?action=get_student_roadmap&studentEmail=${encodeURIComponent(email)}`);
+      const response = await fetch(`${CLOUD_SCRIPT_URL}?action=get_student_roadmap&studentEmail=${encodeURIComponent(email)}&_t=${Date.now()}`);
       if (response.ok) {
         const cloudData = await response.json();
         if (cloudData && cloudData.roadmap) {
+          const normalized = LiveSessionStore.normalizeStudentRoadmap(cloudData.roadmap, email);
           try {
-            localStorage.setItem(this.getStorageKey(email), JSON.stringify(cloudData.roadmap));
+            localStorage.setItem(this.getStorageKey(email), JSON.stringify(normalized));
           } catch (e) {}
-          return cloudData.roadmap;
+          return normalized;
         }
       }
     } catch (e) {}

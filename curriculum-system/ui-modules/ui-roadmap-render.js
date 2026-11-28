@@ -25,6 +25,7 @@ let isDiagRecording = false;
 export class UIRoadmapRenderer {
   constructor(contextUI) {
     this.context = contextUI;
+    this._cloudSyncedEmails = new Set();
     this.initSpeechSTT();
     this.injectTheoryModalToDOM();
   }
@@ -643,6 +644,18 @@ export class UIRoadmapRenderer {
 
     if (!data && email !== 'guest' && this.context.suppressCloudFetchForEmail !== email) {
       data = await this.context.fetchStudentRoadmapFromCloud(email);
+      this._cloudSyncedEmails.add(email);
+    } else if (data && email !== 'guest' && !this._cloudSyncedEmails.has(email) && this.context.suppressCloudFetchForEmail !== email) {
+      this._cloudSyncedEmails.add(email);
+      const localSnapshot = JSON.stringify(data.live_session_log || []);
+      const localCreated = data.createdAt || '';
+      this.context.fetchStudentRoadmapFromCloud(email).then(cloudData => {
+        if (!cloudData) return;
+        const cloudSnapshot = JSON.stringify(cloudData.live_session_log || []);
+        if (cloudSnapshot !== localSnapshot || (cloudData.createdAt && cloudData.createdAt !== localCreated)) {
+          this.renderRoadmap(targetContainerId);
+        }
+      }).catch(() => {});
     }
 
     // Tự động bắc cầu bài thi Diagnostic gần nhất nếu học sinh chưa có roadmap
