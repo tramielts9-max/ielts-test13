@@ -45,6 +45,13 @@ class VocabApp {
   async init() {
     this.updateUserHeaderUI();
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const courseParam = urlParams.get('course');
+    if (courseParam) {
+      this.currentCourseId = courseParam;
+      try { localStorage.setItem('sv_active_course_id', courseParam); } catch (e) {}
+    }
+
     try {
       const res = await fetch('data-v/courses-v.json');
       this.courses = await res.json();

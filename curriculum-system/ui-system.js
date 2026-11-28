@@ -12,12 +12,15 @@
 import { curriculumEngineSystem } from './engine-system.js';
 import { MASTER_CURRICULUM_SYSTEM } from './manifest-system.js';
 import { CONFIG } from '../js/config.js';
+import { LiveSessionStore } from './engine-core/live-session-store.js';
 
 // NẠP 4 MODULE CON CHUYÊN TRÁCH
 import { UIAdminGateManager } from './ui-modules/ui-admin-gate.js';
 import { UIScheduleTuitionManager } from './ui-modules/ui-schedule-tuition.js';
 import { UICalendarHistoryManager } from './ui-modules/ui-calendar-history.js';
 import { UIRoadmapRenderer } from './ui-modules/ui-roadmap-render.js';
+import { UIVoiceScheduler } from './ui-modules/ui-voice-scheduler.js';
+import { UISmartPicker } from './ui-modules/ui-smart-picker.js';
 
 const CLOUD_SCRIPT_URL = CONFIG.DRIVE_STORAGE_URL;
 
@@ -33,11 +36,13 @@ class CurriculumUISystem {
     this.suppressCloudFetchForEmail = '';
     this.isForceEditing = false;
 
-    // Khởi tạo 4 Sub-Managers chuyên biệt
+    // Khởi tạo Sub-Managers chuyên biệt
     this.adminGateMgr = new UIAdminGateManager(this);
     this.scheduleTuitionMgr = new UIScheduleTuitionManager(this);
     this.calendarHistoryMgr = new UICalendarHistoryManager(this);
     this.roadmapRenderer = new UIRoadmapRenderer(this);
+    this.voiceScheduler = new UIVoiceScheduler(this);
+    this.smartPicker = new UISmartPicker(this);
 
     // Khôi phục học sinh đang được Admin chọn (nếu có) để không mất khi chuyển trang/F5
     try {
@@ -62,15 +67,49 @@ class CurriculumUISystem {
     return `ielts_roadmap_draft_${clean}`;
   }
 
-  // Lấy Lộ Trình Đang Chạy Chính Thức (Active Roadmap)
+  // Lấy Lộ Trình Đang Chạy Chính Thức (Active Roadmap - tự chuẩn hóa 2 lớp song song)
   getSavedRoadmap(email) {
     try {
       const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
       const raw = localStorage.getItem(this.getStorageKey(target));
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      return LiveSessionStore.normalizeStudentRoadmap(JSON.parse(raw), target);
     } catch (e) {
       return null;
     }
+  }
+
+  // Lưu chu kỳ giao bài mới vào live_session_log (không đụng master_sale_plan)
+  appendLiveSessionCycle(email, cycleInput) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    const { roadmap, cycle } = LiveSessionStore.appendLiveCycle(current, cycleInput, target);
+    this.saveRoadmap(target, roadmap);
+    return cycle;
+  }
+
+  // Khóa mã bài khi học sinh chọn từ Smart Picker
+  lockLiveSlotSelection(email, cycleId, taskId, pickedNode) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return false;
+    const res = LiveSessionStore.lockSlotSelection(current, cycleId, taskId, pickedNode);
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+    }
+    return res.updated;
+  }
+
+  // Đánh dấu hoàn thành cho bài tập ngoài (custom_task)
+  toggleLiveCustomTask(email, cycleId, taskId, completed, studentNote = '') {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return false;
+    const res = LiveSessionStore.updateCustomTaskStatus(current, cycleId, taskId, completed, studentNote);
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+    }
+    return res.updated;
   }
 
   // Lấy Bản Nháp Đang Soạn (Nếu có)

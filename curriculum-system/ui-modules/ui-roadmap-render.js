@@ -665,6 +665,8 @@ export class UIRoadmapRenderer {
 
     const adminBarHtml = this.context.adminGateMgr.renderAdminControlBar();
     const floatingBarHtml = this.context.adminGateMgr.renderFloatingImpersonationBar();
+    const voiceSchedulerHtml = this.context.voiceScheduler?.renderAdminVoicePanel(email, data) || '';
+    const studentCycleHtml = this.context.smartPicker?.renderStudentCycleSection(email, data, '') || '';
 
     // 🔴 CHỐT CHẶN AN TOÀN: NẾU ĐANG Ở CHẾ ĐỘ SOẠN LẠI HOẶC CHƯA CÓ LỘ TRÌNH
     if (!data || this.context.isForceEditing) {
@@ -674,6 +676,8 @@ export class UIRoadmapRenderer {
         <div class="cs-container">
           ${adminBarHtml}
           ${floatingBarHtml}
+          ${voiceSchedulerHtml}
+          ${studentCycleHtml}
 
           ${hasExistingRoadmap ? `
             <!-- BANNER HỘP CÁT AN TOÀN (CHỐNG MẤT BÀI KHI BẤM NHẦM) -->
@@ -815,6 +819,8 @@ export class UIRoadmapRenderer {
       <div class="cs-container">
         ${adminBarHtml}
         ${floatingBarHtml}
+        ${voiceSchedulerHtml}
+        ${studentCycleHtml}
 
         <!-- BANNER ĐỒNG BỘ SỐ NGÀY ĐỘNG (${totalDaysCount} NGÀY) -->
         <div style="background: linear-gradient(135deg, #8B1518 0%, #B91C1C 100%); border-radius: 18px; padding: 20px 24px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 0 #5E0C0E; color: white;">

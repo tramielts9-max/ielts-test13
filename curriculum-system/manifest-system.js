@@ -642,13 +642,54 @@ function generateStage4Nodes() {
 }
 
 // =========================================================================
+// 5. KHO 3000 TỪ VỰNG THÔNG DỤNG (60 CHỦ ĐỀ - GÁN MÃ CHUẨN VOCAB_3000_01..60)
+// =========================================================================
+const CORE_3000_TOPICS = [
+  "School Supplies", "Actions & Verbs", "Daily Activities", "Sea & Marine Life", "Numbers & Math",
+  "Shopping & Retail", "Bedroom Furniture", "Friendship & Relations", "Kitchen & Cooking Utensils", "Jewelry & Accessories",
+  "Environment & Nature", "Living Room Items", "Hospital & Medicine", "Computers & Tech", "Housework & Chores",
+  "Stores & Commercial Outlets", "Entertainment & Arts", "Travel & Exploration", "Mid-Autumn Festival", "Sports & Games",
+  "Hometown & Countryside", "Wedding & Marriage", "Airport & Flights", "Health, Illness & Pain", "Vegetables & Greens",
+  "Time & Periods", "Traffic & Vehicles", "Emotions & Sensations", "Personality & Traits", "Drinks & Beverages",
+  "Flowers & Blossoms", "Movies & Film", "Football Terminology", "Christmas & Holidays", "Food, Dishes & Cooking",
+  "Music & Instruments", "Love & Dating", "Restaurant & Hospitality", "School & Campus Life", "Colors & Shades",
+  "Weather & Climate", "Clothes, Garments & Style", "Human Body Anatomy", "Education & Academics", "Family & Relatives",
+  "Fruits & Berries", "Animals & Wildlife", "Insects & Bugs", "Studying & Stationary", "Plants, Trees & Flora",
+  "Countries & Nations", "Seafood & Fish", "Energy & Power", "Jobs, Occupations & Careers", "Diet, Health & Nutrition",
+  "Natural Disasters", "Directions & Locations", "Hotel Rooms & Services", "Post Office & Mail", "Banking, Finance & Economy"
+];
+
+export function generateCore3000VocabNodes() {
+  return CORE_3000_TOPICS.map((topic, idx) => {
+    const u = idx + 1;
+    const code = String(u).padStart(2, '0');
+    return {
+      id: `VOCAB_3000_${code}`,
+      stage: "S1",
+      domain: "VOCABULARY_CORE3000",
+      courseId: "course_core_3000",
+      unitNumber: u,
+      type: "PRACTICE",
+      title: `3000 Từ Unit ${u}: ${topic}`,
+      url: `vocab/index-v.html?course=course_core_3000&unit=${u}`,
+      duration: { fast: 15, normal: 25, slow: 35 },
+      coachHours: 0,
+      tags: ["VOCAB_3000", `VOCAB_3000_U${code}`]
+    };
+  });
+}
+
+export const CORE_3000_VOCAB_NODES = generateCore3000VocabNodes();
+
+// =========================================================================
 // TỔNG HỢP TOÀN BỘ CHUỖI ĐỐT SỐNG MASTER VÀO 1 MẢNG DUY NHẤT
 // =========================================================================
 export const MASTER_CURRICULUM_SYSTEM = [
   ...generateStage1Nodes(), // 67 đốt
   ...generateStage2Nodes(), // 173 đốt
   ...generateStage3Nodes(), // 334 đốt cũ + Toàn bộ 60 bài Sưu tầm & Bài Luyện Kỹ năng mới
-  ...generateStage4Nodes()  // 284 đốt
+  ...generateStage4Nodes(), // 284 đốt
+  ...CORE_3000_VOCAB_NODES  // 60 đốt bộ 3000 từ thông dụng
 ];
 
 // Các hàm tiện ích tra cứu

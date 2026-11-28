@@ -390,7 +390,8 @@
     `;
 
     // 5. DANH SÁCH TOÀN BỘ CÁC NGÀY HỌC PHÂN BỔ THEO 5 KHỐI CHẶNG
-    let html = '';
+    const cycleSectionHtml = curriculumUI.smartPicker?.renderStudentCycleSection(email, data, '../') || '';
+    let html = cycleSectionHtml;
     let lastRenderedPhaseId = '';
 
     data.schedule.forEach(day => {

@@ -17,20 +17,18 @@ export function getApiKey() {
   return `${_RAW_KEY_PREFIX}${_RAW_KEY_SUFFIX}`;
 }
 
-// 2. DANH SÁCH MODEL THEO THỨ TỰ ƯU TIÊN VÀ TỰ ĐỘNG RETRY
-const ACTIVE_MODELS = [
-  'gemini-2.0-flash-lite',
-  'gemini-2.0-flash',
-  'gemini-1.5-flash',
-  'gemini-2.5-flash-lite',
+// 2. DANH SÁCH MODEL THEO THỨ TỰ ƯU TIÊN CỐ ĐỊNH VÀ TỰ ĐỘNG RETRY
+export const GEMINI_WATERFALL_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
+  'gemini-2.5-flash-lite',
   'gemini-3.8-flash',
   'gemini-3.7-flash',
   'gemini-3.6-flash',
   'gemini-3.5-flash',
   'gemini-2.5-flash'
 ];
+const ACTIVE_MODELS = GEMINI_WATERFALL_MODELS;
 
 const VALID_READING_SKILL_TAGS = [
   'NOTE_COMP',
@@ -421,5 +419,200 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON THUẦN HỢP LỆ (TUYỆT ĐỐI KH�
   } catch (err) {
     console.error("[AI Diagnostic] Lỗi phân tích cú pháp:", err.message);
     return createEmergencyFallback(studentInputText);
+  }
+}
+
+// =========================================================================
+// BÓC TÁCH GIỌNG NÓI GIAO BÀI CUỐN CHIẾU -> JSON STRUCTURED OUTPUT
+// =========================================================================
+function findMatchingNodeFromManifest(masterNodes = [], rawRef = '', skill = '') {
+  if (!Array.isArray(masterNodes) || masterNodes.length === 0) return null;
+  const q = String(rawRef || '').trim().toUpperCase();
+  if (!q) return null;
+
+  // 1. Khớp chính xác ID
+  const exact = masterNodes.find(n => String(n.id || '').toUpperCase() === q);
+  if (exact) return exact;
+
+  // 2. Khớp mã st-101..320 (VD: st-101-p2, st 101, 101)
+  const stMatch = q.match(/ST[-_\s]?(\d{3})(?:[-_\s]?(P[123]))?/i);
+  if (stMatch) {
+    const code = `st-${stMatch[1]}`.toLowerCase();
+    const foundSt = masterNodes.find(n => String(n.url || '').toLowerCase().includes(code));
+    if (foundSt) return foundSt;
+  }
+
+  // 3. Khớp bài Vocab theo Unit + Bộ (300 / 540 / 3000)
+  const unitMatch = q.match(/UNIT\s*#?(\d{1,2})/i);
+  if (unitMatch && (skill === 'vocab' || q.includes('TU') || q.includes('VOCAB') || q.includes('3000') || q.includes('540') || q.includes('300'))) {
+    const uNum = parseInt(unitMatch[1], 10);
+    if (q.includes('3000')) {
+      return masterNodes.find(n => n.id === `VOCAB_3000_${String(uNum).padStart(2, '0')}`) || null;
+    }
+    if (q.includes('540')) {
+      return masterNodes.find(n => String(n.id || '').includes('VOCAB_540') && String(n.url || '').includes(`unit=${uNum + 10}`)) || null;
+    }
+    return masterNodes.find(n => String(n.url || '').includes(`vocab/index-v.html?unit=${uNum}`)) || null;
+  }
+
+  return null;
+}
+
+export function fallbackParseVoiceSchedule(transcriptText = '') {
+  const lines = String(transcriptText || '')
+    .split(/[\n.;]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const inClass = [];
+  const tasks = [];
+
+  lines.forEach(line => {
+    const lower = line.toLowerCase();
+    if (lower.includes('hôm nay đã') || lower.includes('vừa sửa') || lower.includes('trên lớp') || lower.includes('trong buổi')) {
+      inClass.push(line);
+      return;
+    }
+
+    let skill = 'vocab';
+    if (lower.includes('đọc') || lower.includes('reading') || lower.includes('st-') || lower.includes('st ')) skill = 'reading';
+    else if (lower.includes('nghe') || lower.includes('listening')) skill = 'listening';
+    else if (lower.includes('ngữ pháp') || lower.includes('grammar') || lower.includes('thì ')) skill = 'grammar';
+    else if (lower.includes('viết') || lower.includes('writing') || lower.includes('task 1') || lower.includes('task 2')) skill = 'writing';
+    else if (lower.includes('nói') || lower.includes('speaking')) skill = 'speaking';
+
+    const isSlot = lower.includes('tiếp theo') || lower.includes('mới') || lower.includes('tự chọn') || lower.includes('unit') || lower.includes('đề');
+    const isCustom = skill === 'writing' || skill === 'speaking' || lower.includes('chép') || lower.includes('quay video') || lower.includes('viết mở bài');
+
+    tasks.push({
+      taskType: isCustom ? 'custom_task' : (isSlot ? 'unassigned_slot' : 'custom_task'),
+      skill,
+      label: line,
+      preferredPack: lower.includes('3000') ? 'course_core_3000' : (lower.includes('540') ? 'course_ielts_540' : (lower.includes('300') ? 'course_ielts_300' : '')),
+      slotCount: 1
+    });
+  });
+
+  if (tasks.length === 0) {
+    tasks.push({
+      taskType: 'unassigned_slot',
+      skill: 'vocab',
+      label: 'Chọn 1 Unit Từ vựng tiếp theo',
+      preferredPack: 'course_ielts_300',
+      slotCount: 1
+    });
+  }
+
+  return {
+    sessionTitle: 'Buổi học thực chiến',
+    nextSessionLabel: 'Trước buổi học kế tiếp',
+    in_class_completed: inClass.length > 0 ? inClass : ['Đã tổng kết & sửa bài trên lớp'],
+    homework_schedule: [
+      {
+        dayLabel: 'Từ hôm nay đến trước buổi học tới',
+        tasks
+      }
+    ]
+  };
+}
+
+export async function parseVoiceSessionToSchedule(transcriptText = '', studentContext = {}) {
+  const cleanText = String(transcriptText || '').trim();
+  if (!cleanText) return fallbackParseVoiceSchedule('');
+
+  const recentList = Array.isArray(studentContext.recentAttempts)
+    ? studentContext.recentAttempts.slice(0, 8).map(a => `- ${a.testTitle || a.moduleType} (${a.score || 'N/A'})`).join('\n')
+    : 'Chưa có lịch sử gần đây';
+
+  const prompt = `
+Bạn là Trợ lý điều phối học thuật Trạm IELTS. Giáo viên vừa thu âm giọng nói tổng kết buổi học và giao bài tập về nhà cuốn chiếu cho học sinh (${studentContext.studentEmail || 'học viên'}).
+
+LỊCH SỬ BÀI HỌC SINH LÀM GẦN ĐÂY:
+${recentList}
+
+NỘI DUNG GIÁO VIÊN NÓI:
+"""
+${cleanText}
+"""
+
+NHIỆM VỤ: Bóc tách thành 1 JSON hợp lệ (không markdown) theo đúng cấu trúc sau:
+{
+  "sessionTitle": "Tên ngắn gọn buổi học hôm nay (VD: Buổi 12 - Chữa Reading & Giao BTVN)",
+  "nextSessionLabel": "Mốc buổi học kế tiếp (VD: Thứ 4 lúc 19:30)",
+  "in_class_completed": ["Các phần đã học/sửa xong trong buổi hôm nay"],
+  "homework_schedule": [
+    {
+      "dayLabel": "Mốc ngày/buổi (VD: Hết tối Thứ 2, Cả ngày Thứ 3, Thứ 4 trước giờ học)",
+      "tasks": [
+        {
+          "taskType": "assigned | unassigned_slot | custom_task",
+          "skill": "vocab | reading | listening | grammar | writing | speaking",
+          "label": "Mô tả ngắn gọn nhiệm vụ",
+          "nodeId": "Mã bài nếu giáo viên chỉ định rõ (VD: S3_SKILL_101 hoặc st-101 hoặc VOCAB_3000_05), để rỗng nếu không rõ",
+          "preferredPack": "course_ielts_300 | course_ielts_540 | course_core_3000 | cam21 | st100 | ''",
+          "slotCount": 1
+        }
+      ]
+    }
+  ]
+}
+
+QUY TẮC PHÂN LOẠI TASK:
+1. "assigned": Khi giáo viên nói rõ mã bài cụ thể (VD: st-101, Cam 21 Test 1, Unit 15 bộ 3000 từ).
+2. "unassigned_slot": Khi giáo viên nói chung chung (VD: làm 2 unit từ vựng tiếp theo, làm 1 đề Reading mới, làm 1 bài Listening). Nếu nói "2 unit", có thể tạo 2 thẻ hoặc slotCount tương ứng (ưu tiên tách thành từng thẻ để HS tự chọn từng bài).
+3. "custom_task": Bài tập ngoài web (VD: viết mở bài Task 2, ghi âm speaking 2 phút, ôn lại lỗi sai).
+`;
+
+  try {
+    const result = await callGeminiDiagnostic(prompt);
+    const cleanJsonString = extractValidJson(result.rawText);
+    const parsed = JSON.parse(cleanJsonString);
+    const masterNodes = Array.isArray(studentContext.masterNodes) ? studentContext.masterNodes : [];
+
+    const normalizedSchedule = (Array.isArray(parsed.homework_schedule) ? parsed.homework_schedule : []).map((day, dIdx) => ({
+      dayLabel: sanitizeSafeText(day?.dayLabel || `Mốc ngày ${dIdx + 1}`),
+      tasks: (Array.isArray(day?.tasks) ? day.tasks : []).map(t => {
+        const skill = String(t?.skill || 'vocab').toLowerCase().trim();
+        let taskType = ['assigned', 'unassigned_slot', 'custom_task'].includes(t?.taskType) ? t.taskType : 'custom_task';
+        let nodeId = String(t?.nodeId || '').trim();
+        let url = '';
+        let label = sanitizeSafeText(t?.label || 'Nhiệm vụ học tập');
+
+        if (taskType === 'assigned' || nodeId) {
+          const matched = findMatchingNodeFromManifest(masterNodes, nodeId || label, skill);
+          if (matched) {
+            taskType = 'assigned';
+            nodeId = matched.id;
+            url = matched.url || '';
+            if (!label || label.length < 4) label = matched.title;
+          } else if (taskType === 'assigned') {
+            taskType = 'unassigned_slot';
+            nodeId = '';
+          }
+        }
+
+        return {
+          taskType,
+          skill,
+          label,
+          nodeId,
+          url,
+          preferredPack: String(t?.preferredPack || '').trim(),
+          slotCount: Number(t?.slotCount) > 0 ? Number(t.slotCount) : 1
+        };
+      })
+    }));
+
+    return {
+      sessionTitle: sanitizeSafeText(parsed.sessionTitle || 'Buổi học thực chiến'),
+      nextSessionLabel: sanitizeSafeText(parsed.nextSessionLabel || 'Trước buổi học kế tiếp'),
+      in_class_completed: Array.isArray(parsed.in_class_completed)
+        ? parsed.in_class_completed.map(x => sanitizeSafeText(x)).filter(Boolean)
+        : [],
+      homework_schedule: normalizedSchedule.length > 0 ? normalizedSchedule : fallbackParseVoiceSchedule(cleanText).homework_schedule
+    };
+  } catch (err) {
+    console.warn("[AI Voice Schedule] Fallback local parser:", err.message);
+    return fallbackParseVoiceSchedule(cleanText);
   }
 }
