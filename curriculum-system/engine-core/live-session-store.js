@@ -84,10 +84,10 @@ export class LiveSessionStore {
   }
 
   /**
-   * Chuẩn hóa từng task theo 3 loại: assigned | unassigned_slot | custom_task
+   * Chuẩn hóa từng task theo 4 loại: assigned | unassigned_slot | custom_task | range_group
    */
   static normalizeTaskItem(task = {}, cycleNumber = 1, dayIndex = 0, taskIndex = 0) {
-    const validTypes = ['assigned', 'unassigned_slot', 'custom_task'];
+    const validTypes = ['assigned', 'unassigned_slot', 'custom_task', 'range_group'];
     const taskType = validTypes.includes(task.taskType) ? task.taskType : 'custom_task';
 
     return {
@@ -95,7 +95,7 @@ export class LiveSessionStore {
       taskType,
       skill: String(task.skill || 'vocab').toLowerCase().trim(),
       label: String(task.label || task.title || 'Nhiệm vụ học tập').trim(),
-      // Cho loại A (assigned) hoặc loại B sau khi HS pick (locked):
+      // Cho loại A (assigned):
       nodeId: task.nodeId ? String(task.nodeId).trim() : '',
       url: task.url ? String(task.url).trim() : '',
       // Cho loại B (unassigned_slot):
@@ -108,8 +108,31 @@ export class LiveSessionStore {
       // Cho loại C (custom_task):
       completed: !!task.completed,
       completedAt: task.completedAt || null,
-      studentNote: task.studentNote ? String(task.studentNote) : ''
+      studentNote: task.studentNote ? String(task.studentNote) : '',
+      // Cho loại D (range_group - tự động bung khoảng bài tập):
+      items: Array.isArray(task.items)
+        ? task.items.map(it => ({
+            nodeId: String(it.nodeId || it.id || '').trim(),
+            title: String(it.title || '').trim(),
+            url: String(it.url || '').trim(),
+            type: String(it.type || 'PRACTICE').toUpperCase()
+          })).filter(it => it.nodeId || it.url)
+        : []
     };
+  }
+
+  /**
+   * Map domain của node sang nhãn skill chuẩn
+   */
+  static inferSkillFromNode(node = {}, fallback = 'vocab') {
+    const d = String(node.domain || '').toUpperCase();
+    if (d.includes('VOCAB')) return 'vocab';
+    if (d.includes('READ')) return 'reading';
+    if (d.includes('LISTEN')) return 'listening';
+    if (d.includes('GRAM')) return 'grammar';
+    if (d.includes('WRIT')) return 'writing';
+    if (d.includes('SPEAK')) return 'speaking';
+    return fallback;
   }
 
   /**
@@ -126,11 +149,79 @@ export class LiveSessionStore {
         target.pickedNodeId = pickedNode.id || '';
         target.pickedTitle = pickedNode.title || target.label;
         target.pickedUrl = pickedNode.url || '';
+        target.skill = this.inferSkillFromNode(pickedNode, target.skill);
         target.lockedAt = new Date().toISOString();
         return { updated: true, roadmap: normalized, task: target };
       }
     }
     return { updated: false, roadmap: normalized };
+  }
+
+  /**
+   * Cập nhật đè toàn bộ 1 chu kỳ đã giao (khi Admin bấm Sửa chu kỳ)
+   */
+  static updateLiveCycle(rawRoadmap, cycleId, cycleInput = {}, studentEmail = 'guest') {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const idx = normalized.live_session_log.findIndex(c => c.cycleId === cycleId);
+    if (idx === -1) return { updated: false, roadmap: normalized };
+
+    const existing = normalized.live_session_log[idx];
+    const cycleNum = existing.cycleNumber || (idx + 1);
+    const cleanSchedule = (Array.isArray(cycleInput.homework_schedule) ? cycleInput.homework_schedule : []).map((day, dIdx) => ({
+      dayLabel: String(day?.dayLabel || `Ngày ${dIdx + 1}`).trim(),
+      dueDate: day?.dueDate || '',
+      tasks: (Array.isArray(day?.tasks) ? day.tasks : []).map((t, tIdx) => this.normalizeTaskItem(t, cycleNum, dIdx, tIdx))
+    }));
+
+    normalized.live_session_log[idx] = {
+      ...existing,
+      sessionTitle: String(cycleInput.sessionTitle || existing.sessionTitle).trim(),
+      nextSessionLabel: String(cycleInput.nextSessionLabel || existing.nextSessionLabel).trim(),
+      voiceTranscript: typeof cycleInput.voiceTranscript === 'string' ? cycleInput.voiceTranscript.trim() : existing.voiceTranscript,
+      in_class_completed: Array.isArray(cycleInput.in_class_completed)
+        ? cycleInput.in_class_completed.map(x => String(x || '').trim()).filter(Boolean)
+        : existing.in_class_completed,
+      homework_schedule: cleanSchedule,
+      updatedAt: new Date().toISOString()
+    };
+
+    return { updated: true, roadmap: normalized, cycle: normalized.live_session_log[idx] };
+  }
+
+  /**
+   * Xóa nguyên 1 chu kỳ khỏi live_session_log
+   */
+  static deleteLiveCycle(rawRoadmap, cycleId) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const before = normalized.live_session_log.length;
+    normalized.live_session_log = normalized.live_session_log.filter(c => c.cycleId !== cycleId);
+    return { updated: normalized.live_session_log.length !== before, roadmap: normalized };
+  }
+
+  /**
+   * Xóa nguyên 1 ngày trong chu kỳ
+   */
+  static deleteLiveDay(rawRoadmap, cycleId, dayIndex) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const cycle = normalized.live_session_log.find(c => c.cycleId === cycleId);
+    if (!cycle || !Array.isArray(cycle.homework_schedule) || dayIndex < 0 || dayIndex >= cycle.homework_schedule.length) {
+      return { updated: false, roadmap: normalized };
+    }
+    cycle.homework_schedule.splice(dayIndex, 1);
+    return { updated: true, roadmap: normalized };
+  }
+
+  /**
+   * Xóa 1 bài tập trong ngày
+   */
+  static deleteLiveTask(rawRoadmap, cycleId, dayIndex, taskId) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const cycle = normalized.live_session_log.find(c => c.cycleId === cycleId);
+    const day = cycle?.homework_schedule?.[dayIndex];
+    if (!day || !Array.isArray(day.tasks)) return { updated: false, roadmap: normalized };
+    const before = day.tasks.length;
+    day.tasks = day.tasks.filter(t => t.taskId !== taskId);
+    return { updated: day.tasks.length !== before, roadmap: normalized };
   }
 
   /**

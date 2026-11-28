@@ -158,13 +158,14 @@ export class UISmartPicker {
       }
     }
 
+    // TÌM 3 BÀI CHƯA LÀM VÀ CHƯA NẰM TRONG CHU KỲ
     const picks = [];
     for (let i = lastDoneIdx + 1; i < itemsWithStatus.length && picks.length < 3; i++) {
-      if (!itemsWithStatus[i].isDone) picks.push(itemsWithStatus[i]);
+      if (!itemsWithStatus[i].isDone && !itemsWithStatus[i].isInCycle) picks.push(itemsWithStatus[i]);
     }
     if (picks.length < 3) {
       for (let i = 0; i <= lastDoneIdx && picks.length < 3; i++) {
-        if (!itemsWithStatus[i].isDone && !picks.some(p => p.node.id === itemsWithStatus[i].node.id)) {
+        if (!itemsWithStatus[i].isDone && !itemsWithStatus[i].isInCycle && !picks.some(p => p.node.id === itemsWithStatus[i].node.id)) {
           picks.push(itemsWithStatus[i]);
         }
       }
@@ -222,12 +223,30 @@ export class UISmartPicker {
     const email = this.context.getActiveWorkingEmail();
     const rawNodes = UISmartPicker.getNodesForPack(this.activePackId);
 
+    // Thu thập các mã bài đã được chọn ở thẻ khác trong cùng chu kỳ để tránh chọn trùng
+    const alreadyInCycleIds = new Set();
+    try {
+      const roadmapData = this.context.getSavedRoadmap(email);
+      const activeCycle = (roadmapData?.live_session_log || []).find(c => c.cycleId === this.activeCycleId);
+      if (activeCycle) {
+        (activeCycle.homework_schedule || []).forEach(day => {
+          (day.tasks || []).forEach(t => {
+            if (t.taskId !== this.activeTaskId) {
+              if (t.pickedNodeId) alreadyInCycleIds.add(t.pickedNodeId);
+              if (t.nodeId) alreadyInCycleIds.add(t.nodeId);
+            }
+          });
+        });
+      }
+    } catch (e) {}
+
     this.cachedPackItems = rawNodes.map((node, index) => {
       const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo(node, email);
       return {
         index,
         node,
-        isDone: !!comp?.isCompleted
+        isDone: !!comp?.isCompleted,
+        isInCycle: alreadyInCycleIds.has(node.id)
       };
     });
 
@@ -263,7 +282,7 @@ export class UISmartPicker {
 
   pickNodeAndLock(nodeId) {
     const found = this.cachedPackItems.find(it => it.node.id === nodeId);
-    if (!found || found.isDone) return;
+    if (!found || found.isDone || found.isInCycle) return;
 
     const email = this.context.getActiveWorkingEmail();
     const ok = this.context.lockLiveSlotSelection(email, this.activeCycleId, this.activeTaskId, found.node);
@@ -357,10 +376,10 @@ export class UISmartPicker {
 
     gridMount.innerHTML = visible.map(it => {
       const n = it.node;
-      if (it.isDone) {
+      if (it.isDone || it.isInCycle) {
         return `
           <button type="button" disabled style="opacity:0.55; background:#F1F5F9; border:1.5px solid #CBD5E1; border-radius:12px; padding:10px 12px; text-align:left; cursor:not-allowed;">
-            <div style="font-size:11px; font-weight:800; color:#15803D;">✓ Đã làm • ${n.id}</div>
+            <div style="font-size:11px; font-weight:800; color:${it.isDone ? '#15803D' : '#D97706'};">${it.isDone ? '✓ Đã làm' : '📌 Đã có trong lịch'} • ${n.id}</div>
             <div style="font-size:13px; font-weight:700; color:#475569; margin-top:2px;">${n.title}</div>
           </button>
         `;
@@ -375,12 +394,12 @@ export class UISmartPicker {
   }
 
   // =========================================================================
-  // 4. RENDER GIAO DIỆN CHU KỲ HIỆN TẠI CHO HỌC SINH (STUDENT CYCLE VIEW)
+  // 4. RENDER CHU KỲ HIỆN TẠI & TOÀN BỘ LỊCH SỬ THỰC CHIẾN
   // =========================================================================
-  renderStudentCycleSection(email, roadmapData, urlPrefix = '') {
-    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmapData, email);
-    const cycle = LiveSessionStore.getLatestLiveCycle(normalized);
-    if (!cycle) return '';
+  renderSingleCycleCard(email, cycle, urlPrefix = '', options = {}) {
+    const isAdmin = !!this.context.checkIsAdmin?.();
+    const showHistoryLink = !!options.showHistoryLink;
+    const totalCycles = options.totalCycles || 1;
 
     const resolveUrl = (u) => {
       if (!u) return '#';
@@ -390,6 +409,55 @@ export class UISmartPicker {
 
     const daysHtml = (cycle.homework_schedule || []).map((day, dIdx) => {
       const tasksHtml = (day.tasks || []).map((task) => {
+        const adminDeleteTaskBtn = isAdmin ? `
+          <button type="button" onclick="if(confirm('Xóa bài này khỏi ngày học?')){ window.curriculumUI.deleteLiveSessionTask('${email}', '${cycle.cycleId}', ${dIdx}, '${task.taskId}'); window.curriculumUI.render(); }" title="Xóa bài này" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:6px; padding:4px 8px; font-weight:900; font-size:12px; cursor:pointer;">✕</button>
+        ` : '';
+
+        // LOẠI D: CHUỖI BÀI TỰ BUNG THEO KHOẢNG (RANGE GROUP - VD: TỪ QUÁ KHỨ ĐƠN TỚI HẾT)
+        if (task.taskType === 'range_group' && Array.isArray(task.items)) {
+          let doneSub = 0;
+          const subRows = task.items.map(sub => {
+            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: sub.nodeId, url: sub.url }, email) || { isCompleted: false };
+            if (comp.isCompleted) doneSub++;
+            const scoreStr = comp.latestAttempt?.score || comp.firstAttempt?.score || '';
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 10px; border-radius:9px; border:1px solid ${comp.isCompleted ? '#86EFAC' : '#E2E8F0'}; background:${comp.isCompleted ? '#F0FDF4' : '#FFFFFF'};">
+                <div>
+                  <span style="font-family:monospace; font-size:10.5px; font-weight:800; background:#1E293B; color:white; padding:1px 5px; border-radius:4px;">${sub.nodeId}</span>
+                  <span style="font-size:11px; font-weight:800; color:${sub.type === 'THEORY' ? '#1D4ED8' : '#0F766E'}; margin-left:4px;">${sub.type === 'THEORY' ? '📘 Lý thuyết' : '✏️ Bài tập'}</span>
+                  <div style="font-size:13px; font-weight:700; color:${comp.isCompleted ? '#166534' : '#1E293B'}; margin-top:2px;">
+                    ${comp.isCompleted ? '✓ ' : ''}${sub.title}${scoreStr ? ` <b style="color:#15803D;">(${scoreStr})</b>` : ''}
+                  </div>
+                </div>
+                <a href="${resolveUrl(sub.url)}" target="_blank" style="background:${comp.isCompleted ? '#FFFFFF' : '#8B1518'}; color:${comp.isCompleted ? '#15803D' : '#FFFFFF'}; border:${comp.isCompleted ? '1.5px solid #86EFAC' : 'none'}; text-decoration:none; padding:6px 12px; border-radius:8px; font-weight:800; font-size:12px;">
+                  ${comp.isCompleted ? '🔄 Làm lại' : '🚀 Làm bài'}
+                </a>
+              </div>
+            `;
+          }).join('');
+
+          const pct = task.items.length > 0 ? Math.round((doneSub / task.items.length) * 100) : 0;
+          return `
+            <details style="background:#F8FAFC; border:2px solid #93C5FD; border-radius:12px; padding:10px 14px;" ${doneSub < task.items.length ? 'open' : ''}>
+              <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; list-style:none;">
+                <div>
+                  <span style="font-size:11px; font-weight:900; background:#DBEAFE; color:#1D4ED8; padding:2px 8px; border-radius:6px; text-transform:uppercase;">📦 CHUỖI TỰ ĐỘNG • ${task.skill}</span>
+                  <div style="font-size:14.5px; font-weight:900; color:#1E293B; margin-top:4px;">${task.label}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-size:12px; font-weight:900; background:${pct === 100 ? '#DCFCE7' : '#E0F2FE'}; color:${pct === 100 ? '#15803D' : '#0369A1'}; padding:4px 10px; border-radius:8px;">
+                    ${doneSub}/${task.items.length} bài (${pct}%)
+                  </span>
+                  ${adminDeleteTaskBtn}
+                </div>
+              </summary>
+              <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px; max-height:360px; overflow-y:auto;">
+                ${subRows}
+              </div>
+            </details>
+          `;
+        }
+
         // LOẠI C: BÀI TẬP NGOÀI WEB (CUSTOM TASK)
         if (task.taskType === 'custom_task') {
           const isDone = !!task.completed;
@@ -402,7 +470,10 @@ export class UISmartPicker {
                   <div style="font-size:14px; font-weight:800; color:${isDone ? '#166534' : '#1E293B'}; ${isDone ? 'text-decoration:line-through;' : ''} margin-top:3px;">${task.label}</div>
                 </div>
               </label>
-              <span style="font-size:12px; font-weight:800; color:${isDone ? '#15803D' : '#64748B'};">${isDone ? '✅ Đã xong' : 'Tự tick khi xong'}</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:12px; font-weight:800; color:${isDone ? '#15803D' : '#64748B'};">${isDone ? '✅ Đã xong' : 'Tự tick khi xong'}</span>
+                ${adminDeleteTaskBtn}
+              </div>
             </div>
           `;
         }
@@ -415,9 +486,12 @@ export class UISmartPicker {
                 <span style="font-size:11px; font-weight:900; background:#FEF3C7; color:#B45309; padding:2px 8px; border-radius:6px; text-transform:uppercase;">🧩 THẺ CHỜ • ${task.skill}</span>
                 <div style="font-size:14px; font-weight:800; color:#78350F; margin-top:4px;">${task.label}</div>
               </div>
-              <button type="button" onclick="window.curriculumUI.smartPicker.openModal('${cycle.cycleId}', '${task.taskId}', '${task.skill}', '${task.preferredPack || ''}', '${(task.label || '').replace(/'/g, "\\'")}')" style="background:#D97706; color:white; border:none; border-bottom:4px solid #B45309; padding:9px 16px; border-radius:10px; font-weight:900; font-size:13px; cursor:pointer;">
-                🎯 Chọn bài ngay &rarr;
-              </button>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" onclick="window.curriculumUI.smartPicker.openModal('${cycle.cycleId}', '${task.taskId}', '${task.skill}', '${task.preferredPack || ''}', '${(task.label || '').replace(/'/g, "\\'")}')" style="background:#D97706; color:white; border:none; border-bottom:4px solid #B45309; padding:9px 16px; border-radius:10px; font-weight:900; font-size:13px; cursor:pointer;">
+                  🎯 Chọn bài ngay &rarr;
+                </button>
+                ${adminDeleteTaskBtn}
+              </div>
             </div>
           `;
         }
@@ -444,16 +518,29 @@ export class UISmartPicker {
               ${isDone ? `<div style="font-size:12px; font-weight:800; color:#15803D; margin-top:2px;">🎯 Điểm: <b>${score || 'Đạt'}</b> (Tự động xác nhận)</div>` : ''}
             </div>
 
-            <a href="${resolveUrl(targetUrl)}" target="_blank" style="background:${isDone ? '#FFFFFF' : '#8B1518'}; color:${isDone ? '#15803D' : '#FFFFFF'}; border:${isDone ? '2px solid #86EFAC' : 'none'}; border-bottom:4px solid ${isDone ? '#4ADE80' : '#5E0C0E'}; text-decoration:none; padding:8px 15px; border-radius:10px; font-weight:900; font-size:13px;">
-              ${isDone ? '🔄 Làm lại &rarr;' : '🚀 Vào làm bài &rarr;'}
-            </a>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              ${task.taskType === 'unassigned_slot' && !isDone ? `
+                <button type="button" onclick="window.curriculumUI.smartPicker.openModal('${cycle.cycleId}', '${task.taskId}', '${task.skill}', '${task.preferredPack || ''}', '${(task.label || '').replace(/'/g, "\\'")}')" style="background:#F1F5F9; color:#334155; border:1.5px solid #CBD5E1; padding:7px 11px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;" title="Đổi sang bài khác">
+                  🔄 Đổi bài
+                </button>
+              ` : ''}
+              <a href="${resolveUrl(targetUrl)}" target="_blank" style="background:${isDone ? '#FFFFFF' : '#8B1518'}; color:${isDone ? '#15803D' : '#FFFFFF'}; border:${isDone ? '2px solid #86EFAC' : 'none'}; border-bottom:4px solid ${isDone ? '#4ADE80' : '#5E0C0E'}; text-decoration:none; padding:8px 15px; border-radius:10px; font-weight:900; font-size:13px;">
+                ${isDone ? '🔄 Làm lại &rarr;' : '🚀 Vào làm bài &rarr;'}
+              </a>
+              ${adminDeleteTaskBtn}
+            </div>
           </div>
         `;
       }).join('');
 
       return `
         <div style="background:#FAF7F2; border:2px solid #E8E2D8; border-radius:14px; padding:12px 14px; margin-bottom:10px;">
-          <div style="font-size:13.5px; font-weight:900; color:#8B1518; margin-bottom:8px;">📅 ${day.dayLabel}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+            <div style="font-size:13.5px; font-weight:900; color:#8B1518;">📅 ${day.dayLabel}</div>
+            ${isAdmin ? `
+              <button type="button" onclick="if(confirm('Xóa nguyên ngày [${(day.dayLabel || '').replace(/'/g, "\\'")}]?')){ window.curriculumUI.deleteLiveSessionDay('${email}', '${cycle.cycleId}', ${dIdx}); window.curriculumUI.render(); }" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:3px 9px; border-radius:7px; font-weight:800; font-size:11.5px; cursor:pointer;">🗑️ Xóa ngày</button>
+            ` : ''}
+          </div>
           <div style="display:flex; flex-direction:column; gap:8px;">
             ${tasksHtml}
           </div>
@@ -465,10 +552,21 @@ export class UISmartPicker {
       <div style="background:#FFFFFF; border:2.5px solid #0284C7; border-bottom:5px solid #0369A1; border-radius:20px; padding:18px 20px; margin-bottom:22px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
-            <span style="background:#E0F2FE; color:#0369A1; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px;">CHU KỲ THỰC CHIẾN HIỆN TẠI (#${cycle.cycleNumber})</span>
+            <span style="background:#E0F2FE; color:#0369A1; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px;">CHU KỲ THỰC CHIẾN (#${cycle.cycleNumber})</span>
             <h3 style="margin:5px 0 0 0; font-size:18px; font-weight:900; color:#0F172A;">🎯 ${cycle.sessionTitle}</h3>
           </div>
-          <span style="background:#FEF3C7; color:#92400E; font-size:12px; font-weight:900; padding:5px 12px; border-radius:10px;">⏰ Hạn: ${cycle.nextSessionLabel}</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="background:#FEF3C7; color:#92400E; font-size:12px; font-weight:900; padding:5px 12px; border-radius:10px;">⏰ Hạn: ${cycle.nextSessionLabel}</span>
+            ${showHistoryLink ? `
+              <a href="${urlPrefix}curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}" style="background:#FEF9C3; color:#854D0E; border:1.5px solid #FDE047; padding:5px 11px; border-radius:10px; font-weight:900; font-size:12px; text-decoration:none;">
+                📜 Toàn bộ lịch sử (${totalCycles}) &rarr;
+              </a>
+            ` : ''}
+            ${isAdmin ? `
+              <button type="button" onclick="window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}')" style="background:#DBEAFE; color:#1D4ED8; border:1px solid #93C5FD; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">✏️ Sửa chu kỳ</button>
+              <button type="button" onclick="if(confirm('Xóa hoàn toàn chu kỳ [#${cycle.cycleNumber}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🗑️ Xóa chu kỳ</button>
+            ` : ''}
+          </div>
         </div>
 
         ${cycle.in_class_completed?.length > 0 ? `
@@ -477,8 +575,36 @@ export class UISmartPicker {
           </div>
         ` : ''}
 
-        ${daysHtml}
+        ${daysHtml || '<div style="font-size:13px; color:#64748B; font-weight:700;">Chưa có bài tập nào trong chu kỳ này.</div>'}
       </div>
     `;
+  }
+
+  renderStudentCycleSection(email, roadmapData, urlPrefix = '') {
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmapData, email);
+    const cycle = LiveSessionStore.getLatestLiveCycle(normalized);
+    if (!cycle) return '';
+    return this.renderSingleCycleCard(email, cycle, urlPrefix, {
+      showHistoryLink: true,
+      totalCycles: normalized.live_session_log.length
+    });
+  }
+
+  renderAllLiveCyclesPage(email, roadmapData, urlPrefix = '../') {
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmapData, email);
+    const log = normalized.live_session_log || [];
+    if (log.length === 0) {
+      return `
+        <div style="text-align:center; padding:50px 20px; background:#FFFFFF; border-radius:20px; border:2.5px dashed #CBD5E1;">
+          <div style="font-size:40px; margin-bottom:10px;">🌱</div>
+          <h3 style="margin:0 0 6px 0; color:#0F172A; font-size:19px;">Lộ Trình Thực Chiến Đang Trống (Blank Canvas)</h3>
+          <p style="color:#64748B; font-size:13.5px; font-weight:700;">Mỗi lần Giáo viên giao bài cuốn chiếu sau buổi học, toàn bộ lịch sử bài tập và điểm số sẽ được tích lũy tại đây.</p>
+        </div>
+      `;
+    }
+
+    return [...log].reverse().map(cycle =>
+      this.renderSingleCycleCard(email, cycle, urlPrefix, { showHistoryLink: false, totalCycles: log.length })
+    ).join('');
   }
 }

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toàn Bộ Lộ Trình Thực Chiến Cuốn Chiếu - Trạm IELTS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="style-system.css">
+  <style>
+    body {
+      background-color: #FAF7F2 !important;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+      margin: 0; padding: 20px 16px 80px 16px;
+    }
+    .live-wrapper { max-width: 960px; margin: 0 auto; }
+    .top-nav {
+      background: #FFFFFF; border: 2.5px solid #E8E2D8; border-bottom: 5px solid #D3CBC0;
+      border-radius: 20px; padding: 14px 20px; margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .btn-back {
+      background: #FFFFFF; color: #8B1518; text-decoration: none; font-weight: 900; font-size: 13.5px;
+      padding: 8px 14px; border: 2px solid #E8E2D8; border-bottom: 4px solid #D3CBC0; border-radius: 12px;
+    }
+    @media print {
+      .top-nav, button { display: none !important; }
+      body { background: #FFFFFF !important; padding: 8mm !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="live-wrapper">
+  <div class="top-nav">
+    <a href="../index.html" class="btn-back">⬅ Quay lại Màn hình chính</a>
+    <div style="font-size: 17px; font-weight: 900; color: #0369A1;">
+      📜 LỘ TRÌNH THỰC CHIẾN CUỐN CHIẾU (TÍCH LŨY)
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <button type="button" onclick="window.print()" style="background:#059669; color:white; border:none; border-bottom:3px solid #047857; border-radius:10px; padding:8px 14px; font-weight:900; font-size:13px; cursor:pointer;">
+        🖨️ In / Xuất PDF
+      </button>
+      <span id="liveSummaryBadge" style="background:#E0F2FE; color:#0369A1; font-size:12.5px; font-weight:900; padding:6px 12px; border-radius:10px;">Đang tải...</span>
+    </div>
+  </div>
+
+  <div id="liveRoadmapMount">
+    <div style="text-align:center; padding:40px; color:#64748B; font-weight:800;">⏳ Đang tải dữ liệu lộ trình thực chiến...</div>
+  </div>
+</div>
+
+<script type="module">
+  import { curriculumUI } from './ui-system.js';
+
+  async function initLiveRoadmapPage() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramEmail = urlParams.get('studentEmail');
+    let savedTarget = '';
+    try { savedTarget = sessionStorage.getItem('ielts_admin_target_email') || ''; } catch (e) {}
+    const email = (paramEmail || savedTarget || curriculumUI.getActiveWorkingEmail()).toLowerCase().trim();
+
+    let data = curriculumUI.getSavedRoadmap(email);
+    if (!data && email && email !== 'guest') {
+      data = await curriculumUI.fetchStudentRoadmapFromCloud(email);
+    }
+    if (email && email !== 'guest') {
+      await curriculumUI.fetchStudentHistoryFromCloud(email).catch(() => []);
+    }
+
+    const renderPage = () => {
+      const latestData = curriculumUI.getSavedRoadmap(email) || data;
+      const logCount = latestData?.live_session_log?.length || 0;
+      const masterSessions = latestData?.master_sale_plan?.totals?.totalLiveSessions || latestData?.totals?.totalLiveSessions || 0;
+
+      const badge = document.getElementById('liveSummaryBadge');
+      if (badge) {
+        badge.innerText = `${email} • ${logCount} chu kỳ${masterSessions ? ` / ${masterSessions} buổi cam kết` : ''}`;
+      }
+
+      const mount = document.getElementById('liveRoadmapMount');
+      if (mount) {
+        mount.innerHTML = curriculumUI.smartPicker.renderAllLiveCyclesPage(email, latestData, '../');
+      }
+    };
+
+    // Ghi đè nhẹ render() để khi xóa/chọn/tick trên trang này tự vẽ lại đúng trang này
+    curriculumUI.render = () => renderPage();
+    renderPage();
+  }
+
+  initLiveRoadmapPage();
+</script>
+</body>
+</html>

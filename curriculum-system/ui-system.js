@@ -112,6 +112,45 @@ class CurriculumUISystem {
     return res.updated;
   }
 
+  updateLiveSessionCycle(email, cycleId, cycleInput) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return null;
+    const res = LiveSessionStore.updateLiveCycle(current, cycleId, cycleInput, target);
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+      return res.cycle;
+    }
+    return null;
+  }
+
+  deleteLiveSessionCycle(email, cycleId) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return false;
+    const res = LiveSessionStore.deleteLiveCycle(current, cycleId);
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.updated;
+  }
+
+  deleteLiveSessionDay(email, cycleId, dayIndex) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return false;
+    const res = LiveSessionStore.deleteLiveDay(current, cycleId, dayIndex);
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.updated;
+  }
+
+  deleteLiveSessionTask(email, cycleId, dayIndex, taskId) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return false;
+    const res = LiveSessionStore.deleteLiveTask(current, cycleId, dayIndex, taskId);
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.updated;
+  }
+
   // Lấy Bản Nháp Đang Soạn (Nếu có)
   getDraftRoadmap(email) {
     try {

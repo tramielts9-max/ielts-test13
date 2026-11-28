@@ -18,6 +18,7 @@ export class UIVoiceScheduler {
     this.isRecording = false;
     this.transcriptText = '';
     this.draftCycle = null;
+    this.editingCycleId = null;
     this.isParsing = false;
     this.initSpeechRecognition();
   }
@@ -188,6 +189,27 @@ export class UIVoiceScheduler {
     this.renderPreviewIntoDOM();
   }
 
+  removeDraftDay(dayIdx) {
+    if (!this.draftCycle || !Array.isArray(this.draftCycle.homework_schedule)) return;
+    this.draftCycle.homework_schedule.splice(dayIdx, 1);
+    this.renderPreviewIntoDOM();
+  }
+
+  startEditingCycle(cycleId) {
+    const email = this.context.getActiveWorkingEmail();
+    const data = this.context.getSavedRoadmap(email);
+    const found = (data?.live_session_log || []).find(c => c.cycleId === cycleId);
+    if (!found) {
+      showToast('⚠️ Không tìm thấy chu kỳ để chỉnh sửa!');
+      return;
+    }
+    this.editingCycleId = cycleId;
+    this.draftCycle = JSON.parse(JSON.stringify(found));
+    this.renderPreviewIntoDOM();
+    const mount = document.getElementById('voiceSchedulerPreviewMount');
+    if (mount) mount.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   confirmAndPublishCycle() {
     if (!this.draftCycle) return;
     const email = this.context.getActiveWorkingEmail();
@@ -196,14 +218,23 @@ export class UIVoiceScheduler {
       return;
     }
 
-    const cycle = this.context.appendLiveSessionCycle(email, this.draftCycle);
-    this.draftCycle = null;
-    this.transcriptText = '';
-    showToast(`✅ Đã giao chu kỳ "${cycle.sessionTitle}" cho [${email}] và đồng bộ Cloud!`);
+    if (this.editingCycleId) {
+      const updated = this.context.updateLiveSessionCycle(email, this.editingCycleId, this.draftCycle);
+      this.editingCycleId = null;
+      this.draftCycle = null;
+      this.transcriptText = '';
+      showToast(`✅ Đã cập nhật chu kỳ "${updated?.sessionTitle || ''}" cho [${email}]!`);
+    } else {
+      const cycle = this.context.appendLiveSessionCycle(email, this.draftCycle);
+      this.draftCycle = null;
+      this.transcriptText = '';
+      showToast(`✅ Đã giao chu kỳ "${cycle.sessionTitle}" cho [${email}] và đồng bộ Cloud!`);
+    }
     this.context.render();
   }
 
   discardDraft() {
+    this.editingCycleId = null;
     this.draftCycle = null;
     this.renderPreviewIntoDOM();
   }
@@ -219,6 +250,26 @@ export class UIVoiceScheduler {
 
     (cycle.homework_schedule || []).forEach(day => {
       (day.tasks || []).forEach(task => {
+        if (task.taskType === 'range_group' && Array.isArray(task.items)) {
+          let subDone = 0;
+          task.items.forEach(sub => {
+            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: sub.nodeId, url: sub.url }, email);
+            if (comp?.isCompleted) subDone++;
+          });
+          const allDone = task.items.length > 0 && subDone === task.items.length;
+          if (allDone) done++;
+          items.push({
+            dayLabel: day.dayLabel,
+            taskType: 'range_group',
+            skill: task.skill,
+            title: `${task.label} (${subDone}/${task.items.length} bài)`,
+            isDone: allDone,
+            score: `${subDone}/${task.items.length}`,
+            timeSpent: ''
+          });
+          return;
+        }
+
         let isDone = false;
         let score = '';
         let timeSpent = '';
@@ -266,13 +317,13 @@ export class UIVoiceScheduler {
   }
 
   buildStudentPortalLink(email) {
-    if (typeof window === 'undefined') return `curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(email)}`;
+    if (typeof window === 'undefined') return `curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}`;
     const origin = window.location.origin || '';
     const pathname = window.location.pathname || '/';
     const baseDir = pathname.includes('/curriculum-system/')
       ? pathname.split('/curriculum-system/')[0]
       : pathname.substring(0, pathname.lastIndexOf('/'));
-    return `${origin}${baseDir}/curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(email)}`;
+    return `${origin}${baseDir}/curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}`;
   }
 
   generateZaloReportText(email, roadmapData) {
@@ -345,7 +396,7 @@ export class UIVoiceScheduler {
     return `
       <div style="margin-top:14px; background:#FFFFFF; border:2px solid #93C5FD; border-radius:14px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <b style="color:#1D4ED8; font-size:14px;">📝 BẢNG XEM TRƯỚC & CHỈNH SỬA NHANH TRƯỚC KHI GIAO</b>
+          <b style="color:#1D4ED8; font-size:14px;">${this.editingCycleId ? '✏️ ĐANG CHỈNH SỬA CHU KỲ ĐÃ GIAO' : '📝 BẢNG XEM TRƯỚC & CHỈNH SỬA NHANH TRƯỚC KHI GIAO'}</b>
           <div style="display:flex; gap:8px;">
             <button type="button" onclick="window.curriculumUI.voiceScheduler.addDraftDay()" style="background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE; padding:5px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">+ Thêm mốc ngày</button>
             <button type="button" onclick="window.curriculumUI.voiceScheduler.discardDraft()" style="background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; padding:5px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">✕ Hủy nháp</button>
@@ -370,19 +421,24 @@ export class UIVoiceScheduler {
         <div style="display:flex; flex-direction:column; gap:10px;">
           ${(d.homework_schedule || []).map((day, dIdx) => `
             <div style="background:#F8FAFC; border:1.5px solid #E2E8F0; border-radius:10px; padding:10px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
                 <input type="text" value="${(day.dayLabel || '').replace(/"/g, '&quot;')}" oninput="window.curriculumUI.voiceScheduler.draftCycle.homework_schedule[${dIdx}].dayLabel = this.value" style="font-weight:900; font-size:13px; color:#8B1518; border:1px solid #CBD5E1; border-radius:6px; padding:4px 8px; flex:1;">
                 <button type="button" onclick="window.curriculumUI.voiceScheduler.addDraftTask(${dIdx})" style="background:#DCFCE7; color:#15803D; border:1px solid #86EFAC; padding:4px 10px; border-radius:6px; font-weight:800; font-size:11.5px; cursor:pointer;">+ Thêm bài</button>
+                <button type="button" onclick="window.curriculumUI.voiceScheduler.removeDraftDay(${dIdx})" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:4px 10px; border-radius:6px; font-weight:800; font-size:11.5px; cursor:pointer;">🗑️ Xóa ngày</button>
               </div>
 
               <div style="display:flex; flex-direction:column; gap:6px;">
                 ${(day.tasks || []).map((t, tIdx) => `
                   <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; background:#FFFFFF; padding:6px 8px; border-radius:8px; border:1px solid #E2E8F0;">
-                    <select onchange="window.curriculumUI.voiceScheduler.updateDraftTask(${dIdx}, ${tIdx}, 'taskType', this.value)" style="padding:4px 6px; border-radius:6px; border:1px solid #CBD5E1; font-size:11.5px; font-weight:800;">
-                      <option value="assigned" ${t.taskType === 'assigned' ? 'selected' : ''}>🎯 Chỉ định mã</option>
-                      <option value="unassigned_slot" ${t.taskType === 'unassigned_slot' ? 'selected' : ''}>🧩 Thẻ chờ HS tự chọn</option>
-                      <option value="custom_task" ${t.taskType === 'custom_task' ? 'selected' : ''}>✍️ Bài ngoài web</option>
-                    </select>
+                    ${t.taskType === 'range_group' ? `
+                      <span style="background:#DBEAFE; color:#1D4ED8; padding:3px 8px; border-radius:6px; font-size:11.5px; font-weight:900;">📦 Chuỗi tự bung (${(t.items || []).length} bài)</span>
+                    ` : `
+                      <select onchange="window.curriculumUI.voiceScheduler.updateDraftTask(${dIdx}, ${tIdx}, 'taskType', this.value)" style="padding:4px 6px; border-radius:6px; border:1px solid #CBD5E1; font-size:11.5px; font-weight:800;">
+                        <option value="assigned" ${t.taskType === 'assigned' ? 'selected' : ''}>🎯 Chỉ định mã</option>
+                        <option value="unassigned_slot" ${t.taskType === 'unassigned_slot' ? 'selected' : ''}>🧩 Thẻ chờ HS tự chọn</option>
+                        <option value="custom_task" ${t.taskType === 'custom_task' ? 'selected' : ''}>✍️ Bài ngoài web</option>
+                      </select>
+                    `}
 
                     <select onchange="window.curriculumUI.voiceScheduler.updateDraftTask(${dIdx}, ${tIdx}, 'skill', this.value)" style="padding:4px 6px; border-radius:6px; border:1px solid #CBD5E1; font-size:11.5px; font-weight:800;">
                       <option value="vocab" ${t.skill === 'vocab' ? 'selected' : ''}>Vocab</option>
@@ -408,7 +464,7 @@ export class UIVoiceScheduler {
         </div>
 
         <button type="button" onclick="window.curriculumUI.voiceScheduler.confirmAndPublishCycle()" style="margin-top:12px; width:100%; background:#16A34A; color:white; border:none; border-bottom:4px solid #15803D; padding:11px; border-radius:12px; font-weight:900; font-size:14px; cursor:pointer;">
-          🚀 Xác Nhận & Giao Bài Chu Kỳ Này
+          ${this.editingCycleId ? '💾 Lưu Cập Nhật Chu Kỳ Này' : '🚀 Xác Nhận & Giao Bài Chu Kỳ Này'}
         </button>
       </div>
     `;
@@ -433,9 +489,14 @@ export class UIVoiceScheduler {
             </div>
           </div>
 
-          <button type="button" onclick="window.curriculumUI.voiceScheduler.copyZaloReport('${email}')" style="background:#0284C7; color:white; border:none; border-bottom:3px solid #0369A1; padding:8px 14px; border-radius:10px; font-weight:900; font-size:12.5px; cursor:pointer;">
-            📋 Xuất Báo Cáo Zalo 1 Chạm (Kèm Link HS)
-          </button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}" style="background:#FFFBEB; color:#92400E; border:2px solid #FCD34D; padding:7px 13px; border-radius:10px; font-weight:900; font-size:12.5px; text-decoration:none; display:inline-flex; align-items:center;">
+              📜 Lộ Trình Thực Chiến (${liveCount} chu kỳ) &rarr;
+            </a>
+            <button type="button" onclick="window.curriculumUI.voiceScheduler.copyZaloReport('${email}')" style="background:#0284C7; color:white; border:none; border-bottom:3px solid #0369A1; padding:8px 14px; border-radius:10px; font-weight:900; font-size:12.5px; cursor:pointer;">
+              📋 Xuất Báo Cáo Zalo 1 Chạm (Kèm Link HS)
+            </button>
+          </div>
         </div>
 
         <!-- DASHBOARD 5 GIÂY ĐẦU BUỔI -->

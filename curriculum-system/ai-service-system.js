@@ -423,6 +423,127 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON THUẦN HỢP LỆ (TUYỆT ĐỐI KH�
 }
 
 // =========================================================================
+// MỤC LỤC 18 CHỦ ĐIỂM NGỮ PHÁP & BỘ BUNG KHOẢNG TỰ ĐỘNG (AUTO-EXPAND RANGE)
+// =========================================================================
+export const GRAMMAR_TOPIC_INDEX = [
+  { num: 1, key: 'nouns', tag: 'G_NOUNS', aliases: ['danh từ', 'số ít', 'số nhiều', 'nouns', 'bài 1'] },
+  { num: 2, key: 'present-simple', tag: 'G_PRES_SIMPLE', aliases: ['hiện tại đơn', 'present simple', 'bài 2'] },
+  { num: 3, key: 'present-continuous', tag: 'G_PRES_CONT', aliases: ['hiện tại tiếp diễn', 'present continuous', 'bài 3'] },
+  { num: 4, key: 'irregular-v2', tag: 'G_IRREG_V2', aliases: ['bất quy tắc v2', 'irregular v2', 'v2', 'bài 4'] },
+  { num: 5, key: 'past-simple', tag: 'G_PAST_SIMPLE', aliases: ['quá khứ đơn', 'past simple', 'bài 5'] },
+  { num: 6, key: 'simple-future', tag: 'G_FUTURE_SIMPLE', aliases: ['tương lai đơn', 'simple future', 'bài 6'] },
+  { num: 7, key: 'prepositions', tag: 'G_PREP_BASIC', aliases: ['giới từ cơ bản', 'in on at', 'bài 7'] },
+  { num: 8, key: 'articles', tag: 'G_ARTICLES', aliases: ['mạo từ', 'a an the', 'articles', 'bài 8'] },
+  { num: 9, key: 'past-continuous', tag: 'G_PAST_CONT', aliases: ['quá khứ tiếp diễn', 'past continuous', 'bài 9'] },
+  { num: 10, key: 'irregular-v3', tag: 'G_IRREG_V3', aliases: ['bất quy tắc v3', 'irregular v3', 'v3', 'bài 10'] },
+  { num: 11, key: 'present-perfect', tag: 'G_PRES_PERF', aliases: ['hiện tại hoàn thành', 'present perfect', 'bài 11'] },
+  { num: 12, key: 'past-perfect', tag: 'G_PAST_PERF', aliases: ['quá khứ hoàn thành', 'past perfect', 'bài 12'] },
+  { num: 13, key: 'conditionals', tag: 'G_CONDITIONALS', aliases: ['câu điều kiện', 'if', 'conditionals', 'bài 13'] },
+  { num: 14, key: 'passive-voice', tag: 'G_PASSIVE_VOICE', aliases: ['bị động', 'passive voice', 'passive', 'bài 14'] },
+  { num: 15, key: '13-comparison', tag: 'G_COMPARISON', aliases: ['so sánh', 'comparison', 'bài 15'] },
+  { num: 16, key: '14-relative-clauses', tag: 'G_RELATIVE_CLAUSE', aliases: ['mệnh đề quan hệ', 'relative', 'bài 16'] },
+  { num: 17, key: 'prepositions-adv', tag: 'G_PREP_ADV', aliases: ['giới từ nâng cao', 'bài 17'] },
+  { num: 18, key: '15-word-form', tag: 'G_WORD_FORM', aliases: ['cấu tạo từ', 'loại từ', 'word form', 'bài 18'] }
+];
+
+function resolveGrammarTopicIndex(ref = '') {
+  const s = String(ref || '').toLowerCase().trim();
+  if (!s) return -1;
+  if (s === 'end' || s === 'hết' || s === 'cuối') return GRAMMAR_TOPIC_INDEX.length - 1;
+  const numMatch = s.match(/^(\d{1,2})$/);
+  if (numMatch) {
+    const n = parseInt(numMatch[1], 10);
+    return GRAMMAR_TOPIC_INDEX.findIndex(g => g.num === n);
+  }
+  return GRAMMAR_TOPIC_INDEX.findIndex(g =>
+    g.key === s ||
+    g.tag.toLowerCase() === s ||
+    g.aliases.some(al => s.includes(al))
+  );
+}
+
+export function expandRangeToNodes(masterNodes = [], skill = 'grammar', rangeFrom = '', rangeTo = 'END', preferredPack = '') {
+  const sk = String(skill || 'grammar').toLowerCase().trim();
+
+  if (sk === 'grammar') {
+    let fromIdx = resolveGrammarTopicIndex(rangeFrom);
+    let toIdx = resolveGrammarTopicIndex(rangeTo || 'END');
+    if (fromIdx === -1) fromIdx = 0;
+    if (toIdx === -1 || toIdx < fromIdx) toIdx = GRAMMAR_TOPIC_INDEX.length - 1;
+
+    const selectedTopics = GRAMMAR_TOPIC_INDEX.slice(fromIdx, toIdx + 1);
+    const items = [];
+    const seen = new Set();
+
+    selectedTopics.forEach(tp => {
+      const matched = masterNodes.filter(n =>
+        n.domain === 'GRAMMAR' &&
+        (
+          (Array.isArray(n.tags) && n.tags.includes(tp.tag)) ||
+          String(n.url || '').includes(`tense=${tp.key}`)
+        )
+      );
+      matched.sort((a, b) => (a.type === 'THEORY' ? 0 : 1) - (b.type === 'THEORY' ? 0 : 1));
+      matched.forEach(m => {
+        if (!seen.has(m.id)) {
+          seen.add(m.id);
+          items.push({ nodeId: m.id, title: m.title, url: m.url, type: m.type || 'PRACTICE' });
+        }
+      });
+    });
+
+    const firstTopic = selectedTopics[0];
+    const lastTopic = selectedTopics[selectedTopics.length - 1];
+    return {
+      label: `Chuỗi Ngữ pháp: ${firstTopic.num}. ${firstTopic.aliases[0]} ➔ ${lastTopic.num === 18 ? 'Hết (Word Form)' : `${lastTopic.num}. ${lastTopic.aliases[0]}`} (${items.length} bài)`,
+      items
+    };
+  }
+
+  if (sk === 'vocab') {
+    const pk = String(preferredPack || '').toLowerCase();
+    let pool = [];
+    if (pk.includes('3000')) {
+      pool = masterNodes.filter(n => String(n.id || '').startsWith('VOCAB_3000_'));
+    } else if (pk.includes('540')) {
+      pool = masterNodes.filter(n => n.domain === 'VOCABULARY' && String(n.id || '').includes('VOCAB_540_'));
+    } else {
+      pool = masterNodes.filter(n => n.domain === 'VOCABULARY' && (String(n.id || '').includes('VOCAB_300_') || (String(n.id || '').startsWith('S1_VOCAB_') && !String(n.id || '').includes('540'))));
+    }
+
+    const deduped = [];
+    const seen = new Set();
+    pool.forEach(n => {
+      if (!seen.has(n.id)) {
+        seen.add(n.id);
+        deduped.push(n);
+      }
+    });
+
+    const fromNum = parseInt(String(rangeFrom).match(/\d+/)?.[0] || '1', 10);
+    const toNum = (String(rangeTo).toUpperCase() === 'END' || String(rangeTo).toLowerCase().includes('hết'))
+      ? deduped.length
+      : parseInt(String(rangeTo).match(/\d+/)?.[0] || String(deduped.length), 10);
+
+    const startIdx = Math.max(0, fromNum - 1);
+    const endIdx = Math.min(deduped.length, Math.max(fromNum, toNum));
+    const items = deduped.slice(startIdx, endIdx).map(m => ({
+      nodeId: m.id,
+      title: m.title,
+      url: m.url,
+      type: 'PRACTICE'
+    }));
+
+    return {
+      label: `Chuỗi Từ vựng Unit ${fromNum} ➔ ${endIdx} (${items.length} Unit)`,
+      items
+    };
+  }
+
+  return { label: '', items: [] };
+}
+
+// =========================================================================
 // BÓC TÁCH GIỌNG NÓI GIAO BÀI CUỐN CHIẾU -> JSON STRUCTURED OUTPUT
 // =========================================================================
 function findMatchingNodeFromManifest(masterNodes = [], rawRef = '', skill = '') {
@@ -458,7 +579,7 @@ function findMatchingNodeFromManifest(masterNodes = [], rawRef = '', skill = '')
   return null;
 }
 
-export function fallbackParseVoiceSchedule(transcriptText = '') {
+export function fallbackParseVoiceSchedule(transcriptText = '', masterNodes = []) {
   const lines = String(transcriptText || '')
     .split(/[\n.;]+/)
     .map(s => s.trim())
@@ -477,9 +598,25 @@ export function fallbackParseVoiceSchedule(transcriptText = '') {
     let skill = 'vocab';
     if (lower.includes('đọc') || lower.includes('reading') || lower.includes('st-') || lower.includes('st ')) skill = 'reading';
     else if (lower.includes('nghe') || lower.includes('listening')) skill = 'listening';
-    else if (lower.includes('ngữ pháp') || lower.includes('grammar') || lower.includes('thì ')) skill = 'grammar';
+    else if (lower.includes('ngữ pháp') || lower.includes('grammar') || lower.includes('thì ') || lower.includes('quá khứ') || lower.includes('hiện tại') || lower.includes('bị động') || lower.includes('điều kiện') || lower.includes('mệnh đề') || lower.includes('mạo từ')) skill = 'grammar';
     else if (lower.includes('viết') || lower.includes('writing') || lower.includes('task 1') || lower.includes('task 2')) skill = 'writing';
     else if (lower.includes('nói') || lower.includes('speaking')) skill = 'speaking';
+
+    // Phát hiện giao theo khoảng: "từ ... tới hết" hoặc "từ ... tới ..."
+    const rangeMatch = lower.match(/từ\s+(.+?)\s+(?:cho\s+)?(?:tới|đến)\s+(.+)/i);
+    if (rangeMatch && (skill === 'grammar' || skill === 'vocab') && Array.isArray(masterNodes) && masterNodes.length > 0) {
+      const pack = lower.includes('3000') ? 'course_core_3000' : (lower.includes('540') ? 'course_ielts_540' : 'course_ielts_300');
+      const expanded = expandRangeToNodes(masterNodes, skill, rangeMatch[1], rangeMatch[2], pack);
+      if (expanded.items.length > 0) {
+        tasks.push({
+          taskType: 'range_group',
+          skill,
+          label: expanded.label,
+          items: expanded.items
+        });
+        return;
+      }
+    }
 
     const isSlot = lower.includes('tiếp theo') || lower.includes('mới') || lower.includes('tự chọn') || lower.includes('unit') || lower.includes('đề');
     const isCustom = skill === 'writing' || skill === 'speaking' || lower.includes('chép') || lower.includes('quay video') || lower.includes('viết mở bài');
@@ -518,14 +655,20 @@ export function fallbackParseVoiceSchedule(transcriptText = '') {
 
 export async function parseVoiceSessionToSchedule(transcriptText = '', studentContext = {}) {
   const cleanText = String(transcriptText || '').trim();
-  if (!cleanText) return fallbackParseVoiceSchedule('');
+  const masterNodes = Array.isArray(studentContext.masterNodes) ? studentContext.masterNodes : [];
+  if (!cleanText) return fallbackParseVoiceSchedule('', masterNodes);
 
   const recentList = Array.isArray(studentContext.recentAttempts)
     ? studentContext.recentAttempts.slice(0, 8).map(a => `- ${a.testTitle || a.moduleType} (${a.score || 'N/A'})`).join('\n')
     : 'Chưa có lịch sử gần đây';
 
+  const grammarIndexText = GRAMMAR_TOPIC_INDEX.map(g => `${g.num}. ${g.key} (${g.aliases[0]})`).join(', ');
+
   const prompt = `
 Bạn là Trợ lý điều phối học thuật Trạm IELTS. Giáo viên vừa thu âm giọng nói tổng kết buổi học và giao bài tập về nhà cuốn chiếu cho học sinh (${studentContext.studentEmail || 'học viên'}).
+
+MỤC LỤC 18 CHỦ ĐIỂM NGỮ PHÁP THEO THỨ TỰ:
+${grammarIndexText}
 
 LỊCH SỬ BÀI HỌC SINH LÀM GẦN ĐÂY:
 ${recentList}
@@ -545,10 +688,12 @@ NHIỆM VỤ: Bóc tách thành 1 JSON hợp lệ (không markdown) theo đúng 
       "dayLabel": "Mốc ngày/buổi (VD: Hết tối Thứ 2, Cả ngày Thứ 3, Thứ 4 trước giờ học)",
       "tasks": [
         {
-          "taskType": "assigned | unassigned_slot | custom_task",
+          "taskType": "assigned | unassigned_slot | custom_task | range_expand",
           "skill": "vocab | reading | listening | grammar | writing | speaking",
           "label": "Mô tả ngắn gọn nhiệm vụ",
           "nodeId": "Mã bài nếu giáo viên chỉ định rõ (VD: S3_SKILL_101 hoặc st-101 hoặc VOCAB_3000_05), để rỗng nếu không rõ",
+          "rangeFrom": "Điểm bắt đầu nếu giao theo khoảng (VD: past-simple hoặc 5), để rỗng nếu không phải khoảng",
+          "rangeTo": "Điểm kết thúc nếu giao theo khoảng (VD: END nếu nói 'tới hết', hoặc present-perfect, hoặc 10)",
           "preferredPack": "course_ielts_300 | course_ielts_540 | course_core_3000 | cam21 | st100 | ''",
           "slotCount": 1
         }
@@ -558,25 +703,38 @@ NHIỆM VỤ: Bóc tách thành 1 JSON hợp lệ (không markdown) theo đúng 
 }
 
 QUY TẮC PHÂN LOẠI TASK:
-1. "assigned": Khi giáo viên nói rõ mã bài cụ thể (VD: st-101, Cam 21 Test 1, Unit 15 bộ 3000 từ).
-2. "unassigned_slot": Khi giáo viên nói chung chung (VD: làm 2 unit từ vựng tiếp theo, làm 1 đề Reading mới, làm 1 bài Listening). Nếu nói "2 unit", có thể tạo 2 thẻ hoặc slotCount tương ứng (ưu tiên tách thành từng thẻ để HS tự chọn từng bài).
-3. "custom_task": Bài tập ngoài web (VD: viết mở bài Task 2, ghi âm speaking 2 phút, ôn lại lỗi sai).
+1. "range_expand": KHI GIÁO VIÊN GIAO THEO KHOẢNG (VD: "học từ quá khứ đơn tới hết", "từ quá khứ đơn đến quá khứ tiếp diễn", "từ unit 5 tới unit 10 bộ 300"). Điền rangeFrom (dùng key tiếng Anh trong mục lục ngữ pháp hoặc số unit) và rangeTo ("END" nếu nói tới hết, hoặc key/số kết thúc).
+2. "assigned": Khi giáo viên nói rõ 1 bài cụ thể (VD: st-101, Cam 21 Test 1, Unit 15 bộ 3000 từ).
+3. "unassigned_slot": Khi giáo viên nói chung chung (VD: làm 2 unit từ vựng tiếp theo, làm 1 đề Reading mới).
+4. "custom_task": Bài tập ngoài web (VD: viết mở bài Task 2, ghi âm speaking 2 phút).
 `;
 
   try {
     const result = await callGeminiDiagnostic(prompt);
     const cleanJsonString = extractValidJson(result.rawText);
     const parsed = JSON.parse(cleanJsonString);
-    const masterNodes = Array.isArray(studentContext.masterNodes) ? studentContext.masterNodes : [];
 
     const normalizedSchedule = (Array.isArray(parsed.homework_schedule) ? parsed.homework_schedule : []).map((day, dIdx) => ({
       dayLabel: sanitizeSafeText(day?.dayLabel || `Mốc ngày ${dIdx + 1}`),
       tasks: (Array.isArray(day?.tasks) ? day.tasks : []).map(t => {
         const skill = String(t?.skill || 'vocab').toLowerCase().trim();
-        let taskType = ['assigned', 'unassigned_slot', 'custom_task'].includes(t?.taskType) ? t.taskType : 'custom_task';
+        let taskType = ['assigned', 'unassigned_slot', 'custom_task', 'range_expand'].includes(t?.taskType) ? t.taskType : 'custom_task';
         let nodeId = String(t?.nodeId || '').trim();
         let url = '';
         let label = sanitizeSafeText(t?.label || 'Nhiệm vụ học tập');
+
+        if (taskType === 'range_expand' || (t?.rangeFrom && (skill === 'grammar' || skill === 'vocab'))) {
+          const expanded = expandRangeToNodes(masterNodes, skill, t.rangeFrom, t.rangeTo || 'END', t.preferredPack || '');
+          if (expanded.items.length > 0) {
+            return {
+              taskType: 'range_group',
+              skill,
+              label: expanded.label,
+              items: expanded.items
+            };
+          }
+          taskType = 'unassigned_slot';
+        }
 
         if (taskType === 'assigned' || nodeId) {
           const matched = findMatchingNodeFromManifest(masterNodes, nodeId || label, skill);
@@ -609,10 +767,10 @@ QUY TẮC PHÂN LOẠI TASK:
       in_class_completed: Array.isArray(parsed.in_class_completed)
         ? parsed.in_class_completed.map(x => sanitizeSafeText(x)).filter(Boolean)
         : [],
-      homework_schedule: normalizedSchedule.length > 0 ? normalizedSchedule : fallbackParseVoiceSchedule(cleanText).homework_schedule
+      homework_schedule: normalizedSchedule.length > 0 ? normalizedSchedule : fallbackParseVoiceSchedule(cleanText, masterNodes).homework_schedule
     };
   } catch (err) {
     console.warn("[AI Voice Schedule] Fallback local parser:", err.message);
-    return fallbackParseVoiceSchedule(cleanText);
+    return fallbackParseVoiceSchedule(cleanText, masterNodes);
   }
 }
