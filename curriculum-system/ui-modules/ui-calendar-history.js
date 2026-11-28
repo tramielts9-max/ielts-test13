@@ -68,8 +68,8 @@ export class UICalendarHistoryManager {
   // =========================================================================
   getNodeCompletionInfo(node, specifiedEmail = null) {
     try {
-      // 0. Nếu là Đốt Video Lý Thuyết -> Tra cứu trạng thái đã xem từ TheoryVideoEngine / LocalStorage
-      if (node && (node.isTheoryVideo || node.type === 'THEORY')) {
+      // 0. Chỉ tra cứu trạng thái từ TheoryVideoEngine nếu đúng là Đốt Video Lý Thuyết YouTube
+      if (node && (node.isTheoryVideo || (node.type === 'THEORY' && !!node.youtubeId))) {
         const vidId = node.videoId || node.id;
         let isTheoryDone = false;
         if (typeof window !== 'undefined' && window.theoryVideoEngine?.isCompleted) {

@@ -27,8 +27,10 @@ export class UIAdminGateManager {
     this.context = contextUI;
     this.studentLockCache = {};
     this.unreadBugsCount = 0;
+    this.knownStudents = [];
+    this._studentsLoadedFromCloud = false;
     
-    // Tự động kiểm tra số lượng lỗi mới khi khởi động
+    // Tự động kiểm tra số lượng lỗi mới & tải danh sách học viên khi khởi động
     this.refreshUnreadBugsCount();
   }
 
@@ -219,15 +221,113 @@ export class UIAdminGateManager {
   }
 
   // =========================================================================
-  // 5. RENDER THANH ĐIỀU PHỐI ADMIN & THANH THÔNG BÁO NỔI IMPERSONATION
+  // 5. TẢI DANH SÁCH HỌC VIÊN & RENDER THANH ĐIỀU PHỐI ADMIN
   // =========================================================================
+  async loadKnownStudentsList(forceCloud = false) {
+    const map = new Map();
+    const isAdminEmail = (em) => {
+      const clean = (em || '').toLowerCase().trim();
+      if (!clean || clean === 'guest') return true;
+      const allAdmins = [
+        ...HARDCODED_ADMIN_EMAILS,
+        ...(CONFIG?.ADMIN_EMAILS || []).map(e => e.toLowerCase().trim())
+      ];
+      return clean.includes('admin') || allAdmins.includes(clean);
+    };
+
+    // 1. Lấy từ AdminCalendar nếu đã tải sẵn
+    if (typeof window !== 'undefined' && Array.isArray(window.adminCalendar?.knownStudents)) {
+      window.adminCalendar.knownStudents.forEach(st => {
+        const em = (st?.email || '').toLowerCase().trim();
+        if (!isAdminEmail(em)) map.set(em, st.name || 'Học viên');
+      });
+    }
+
+    // 2. Lấy từ localStorage (lịch sử + các roadmap đã tạo)
+    try {
+      const localHist = JSON.parse(localStorage.getItem('ielts_local_history') || '[]');
+      if (Array.isArray(localHist)) {
+        localHist.forEach(h => {
+          const em = (h?.studentEmail || '').toLowerCase().trim();
+          if (!isAdminEmail(em) && !map.has(em)) map.set(em, h.studentName || 'Học viên');
+        });
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (k.startsWith('ielts_roadmap_data_')) {
+          const em = k.replace('ielts_roadmap_data_', '').toLowerCase().trim();
+          if (!isAdminEmail(em) && !map.has(em)) map.set(em, 'Học viên');
+        }
+      }
+    } catch (e) {}
+
+    // 3. Tải từ Cloud nếu chưa tải hoặc được yêu cầu
+    if (CLOUD_SCRIPT_URL && (!this._studentsLoadedFromCloud || forceCloud)) {
+      try {
+        const adminEmail = this.getOriginalAdminEmail();
+        const res = await fetch(CLOUD_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "admin_get_all", adminEmail })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.attempts)) {
+            data.attempts.forEach(att => {
+              const em = (att?.studentEmail || '').toLowerCase().trim();
+              if (!isAdminEmail(em)) {
+                map.set(em, att.studentName || map.get(em) || 'Học viên');
+              }
+            });
+            this._studentsLoadedFromCloud = true;
+          }
+        }
+      } catch (e) {}
+    }
+
+    this.knownStudents = Array.from(map.entries())
+      .map(([email, name]) => ({ email, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi') || a.email.localeCompare(b.email));
+
+    this.syncStudentSelectorsInDOM();
+    return this.knownStudents;
+  }
+
+  syncStudentSelectorsInDOM() {
+    if (typeof document === 'undefined') return;
+    const currentSelected = (this.context?.targetStudentEmail || '').toLowerCase().trim();
+
+    const dropdown = document.getElementById('adminStudentDropdown');
+    if (dropdown) {
+      const optionsHtml = [
+        `<option value="">-- Chọn nhanh học sinh (${this.knownStudents.length} bạn) --</option>`,
+        ...this.knownStudents.map(st => {
+          const sel = st.email === currentSelected ? 'selected' : '';
+          return `<option value="${st.email}" ${sel}>${st.name} (${st.email})</option>`;
+        })
+      ].join('');
+      dropdown.innerHTML = optionsHtml;
+    }
+
+    const datalist = document.getElementById('adminKnownStudentsDatalist');
+    if (datalist) {
+      datalist.innerHTML = this.knownStudents
+        .map(st => `<option value="${st.email}">${st.name}</option>`)
+        .join('');
+    }
+  }
+
   renderAdminControlBar() {
     if (!this.checkIsAdmin() && !this.isImpersonating()) return '';
 
-    const currentTarget = this.context?.targetStudentEmail || 'Chính mình (Mặc định)';
+    const activeTarget = (this.context?.targetStudentEmail || '').toLowerCase().trim();
+    const currentTargetLabel = activeTarget || 'Chính mình (Mặc định)';
 
-    // Kích hoạt cập nhật số lượng lỗi mới ngầm
-    setTimeout(() => this.refreshUnreadBugsCount(), 200);
+    // Kích hoạt cập nhật số lượng lỗi mới & danh sách học viên ngầm
+    setTimeout(() => {
+      this.refreshUnreadBugsCount();
+      this.loadKnownStudentsList(false);
+    }, 150);
 
     return `
       <div style="background:#8B1518; color:white; border-radius:14px; padding:12px 18px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; box-shadow:0 3px 0 #5E0C0E;">
@@ -236,7 +336,7 @@ export class UIAdminGateManager {
           <div>
             <b style="font-size:14px;">BẢNG ĐIỀU PHỐI GIÁO VIÊN / ADMIN</b>
             <div style="font-size:12px; opacity:0.9;">
-              Đang can thiệp cho: <b style="color:#FCD34D;">${currentTarget}</b>
+              Đang xem lộ trình: <b style="color:#FCD34D;">${currentTargetLabel}</b>
             </div>
           </div>
         </div>
@@ -244,28 +344,39 @@ export class UIAdminGateManager {
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           
           <!-- TAB 5: BÁO CÁO LỖI KÈM BADGE SỐ ĐỎ -->
-          <button type="button" onclick="window.curriculumUI.adminGateMgr.openBugManagerModal()" style="background:#FFFFFF; color:#8B1518; border:2px solid #FCD34D; padding:7px 14px; border-radius:8px; font-weight:900; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.2);" title="Mở bảng Kanban quản lý tất cả các lỗi học sinh vừa gửi">
+          <button type="button" onclick="window.curriculumUI.adminGateMgr.openBugManagerModal()" style="background:#FFFFFF; color:#8B1518; border:2px solid #FCD34D; padding:7px 12px; border-radius:8px; font-weight:900; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.2);" title="Mở bảng Kanban quản lý tất cả các lỗi học sinh vừa gửi">
             <span>🐞 Báo Cáo Lỗi</span>
             <span id="adminBugBadgeCount" style="background:#DC2626; color:white; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:900; display:${this.unreadBugsCount > 0 ? 'inline-block' : 'none'};">${this.unreadBugsCount}</span>
           </button>
 
-          <input type="email" id="adminTargetEmailInput" placeholder="Nhập email học sinh..." value="${this.context?.targetStudentEmail || ''}" style="padding:7px 12px; border-radius:8px; border:none; font-size:13px; font-weight:700; width:210px; color:#1e293b;">
-          
-          <button type="button" onclick="window.curriculumUI.setTargetStudentEmail(document.getElementById('adminTargetEmailInput').value)" style="background:#FCD34D; color:#8B1518; border:none; padding:7px 12px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;">
-            🎯 Chọn HS
-          </button>
+          <!-- CHỌN NHANH HỌC SINH ĐÃ CÓ (1-CLICK) -->
+          <select id="adminStudentDropdown" onchange="window.curriculumUI.setTargetStudentEmail(this.value)" style="padding:7px 10px; border-radius:8px; border:none; font-size:12.5px; font-weight:800; max-width:230px; color:#1e293b; background:#FEF9C3; cursor:pointer;" title="Chọn nhanh học sinh đã có trong hệ thống">
+            <option value="">-- Chọn nhanh học sinh (${this.knownStudents.length} bạn) --</option>
+            ${this.knownStudents.map(st => `<option value="${st.email}" ${st.email === activeTarget ? 'selected' : ''}>${st.name} (${st.email})</option>`).join('')}
+          </select>
+
+          <!-- HOẶC NHẬP EMAIL HỌC SINH MỚI CHƯA TỪNG HỌC -->
+          <div style="display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.14); padding:3px 4px; border-radius:9px;">
+            <input type="email" id="adminTargetEmailInput" list="adminKnownStudentsDatalist" placeholder="Hoặc nhập email HS mới..." value="${activeTarget}" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.curriculumUI.setTargetStudentEmail(this.value); }" style="padding:5px 10px; border-radius:6px; border:none; font-size:12.5px; font-weight:700; width:195px; color:#1e293b;">
+            <datalist id="adminKnownStudentsDatalist">
+              ${this.knownStudents.map(st => `<option value="${st.email}">${st.name}</option>`).join('')}
+            </datalist>
+            <button type="button" onclick="window.curriculumUI.setTargetStudentEmail(document.getElementById('adminTargetEmailInput').value)" style="background:#FCD34D; color:#8B1518; border:none; padding:6px 11px; border-radius:6px; font-weight:900; font-size:12px; cursor:pointer;" title="Mở hoặc tạo lộ trình mới cho email vừa nhập">
+              🎯 Mở / Tạo mới
+            </button>
+          </div>
 
           <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" style="background:#3B82F6; color:white; border:none; padding:7px 12px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;" title="Mở lại form để điều chỉnh hoặc dùng AI">
             ✏️ Soạn Lại
           </button>
 
-          <button type="button" onclick="window.curriculumUI.startImpersonation(document.getElementById('adminTargetEmailInput').value || '${this.context?.targetStudentEmail || ''}')" style="background:#10B981; color:white; border:none; padding:7px 12px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;" title="Nhảy thẳng vào tài khoản học sinh để xem dữ liệu sạch">
-            🎭 Đóng vai HS &rarr;
+          <button type="button" onclick="window.curriculumUI.startImpersonation(document.getElementById('adminTargetEmailInput').value || '${activeTarget}')" style="background:#10B981; color:white; border:none; padding:7px 11px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;" title="Đóng vai hoàn toàn thành tài khoản học sinh để test giao diện">
+            🎭 Đóng vai
           </button>
 
-          ${this.context?.targetStudentEmail ? `
-            <button type="button" onclick="window.curriculumUI.setTargetStudentEmail('')" style="background:rgba(255,255,255,0.2); color:white; border:1px solid rgba(255,255,255,0.4); padding:7px 10px; border-radius:8px; font-size:12px; cursor:pointer;">
-              ✕ Bỏ chọn
+          ${activeTarget ? `
+            <button type="button" onclick="window.curriculumUI.setTargetStudentEmail('')" style="background:rgba(255,255,255,0.2); color:white; border:1px solid rgba(255,255,255,0.4); padding:7px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer;">
+              ✕ Thoát HS
             </button>
           ` : ''}
         </div>

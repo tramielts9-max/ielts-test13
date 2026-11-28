@@ -566,8 +566,8 @@ export class UIRoadmapRenderer {
   // 6. BỘ ĐỐI SOÁT HOÀN THÀNH CHUẨN XÁC: PHÂN BIỆT ĐỐT VIDEO, FULL PASSAGE VÀ SKILL MODE
   // =========================================================================
   resolveNodeCompletionInfo(node, email) {
-    // 1. Nếu là Đốt Video Lý Thuyết -> Tra cứu từ kho TheoryVideoEngine
-    if (node.isTheoryVideo || node.type === 'THEORY') {
+    // 1. Chỉ tra cứu kho TheoryVideoEngine nếu đúng là Đốt Video Lý Thuyết YouTube
+    if (node.isTheoryVideo || (node.type === 'THEORY' && !!node.youtubeId)) {
       const vidId = node.videoId || node.id;
       let isDone = false;
       if (typeof theoryVideoEngine !== 'undefined') {
@@ -900,7 +900,8 @@ export class UIRoadmapRenderer {
             const compInfo = this.resolveNodeCompletionInfo(node, email);
             const isDone = compInfo.isCompleted;
             const isRemedial = !!node.isRemedial || (node.title || '').includes('ĐẶC TRỊ');
-            const isTheoryVideo = !!node.isTheoryVideo || node.type === 'THEORY';
+            const isTheoryVideo = !!node.isTheoryVideo || (node.type === 'THEORY' && !!node.youtubeId);
+            const isWebTheory = !isTheoryVideo && node.type === 'THEORY';
 
             // TRƯỜNG HỢP 1: THẺ ĐỐT VIDEO LÝ THUYẾT CHIẾN THUẬT
             if (isTheoryVideo) {
@@ -944,6 +945,7 @@ export class UIRoadmapRenderer {
                   <div class="cs-task-meta">
                     <span class="cs-node-id">${node.id}</span>
                     <span class="cs-node-domain">${node.domain}</span>
+                    ${isWebTheory ? `<span style="font-size:11px; font-weight:900; background:#DBEAFE; color:#1D4ED8; padding:2px 8px; border-radius:8px;">📘 LÝ THUYẾT</span>` : ''}
                     ${isRemedial ? `<span style="font-size:11px; font-weight:900; background:#FEE2E2; color:#B91C1C; padding:2px 8px; border-radius:8px;">🚨 BÀI CỨU CÂU SAI</span>` : ''}
                     <span class="cs-node-time">⏱️ Dự kiến: <b>${node.assignedDurationMinutes} phút</b></span>
                   </div>

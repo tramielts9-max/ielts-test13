@@ -38,6 +38,14 @@ class CurriculumUISystem {
     this.scheduleTuitionMgr = new UIScheduleTuitionManager(this);
     this.calendarHistoryMgr = new UICalendarHistoryManager(this);
     this.roadmapRenderer = new UIRoadmapRenderer(this);
+
+    // Khôi phục học sinh đang được Admin chọn (nếu có) để không mất khi chuyển trang/F5
+    try {
+      if (this.adminGateMgr.checkIsAdmin() && !this.adminGateMgr.isImpersonating()) {
+        const savedTarget = sessionStorage.getItem('ielts_admin_target_email') || '';
+        if (savedTarget) this.targetStudentEmail = savedTarget.toLowerCase().trim();
+      }
+    } catch (e) {}
   }
 
   // =========================================================================
@@ -193,9 +201,22 @@ class CurriculumUISystem {
     return this.adminGateMgr.getActiveWorkingEmail();
   }
 
-  setTargetStudentEmail(email) {
-    this.targetStudentEmail = (email || '').toLowerCase().trim();
+  async setTargetStudentEmail(email) {
+    const clean = (email || '').toLowerCase().trim();
+    this.targetStudentEmail = clean;
     this.isForceEditing = false;
+
+    try {
+      if (clean) sessionStorage.setItem('ielts_admin_target_email', clean);
+      else sessionStorage.removeItem('ielts_admin_target_email');
+    } catch (e) {}
+
+    if (clean && clean !== 'guest') {
+      await Promise.all([
+        this.fetchStudentRoadmapFromCloud(clean).catch(() => null),
+        this.fetchStudentHistoryFromCloud(clean).catch(() => [])
+      ]);
+    }
     this.render();
   }
 

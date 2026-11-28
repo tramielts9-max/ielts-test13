@@ -1,47 +1,46 @@
 {
-  "title": "Bài sưu tầm 109 - Passage 1: The Saffron Crocus: The Golden Spice",
+  "title": "Bài sưu tầm 109 - Passage 1: Lapis Lazuli: The Celestial Stone of Antiquity",
   "answers": {
-    "q1": "corms",
-    "q2": "sunrise",
-    "q3": "blossoms",
-    "q4": "frescoes",
-    "q5": "baths",
-    "q6": "laws",
-    "q7": "rainfall",
+    "q1": "wax",
+    "q2": "lye",
+    "q3": "impurities",
+    "q4": "pigment",
+    "q5": "Virgin",
+    "q6": "debt",
+    "q7": "TRUE",
     "q8": "FALSE",
     "q9": "FALSE",
     "q10": "TRUE",
-    "q11": "FALSE",
-    "q12": "FALSE",
+    "q11": "NOT GIVEN",
+    "q12": "TRUE",
     "q13": "FALSE"
   },
-  "passageHtml": "<h2>PASSAGE 109</h2><h3>The Saffron Crocus: The Golden Spice</h3><p><strong>Paragraph 1.</strong> Derived from the delicate crimson stigmas of <em>Crocus sativus</em>, saffron has long been celebrated as the world's most costly agricultural commodity by weight. Known historically as 'vegetable gold', this extraordinary spice has profoundly influenced culinary arts, pharmacopeia, and royal ceremonies across three continents for over three thousand years. Unlike its wild ancestors, the cultivated saffron crocus is a triploid sterile cultigen; <span class=\"hl\" id=\"hl-q8\" data-q=\"[Q8]\">it is incapable of reproducing sexually through seed production or spreading independently in natural landscapes. Instead, its survival depends entirely upon human intervention</span>, <span class=\"hl\" id=\"hl-q1\" data-q=\"[Q1]\">propagated artificially through the labor-intensive division and transplantation of subterranean <span class=\"kw\">corms</span></span>—the compressed, bulb-like storage organs that survive seasonal dormancy.</p><p><strong>Paragraph 2.</strong> The astronomical price of saffron stems directly from its brutal harvesting constraints. Each lilac crocus blossom produces exactly three slender stigmas, which must be plucked with surgical precision from the centre of the open flower. The entire harvesting window is concentrated into an intense two-to-three-week period in late autumn. Crucially, the flowers open at dawn and begin to wilt rapidly as atmospheric temperatures rise. <span class=\"hl\" id=\"hl-q2\" data-q=\"[Q2]\">Field workers must therefore harvest every blooming flower by hand before <span class=\"kw\">sunrise</span></span>; if harvesting is delayed until midday, direct solar heat breaks down the volatile chemical compounds, degrading the spice’s essential oils and commercial grade. To yield a single kilogram of dried saffron, <span class=\"hl\" id=\"hl-q3\" data-q=\"[Q3]\">pickers must meticulously harvest between 150,000 and 200,000 <span class=\"kw\">blossoms</span></span>, requiring roughly forty hours of backbreaking manual labor.</p><p><strong>Paragraph 3.</strong> Archaeological records demonstrate that saffron cultivation was pioneered during the Aegean Bronze Age. <span class=\"hl\" id=\"hl-q4\" data-q=\"[Q4]\">Spectacular multi-coloured <span class=\"kw\">frescoes</span> unearthed at the prehistoric settlement of Akrotiri, on the volcanic island of Santorini</span>, <span class=\"hl\" id=\"hl-q9\" data-q=\"[Q9]\">illustrate young women gathering saffron blossoms into woven reed baskets</span>, likely for presentation to an enthroned nature goddess or for use in seasonal maturation rituals. In classical Rome, <span class=\"hl\" id=\"hl-q5\" data-q=\"[Q5]\">the aromatic essence of saffron was used as perfume in public <span class=\"kw\">baths</span></span> and strewn across stone amphitheatres to mask the reek of gladiatorial slaughter, while patrician brides wore veils dyed a radiant saffron yellow to symbolise fertility and marital devotion.</p><p><strong>Paragraph 4.</strong> Throughout the medieval era, saffron’s value routinely surpassed that of pure gold, turning European trade hubs into battlegrounds against fraud. Because the shredded stigmas could be easily imitated by unscrupulous merchants, adulteration was pervasive. <span class=\"hl\" id=\"hl-q10\" data-q=\"[Q10]\">Fraudulent dealers routinely saturated saffron with honey or oil to artificially increase shipment weight</span>, or bulked out batches with shredded marigold petals, safflower filaments, and shredded silk. In response, European city-states enacted drastic regulatory countermeasures. In Nuremberg, Germany, municipal authorities established the Safranschau—a dedicated inspection tribunal with the legal power to seize and chemically evaluate every batch entering the gates. Merchants convicted of altering saffron were subjected to barbaric <span class=\"hl\" id=\"hl-q6\" data-q=\"[Q6]\">punishments under local <span class=\"kw\">laws</span></span>; <span class=\"hl\" id=\"hl-q11\" data-q=\"[Q11]\">historical records document traders being burned at the stake or buried alive alongside their adulterated spice crates</span>.</p><p><strong>Paragraph 5.</strong> In the modern era, <span class=\"hl\" id=\"hl-q12\" data-q=\"[Q12]\">technological advancements have done little to reduce the necessity of manual harvest</span>. Iran now dominates the international saffron sector, generating upwards of eighty-five percent of the global supply across its arid northeastern provinces. The distinct sensory profile of saffron is governed by three primary phytochemicals: <span class=\"hl\" id=\"hl-q13\" data-q=\"[Q13]\">crocin, which imparts its brilliant golden-yellow hue to liquids; picrocrocin, which generates its characteristically bitter, earthy undertone; and safranal, the volatile compound responsible for its hay-like aroma</span>. However, climatologists <span class=\"hl\" id=\"hl-q7\" data-q=\"[Q7]\">warn that changing <span class=\"kw\">rainfall</span> dynamics</span> and severe unseasonal frosts now threaten traditional corm planting schedules, placing the future of this ancient crop in jeopardy.</p>",
+  "passageHtml": "<h2>READING PASSAGE 1 — TEST 109</h2><h3>Lapis Lazuli: The Celestial Stone of Antiquity</h3><p><strong>Paragraph 1.</strong> Revered for its deep, star-flecked blue hue, lapis lazuli is a metamorphic rock that has captivated artists, monarchs, and theologians for over six millennia. Unlike most gemstones, lapis lazuli is not a single mineral but a complex aggregate composed primarily of lazurite, calcite, and golden specks of iron pyrite. <span class=\"hl\" id=\"hl-q7\" data-q=\"[Q7]\">The premier historical source for this prized rock lies in the remote, inaccessible mountains of Badakhshan in northeastern Afghanistan, where the ancient Sar-e-Sang mines have operated continuously since the seventh millennium BCE</span>. From these rugged heights, lapis lazuli was transported thousands of miles along hazardous trade routes to the royal courts of Mesopotamia, Egypt, and the Indus Valley.</p><p><strong>Paragraph 2.</strong> In ancient Egypt, lapis lazuli was regarded as a divine material embodying the night sky. Pharaohs commissioned master artisans to carve the stone into sacred scarabs, protective amulets, and ornate inlay for royal sarcophagi, most famously gracing the funerary mask of Tutankhamun. <span class=\"hl\" id=\"hl-q8\" data-q=\"[Q8]\">Beyond ornamental jewellery, Egyptian elite women applied finely ground lapis lazuli as vibrant blue eye shadow</span>. However, grinding lapis lazuli directly into a painting pigment initially disappointed ancient artists; when mixed with binders, untreated powdered lapis turned into a dull, muddy grey-blue due to the overwhelming presence of grey calcite impurities.</p><p><strong>Paragraph 3.</strong> It was not until the late Middle Ages that a sophisticated chemical extraction process was devised to isolate pure lazurite crystals, creating the legendary pigment known as ultramarine—literally 'from beyond the sea'. Imported into Europe exclusively through the maritime trading hub of Venice, ultramarine revolutionized Western art. <span class=\"hl\" id=\"hl-q9\" data-q=\"[Q9]\">The complex levigation process required artists to first pulverize high-grade lapis lazuli stone into a dust</span>. This powder was then thoroughly blended with melted pine resin, element <span class=\"hl\" id=\"hl-q1\" data-q=\"[Q1]\">pine <span class=\"kw\">wax</span></span>, and mastic to form a thick, pliable dough. After resting for a week, the dough was submerged in a dilute alkaline bath of <span class=\"hl\" id=\"hl-q2\" data-q=\"[Q2]\">warm <span class=\"kw\">lye</span></span> and kneaded continuously by hand.</p><p><strong>Paragraph 4.</strong> As the dough was worked underwater, the fine, intense blue lazurite particles detached from the wax mass and settled to the bottom of the container. Crucially, unwanted <span class=\"hl\" id=\"hl-q3\" data-q=\"[Q3]\">grey calcite <span class=\"kw\">impurities</span> remained bound inside the sticky dough</span> matrix. The blue liquid was decanted, washed, and dried to yield <span class=\"hl\" id=\"hl-q4\" data-q=\"[Q4]\">an extraordinary, non-fading blue <span class=\"kw\">pigment</span></span> of unprecedented purity. Because this process was extraordinarily wasteful and labor-intensive—requiring kilograms of lapis stone to yield mere grams of pigment—ultramarine became more expensive than gold.</p><p><strong>Paragraph 5.</strong> In Renaissance Europe, the astronomical cost of ultramarine dictated artistic practice. Renaissance patrons signed strict legal contracts specifying exact quantities of ultramarine to be used in commissioned paintings, <span class=\"hl\" id=\"hl-q5\" data-q=\"[Q5]\">reserving the brilliant blue dye almost exclusively for the robes of the <span class=\"kw\">Virgin</span> Mary</span>. Dutch master Johannes Vermeer famously incorporated lavish amounts of ultramarine in his masterpieces, <span class=\"hl\" id=\"hl-q6\" data-q=\"[Q6]\">frequently plunging his household into severe financial <span class=\"kw\">debt</span></span> to purchase the pigment. <span class=\"hl\" id=\"hl-q11\" data-q=\"[Q11]\">To encourage a cheaper domestic substitute, France’s Société d'Encouragement pour l'Industrie Nationale offered a prestigious 6,000-franc reward in 1824</span> to anyone who could formulate a synthetic alternative. <span class=\"hl\" id=\"hl-q12\" data-q=\"[Q12]\">French chemist Jean-Baptiste Guimet successfully claimed the prize in 1826</span> by synthesizing artificial ultramarine from kaolin clay, sodium carbonate, and sulphur. <span class=\"hl\" id=\"hl-q13\" data-q=\"[Q13]\">Synthetic ultramarine possessed the identical chemical and optical properties of natural lapis lazuli</span> at a tiny fraction of the cost, making brilliant blue paint accessible to artists worldwide.</p>",
   "groups": [
     {
       "id": "g1",
-      "type": "notes",
-      "skillTag": "NOTE_COMP",
-      "title": "Questions 1–7",
-      "instructions": "<i>Complete the notes below.<br>Choose <b>ONE WORD ONLY</b> from the passage for each answer.<br>Write your answers in boxes 1–7 on your answer sheet.</i>",
-      "noteTitle": "Cultivation and History of Saffron",
+      "type": "flow_chart",
+      "skillTag": "FLOW_CHART",
+      "title": "Questions 1–6",
+      "instructions": "<i>Complete the flow-chart below.<br>Choose <b>ONE WORD ONLY</b> from the passage for each answer.<br>Write your answers in boxes 1–6 on your answer sheet.</i>",
       "questionIds": [
         "q1",
         "q2",
         "q3",
         "q4",
         "q5",
-        "q6",
-        "q7"
+        "q6"
       ],
-      "template": "<p><b>Botany and harvesting</b></p><ul><li style=\"margin-bottom:10px;\">Saffron plants cannot produce seeds and must be propagated by separating their <b>1.</b> {{q1}} .</li><li style=\"margin-bottom:10px;\">Harvesters must gather flowers before <b>2.</b> {{q2}} to prevent heat from damaging the chemical compounds.</li><li style=\"margin-bottom:10px;\">Producing one kilogram of dried spice requires tens of thousands of delicate <b>3.</b> {{q3}} .</li></ul><p><b>Historical roles and regulation</b></p><ul><li style=\"margin-bottom:10px;\">Ancient wall <b>4.</b> {{q4}} discovered in Santorini illustrate girls collecting crocuses.</li><li style=\"margin-bottom:10px;\">In ancient Rome, citizens burned or scattered saffron to scent public <b>5.</b> {{q5}} .</li><li style=\"margin-bottom:10px;\">During the Middle Ages, merchants faced execution under local <b>6.</b> {{q6}} if caught tampering with saffron.</li><li style=\"margin-bottom:10px;\">Modern production is concentrated in Iran, where erratic <b>7.</b> {{q7}} threatens seasonal planting.</li></ul>"
+      "template": "<h3>The Ultramarine Extraction Process and Usage</h3><p>Crushed lapis lazuli powder was combined with pine resin and melted <b>1.</b> {{q1}} to create a dough-like mixture.<br>↓<br>The dough was kneaded thoroughly while submerged in a warm solution of <b>2.</b> {{q2}} .<br>↓<br>Lazurite particles separated from the mixture while grey <b>3.</b> {{q3}} stayed trapped in the dough.<br>↓<br>The collected blue liquid was dried to yield a highly concentrated <b>4.</b> {{q4}} .<br>↓<br>In Renaissance art, the blue color was reserved mainly for depictions of the <b>5.</b> {{q5}} Mary.<br>↓<br>Buying natural ultramarine frequently caused painters like Vermeer to fall into <b>6.</b> {{q6}} .</p>"
     },
     {
       "id": "g2",
       "type": "tfng",
       "skillTag": "TFNG",
-      "title": "Questions 8–13",
-      "instructions": "<i>Do the following statements agree with the information given in Reading Passage 109?<br>In boxes 8–13 on your answer sheet, write:<br><b>TRUE</b> – if the statement agrees with the information<br><b>FALSE</b> – if the statement contradicts the information<br><b>NOT GIVEN</b> – if there is no information on this</i>",
+      "title": "Questions 7–13",
+      "instructions": "<i>Do the following statements agree with the information given in Reading Passage 109?<br>In boxes 7–13 on your answer sheet, write:<br><b>TRUE</b> – if the statement agrees with the information<br><b>FALSE</b> – if the statement contradicts the information<br><b>NOT GIVEN</b> – if there is no information on this</i>",
       "questionIds": [
+        "q7",
         "q8",
         "q9",
         "q10",
@@ -54,156 +53,162 @@
   "questions": {
     "q1": {
       "num": 1,
-      "finalAnswer": "corms",
+      "finalAnswer": "wax",
       "inputWidth": "100px",
       "highlightId": "hl-q1",
       "explanation": {
         "steps": [
-          "<b>Đoạn 1:</b> <i>\"...propagated artificially through the labor-intensive division and transplantation of subterranean corms...\"</i> | Distractors: seeds, organs.",
-          "<b>Từ cần điền:</b> <b>corms</b>."
+          "<b>Đoạn 3:</b> <i>\"...blended with melted pine resin, element pine wax, and mastic to form a thick, pliable dough.\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> resin, mastic, dust.",
+          "<b>Từ cần điền:</b> <b>wax</b>."
         ]
       }
     },
     "q2": {
       "num": 2,
-      "finalAnswer": "sunrise",
-      "inputWidth": "110px",
+      "finalAnswer": "lye",
+      "inputWidth": "100px",
       "highlightId": "hl-q2",
       "explanation": {
         "steps": [
-          "<b>Đoạn 2:</b> <i>\"Field workers must therefore harvest every blooming flower by hand before sunrise...\"</i> | Distractors: dawn, midday.",
-          "<b>Từ cần điền:</b> <b>sunrise</b>."
+          "<b>Đoạn 3:</b> <i>\"...submerged in a dilute alkaline bath of warm lye and kneaded...\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> bath, water, dough.",
+          "<b>Từ cần điền:</b> <b>lye</b>."
         ]
       }
     },
     "q3": {
       "num": 3,
-      "finalAnswer": "blossoms",
-      "inputWidth": "115px",
+      "finalAnswer": "impurities",
+      "inputWidth": "120px",
       "highlightId": "hl-q3",
       "explanation": {
         "steps": [
-          "<b>Đoạn 2:</b> <i>\"...pickers must meticulously harvest between 150,000 and 200,000 blossoms...\"</i> | Distractors: stigmas, flowers.",
-          "<b>Từ cần điền:</b> <b>blossoms</b>."
+          "<b>Đoạn 4:</b> <i>\"...unwanted grey calcite impurities remained bound inside the sticky dough...\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> particles, lazurite, container.",
+          "<b>Từ cần điền:</b> <b>impurities</b>."
         ]
       }
     },
     "q4": {
       "num": 4,
-      "finalAnswer": "frescoes",
-      "inputWidth": "115px",
+      "finalAnswer": "pigment",
+      "inputWidth": "110px",
       "highlightId": "hl-q4",
       "explanation": {
         "steps": [
-          "<b>Đoạn 3:</b> <i>\"Spectacular multi-coloured frescoes unearthed at the prehistoric settlement of Akrotiri...\"</i> | Distractors: baskets, rituals.",
-          "<b>Từ cần điền:</b> <b>frescoes</b>."
+          "<b>Đoạn 4:</b> <i>\"...dried to yield an extraordinary, non-fading blue pigment...\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> liquid, gold, powder.",
+          "<b>Từ cần điền:</b> <b>pigment</b>."
         ]
       }
     },
     "q5": {
       "num": 5,
-      "finalAnswer": "baths",
+      "finalAnswer": "Virgin",
       "inputWidth": "100px",
       "highlightId": "hl-q5",
       "explanation": {
         "steps": [
-          "<b>Đoạn 3:</b> <i>\"...the aromatic essence of saffron was used as perfume in public baths...\"</i> | Distractors: amphitheatres, veils.",
-          "<b>Từ cần điền:</b> <b>baths</b>."
+          "<b>Đoạn 5:</b> <i>\"...reserving the brilliant blue dye almost exclusively for the robes of the Virgin Mary.\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> Mary, patrons, contracts.",
+          "<b>Từ cần điền:</b> <b>Virgin</b>."
         ]
       }
     },
     "q6": {
       "num": 6,
-      "finalAnswer": "laws",
+      "finalAnswer": "debt",
       "inputWidth": "100px",
       "highlightId": "hl-q6",
       "explanation": {
         "steps": [
-          "<b>Đoạn 4:</b> <i>\"...punishments under local laws; historical records document traders being burned at the stake...\"</i> | Distractors: tribunals, gates.",
-          "<b>Từ cần điền:</b> <b>laws</b>."
+          "<b>Đoạn 5:</b> <i>\"...frequently plunging his household into severe financial debt to purchase the pigment.\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> household, masters, contracts.",
+          "<b>Từ cần điền:</b> <b>debt</b>."
         ]
       }
     },
     "q7": {
       "num": 7,
-      "finalAnswer": "rainfall",
-      "inputWidth": "110px",
+      "text": "The mines in Badakhshan have supplied lapis lazuli continuously for thousands of years.",
+      "finalAnswer": "TRUE",
       "highlightId": "hl-q7",
       "explanation": {
         "steps": [
-          "<b>Đoạn 5:</b> <i>\"...warn that changing rainfall dynamics and severe unseasonal frosts now threaten...\"</i> | Distractor: frosts.",
-          "<b>Từ cần điền:</b> <b>rainfall</b>."
+          "<b>Đoạn 1:</b> <i>\"...Sar-e-Sang mines have operated continuously since the seventh millennium BCE.\"</i>",
+          "<b>Kết luận:</b> <b>TRUE</b>."
         ]
       }
     },
     "q8": {
       "num": 8,
-      "text": "Cultivated saffron crocuses can thrive in the wild without human assistance.",
+      "text": "Ancient Egyptian women avoided using lapis lazuli as cosmetics due to its harsh texture.",
       "finalAnswer": "FALSE",
       "highlightId": "hl-q8",
       "explanation": {
         "steps": [
-          "<b>Đoạn 1:</b> <i>\"...it is incapable of reproducing sexually through seed production or spreading independently in natural landscapes. Instead, its survival depends entirely upon human intervention...\"</i>",
+          "<b>Đoạn 2:</b> Phụ nữ Ai Cập nghiền đá làm phấn mắt (<i>\"applied finely ground lapis lazuli as vibrant blue eye shadow\"</i>), mâu thuẫn với <i>\"avoided using...\"</i>.",
           "<b>Kết luận:</b> <b>FALSE</b>."
         ]
       }
     },
     "q9": {
       "num": 9,
-      "text": "Frescoes at Akrotiri depict older men overseeing the harvesting of saffron.",
+      "text": "The levigation process invented in the Middle Ages involved mixing lapis powder directly with water alone.",
       "finalAnswer": "FALSE",
       "highlightId": "hl-q9",
       "explanation": {
         "steps": [
-          "<b>Đoạn 3:</b> <i>\"...illustrate young women gathering saffron blossoms...\"</i> → Tranh vẽ phụ nữ trẻ hái hoa, không có đàn ông lớn tuổi giám sát.",
+          "<b>Đoạn 3:</b> Phải trộn bột đá với nhựa thông, sáp nến và gôm mastic (<i>\"blended with melted pine resin, pine wax, and mastic...\"</i>), không phải chỉ trộn với nước đơn thuần.",
           "<b>Kết luận:</b> <b>FALSE</b>."
         ]
       }
     },
     "q10": {
       "num": 10,
-      "text": "Medieval merchants sometimes coated saffron in sweet substances to make it heavier.",
+      "text": "Natural ultramarine pigment was valued more highly than gold in Renaissance Europe.",
       "finalAnswer": "TRUE",
       "highlightId": "hl-q10",
       "explanation": {
         "steps": [
-          "<b>Đoạn 4:</b> <i>\"Fraudulent dealers routinely saturated saffron with honey [sweet substance] or oil to artificially increase shipment weight...\"</i>",
+          "<b>Đoạn 4:</b> <i>\"...ultramarine became more expensive than gold.\"</i>",
           "<b>Kết luận:</b> <b>TRUE</b>."
         ]
       }
     },
     "q11": {
       "num": 11,
-      "text": "The Nuremberg Safranschau allowed merchants to pay financial fines if their saffron was adulterated.",
-      "finalAnswer": "FALSE",
+      "text": "Johannes Vermeer was forced to stop painting when he ran out of lapis lazuli.",
+      "finalAnswer": "NOT GIVEN",
       "highlightId": "hl-q11",
       "explanation": {
         "steps": [
-          "<b>Đoạn 4:</b> <i>\"...traders being burned at the stake or buried alive alongside their adulterated spice crates.\"</i> → Bị thiêu sống hoặc chôn sống, không được phép nộp tiền phạt.",
-          "<b>Kết luận:</b> <b>FALSE</b>."
+          "<b>Đoạn 5:</b> Bài viết đề cập Vermeer mắc nợ vì mua màu này, nhưng không hề đề cập ông có bị buộc phải ngừng vẽ hay không.",
+          "<b>Kết luận:</b> <b>NOT GIVEN</b>."
         ]
       }
     },
     "q12": {
       "num": 12,
-      "text": "Modern machinery has replaced the need for human hand-picking in Iranian saffron fields.",
-      "finalAnswer": "FALSE",
+      "text": "Jean-Baptiste Guimet was awarded a cash prize for formulating synthetic ultramarine.",
+      "finalAnswer": "TRUE",
       "highlightId": "hl-q12",
       "explanation": {
         "steps": [
-          "<b>Đoạn 5:</b> <i>\"In the modern era, technological advancements have done little to reduce the necessity of manual harvest.\"</i> → Máy móc chưa thể thay thế bàn tay con người.",
-          "<b>Kết luận:</b> <b>FALSE</b>."
+          "<b>Đoạn 5:</b> <i>\"Guimet successfully claimed the prize in 1826...\"</i> (phần thưởng 6.000 franc).",
+          "<b>Kết luận:</b> <b>TRUE</b>."
         ]
       }
     },
     "q13": {
       "num": 13,
-      "text": "Crocin is the chemical compound responsible for the unique smell of saffron.",
+      "text": "Synthetic ultramarine has a different optical appearance from natural lapis lazuli pigment.",
       "finalAnswer": "FALSE",
       "highlightId": "hl-q13",
       "explanation": {
         "steps": [
-          "<b>Đoạn 5:</b> Crocin tạo màu (<i>brilliant golden-yellow hue</i>), còn safranal mới là hợp chất tạo mùi (<i>responsible for its hay-like aroma</i>).",
+          "<b>Đoạn 5:</b> Màu tổng hợp có tính chất hóa học và quang học hoàn toàn giống hệt màu tự nhiên (<i>\"Synthetic ultramarine possessed the identical chemical and optical properties...\"</i>) → mâu thuẫn với <i>\"different optical appearance\"</i>.",
           "<b>Kết luận:</b> <b>FALSE</b>."
         ]
       }

@@ -3,160 +3,496 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IELTS Speaking Master - Trạm IELTS</title>
-  
-  <!-- Font Plus Jakarta Sans chuẩn Duolingo, hỗ trợ tiếng Việt 100% -->
+  <title>Trạm IELTS - Luyện Nói &amp; Chấm Speaking AI</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link rel="stylesheet" href="speaking.css">
 </head>
 <body>
 
-  <!-- ==================== MÀN HÌNH 1: PORTAL CHỌN ĐỀ SPEAKING ==================== -->
-  <div id="portalScreen">
-    <header class="spk-topbar">
-      <div class="spk-topbar-content">
-        <div class="spk-brand-group">
-          <a href="../index.html" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
-            ← Trang Chủ
-          </a>
-          <div class="tram-roundel-spk"></div>
-          <div>
-            <h1 class="spk-brand-title">IELTS SPEAKING PORTAL</h1>
-            <p class="spk-brand-sub">Kho Đề Thi Forecast • Tự Động Ký Âm STT • Sửa Bài AI 2 Tầng</p>
+  <!-- ==================== APP SHELL (SIDEBAR + MAIN) ==================== -->
+  <div id="lnAppShell" class="ln-app-shell">
+    <!-- SIDEBAR TRÁI -->
+    <aside class="ln-sidebar" id="lnSidebar">
+      <div class="ln-sidebar-top">
+        <div class="ln-brand" onclick="window.navigateLnView('home')">
+          <svg class="ln-brand-logo-svg" viewBox="0 0 100 100" aria-label="Trạm IELTS">
+            <circle cx="50" cy="50" r="34" fill="none" stroke="#8B1518" stroke-width="12"/>
+            <rect x="8" y="43" width="84" height="14" rx="2.5" fill="#8B1518"/>
+          </svg>
+          <div class="ln-brand-text-wrap">
+            <span class="ln-brand-name">TRẠM IELTS</span>
+            <span class="ln-brand-sub">Speaking Studio</span>
           </div>
         </div>
 
-        <div>
-          <button type="button" onclick="window.startCustomSpeaking()" class="btn-3d btn-3d-gold" style="padding: 11px 22px; font-size: 14px;">
-            Tự Luyện Đề Riêng →
+        <nav class="ln-nav">
+          <button type="button" class="ln-nav-item active" data-view="home" onclick="window.navigateLnView('home')">
+            <span class="ln-nav-icon">🏠</span>
+            <span>Trang chủ</span>
+          </button>
+          <button type="button" class="ln-nav-item" data-view="mock-home" onclick="window.navigateLnView('mock-home')">
+            <span class="ln-nav-icon">📝</span>
+            <span>Thi thử</span>
+          </button>
+          <button type="button" class="ln-nav-item" data-view="forecast" onclick="window.navigateLnView('forecast')">
+            <span class="ln-nav-icon">💬</span>
+            <span>Luyện Forecast</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="ln-sidebar-bottom">
+        <div class="ln-quota-card">
+          <div class="ln-quota-ring" id="lnSidebarCount">0</div>
+          <div class="ln-quota-label">Câu đã luyện</div>
+          <div class="ln-quota-badge">FREE AI • KHÔNG GIỚI HẠN</div>
+        </div>
+        <a href="../index.html" class="ln-back-home-link">
+          ← Quay lại Trạm IELTS
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="ln-main">
+
+      <!-- ==================== VIEW 1: TRANG CHỦ ==================== -->
+      <section id="viewHome" class="ln-view">
+        <div class="ln-home-hero">
+          <div class="ln-hero-left">
+            <h1 class="ln-hero-title">Thi thử hôm nay?</h1>
+            <div class="ln-hero-actions">
+              <button type="button" class="ln-btn-primary ln-btn-lg" onclick="window.startMockSetup('full')">
+                🎙️ Thi Full Test ngay
+              </button>
+              <button type="button" class="ln-btn-outline-pill" onclick="window.startMockSetup(1)">🎙️ Part 1</button>
+              <button type="button" class="ln-btn-outline-pill" onclick="window.startMockSetup(2)">🎙️ Part 2</button>
+              <button type="button" class="ln-btn-outline-pill" onclick="window.startMockSetup(3)">🎙️ Part 3</button>
+            </div>
+          </div>
+
+          <div class="ln-hero-right">
+            <div class="ln-hero-brand-row">
+              <svg class="ln-hero-roundel-svg" viewBox="0 0 100 100" aria-label="Trạm IELTS">
+                <circle cx="50" cy="50" r="34" fill="none" stroke="#8B1518" stroke-width="13"/>
+                <rect x="6" y="42" width="88" height="16" rx="2.5" fill="#8B1518"/>
+              </svg>
+              <span class="ln-hero-brand-text">TRẠM IELTS</span>
+            </div>
+            <div id="lnEstBandText" class="ln-est-text">
+              Làm 3 bài để mở khoá band ước lượng của bạn
+            </div>
+            <button type="button" class="ln-btn-soft-pill" onclick="window.startMockSetup('full')">
+              🎙️ Thi thử ngay
+            </button>
+          </div>
+        </div>
+
+        <div class="ln-section-heading">Luyện tập</div>
+
+        <div class="ln-home-grid">
+          <div class="ln-card ln-forecast-quick">
+            <div class="ln-fc-title" onclick="window.navigateLnView('forecast')">
+              💬 Luyện theo Forecast &rsaquo;
+            </div>
+            <div class="ln-fc-sub">Nhận sửa lỗi và đánh giá band ngay sau mỗi câu.</div>
+            <div class="ln-fc-pills">
+              <button type="button" class="ln-soft-lavender-btn" onclick="window.openForecastPart(1)">
+                Luyện<br><b>Part 1</b> &rsaquo;
+              </button>
+              <button type="button" class="ln-soft-lavender-btn" onclick="window.openForecastPart(2)">
+                Luyện<br><b>Part 2</b> &rsaquo;
+              </button>
+              <button type="button" class="ln-soft-lavender-btn" onclick="window.openForecastPart(3)">
+                Luyện<br><b>Part 3</b> &rsaquo;
+              </button>
+            </div>
+          </div>
+
+          <div class="ln-card ln-heatmap-card">
+            <div id="lnHomeHeatmap" class="ln-heatmap-wrap"></div>
+          </div>
+
+          <div class="ln-card ln-streak-card">
+            <div class="ln-streak-num" id="lnStreakCount">0</div>
+            <div class="ln-streak-label">Day streak</div>
+            <div class="ln-streak-sub">Luyện mỗi ngày để giữ chuỗi!</div>
+          </div>
+        </div>
+
+        <div class="ln-home-bottom-pills">
+          <button type="button" class="ln-bottom-pill" onclick="window.openVocabNotebookModal()">
+            📗 Sổ từ vựng (<span id="lnVocabCount">0</span>)
+          </button>
+          <button type="button" class="ln-bottom-pill" onclick="window.openQuickPronModal()">
+            🎙️ Luyện phát âm nhanh
           </button>
         </div>
-      </div>
-    </header>
+      </section>
 
-    <main class="spk-main-container">
-      <!-- 3 Tabs Lớn: Part 1, Part 2, Part 3 Duolingo 3D -->
-      <div class="spk-part-tabs">
-        <button type="button" id="tabPart1Btn" onclick="window.switchSpeakingPart(1)" class="spk-part-btn active">
-          💬 Part 1: Daily Topics
-        </button>
-        <button type="button" id="tabPart2Btn" onclick="window.switchSpeakingPart(2)" class="spk-part-btn">
-          🎙️ Part 2: Long Turn (Cue Cards)
-        </button>
-        <button type="button" id="tabPart3Btn" onclick="window.switchSpeakingPart(3)" class="spk-part-btn">
-          🧠 Part 3: Deep Discussion
-        </button>
-      </div>
-
-      <!-- Thanh Tìm Kiếm & Tiến Độ -->
-      <div class="spk-filter-bar">
-        <div class="spk-progress-wrap">
-          <span>Tiến độ luyện tập:</span>
-          <span id="portalProgressBadge" class="spk-pill-progress">0/0 Đã luyện</span>
+      <!-- ==================== VIEW 2: THI THỬ ==================== -->
+      <section id="viewMockHome" class="ln-view hidden">
+        <div class="ln-mock-header">
+          <div>
+            <h1 class="ln-page-title">Thi thử</h1>
+            <p class="ln-page-sub">Nhận điểm sát thi thật, biết mình cần cải thiện gì.</p>
+            <div class="ln-mock-btns">
+              <button type="button" class="ln-btn-primary" onclick="window.startMockSetup('full')">FULL TEST</button>
+              <button type="button" class="ln-btn-outline-pill" onclick="window.startMockSetup(1)">Thi PART 1</button>
+              <button type="button" class="ln-btn-outline-pill" onclick="window.startMockSetup(2)">Thi PART 2</button>
+              <button type="button" class="ln-btn-outline-pill" onclick="window.startMockSetup(3)">Thi PART 3</button>
+            </div>
+          </div>
+          <div class="ln-mock-heatmap-box">
+            <div id="lnMockHeatmap" class="ln-heatmap-wrap"></div>
+          </div>
         </div>
-        <input type="text" id="portalSearchInput" oninput="window.filterSpeakingCards()" placeholder="Tìm kiếm chủ đề hoặc câu hỏi..." class="spk-search-input">
-      </div>
 
-      <!-- Lưới Card Bài Tập -->
-      <div id="portalCardsGrid" class="spk-cards-grid"></div>
+        <hr class="ln-divider">
+
+        <div id="lnMockHistoryList" class="ln-mock-history">
+          <div class="ln-empty-state">
+            <div class="ln-empty-roundel">
+              <svg viewBox="0 0 100 100" aria-label="Trạm IELTS"><circle cx="50" cy="50" r="34" fill="none" stroke="#8B1518" stroke-width="12"/><rect x="8" y="43" width="84" height="14" rx="2.5" fill="#8B1518"/></svg>
+            </div>
+            <div>Chưa có bài thi nào.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: LUYỆN FORECAST ==================== -->
+      <section id="viewForecast" class="ln-view hidden">
+        <div class="ln-forecast-topbar">
+          <div class="ln-part-pills">
+            <button type="button" id="tabPart1Btn" class="ln-part-pill active" onclick="window.switchSpeakingPart(1)">Luyện Part 1</button>
+            <button type="button" id="tabPart2Btn" class="ln-part-pill" onclick="window.switchSpeakingPart(2)">Luyện Part 2</button>
+            <button type="button" id="tabPart3Btn" class="ln-part-pill" onclick="window.switchSpeakingPart(3)">Luyện Part 3</button>
+            <button type="button" id="tabCustomBtn" class="ln-part-pill" onclick="window.switchSpeakingPart('custom')">Câu Bạn thêm</button>
+          </div>
+
+          <div class="ln-forecast-filters">
+            <button type="button" id="btnHideAnswered" class="ln-filter-toggle" onclick="window.toggleHideAnswered()">
+              👁️ Ẩn câu đã trả lời
+            </button>
+            <div class="ln-search-box">
+              <span>🔍</span>
+              <input type="text" id="portalSearchInput" oninput="window.filterSpeakingCards()" placeholder="Tìm câu hỏi...">
+            </div>
+          </div>
+        </div>
+
+        <!-- Split 2 cột: Topic List (trái) + Question Cards (phải) -->
+        <div id="forecastSplitLayout" class="ln-forecast-split">
+          <aside class="ln-topic-sidebar" id="lnTopicSidebar"></aside>
+          <div class="ln-topic-content" id="portalCardsGrid"></div>
+        </div>
+
+        <!-- Tab Câu Bạn thêm -->
+        <div id="customQuestionsLayout" class="ln-custom-layout hidden">
+          <div class="ln-custom-top">
+            <button type="button" class="ln-btn-outline-pill" onclick="window.openAddQuestionModal()">
+              + Thêm câu hỏi
+            </button>
+            <span class="ln-custom-hint">Chỉ nhập <b>Câu hỏi</b>, để hệ thống có bối cảnh và chấm điểm câu trả lời của bạn.</span>
+          </div>
+          <div id="customQuestionsList" class="ln-custom-list"></div>
+        </div>
+      </section>
+
     </main>
   </div>
 
-  <!-- ==================== MÀN HÌNH 2: WORKSPACE PHÒNG LUYỆN NÓI ==================== -->
-  <div id="workspaceScreen" class="hidden">
-    <div class="s-container">
-      <!-- Header Workspace -->
-      <div class="spk-workspace-header">
-        <button type="button" onclick="window.backToPortalSpeaking()" class="btn-3d btn-3d-white" style="padding: 9px 18px; font-size: 13.5px;">
-          ← Quay lại kho đề Speaking
-        </button>
-        <span class="part-tag" id="currentPartTag">Part 1</span>
+  <!-- ==================== VIEW 4: PHÒNG THI THEO CHỦ ĐỀ / THI THỬ (FULLSCREEN) ==================== -->
+  <div id="viewTakeTest" class="ln-fullscreen-overlay hidden">
+    <!-- Pre-test Setup -->
+    <div id="takeTestSetup" class="ln-test-card">
+      <h2 class="ln-test-title" id="ttSetupTitle">Luyện PART 1</h2>
+      <div class="ln-test-setup-body">
+        <div class="ln-test-q-list" id="ttSetupQuestions"></div>
+        <div class="ln-test-voice-box">
+          <label class="ln-voice-label">Giọng giám khảo</label>
+          <div class="ln-voice-row">
+            <button type="button" class="ln-play-circle" onclick="window.previewExaminerVoice()" title="Nghe thử giọng giám khảo">▶</button>
+            <select id="ttVoiceSelect" class="ln-voice-select"></select>
+          </div>
+        </div>
+      </div>
+      <div class="ln-test-footer">
+        <button type="button" class="ln-btn-white-pill" onclick="window.exitTakeTest(true)">Thoát</button>
+        <button type="button" class="ln-btn-primary" onclick="window.beginTakeTest()">Bắt Đầu</button>
+      </div>
+    </div>
+
+    <!-- Active Test Screen -->
+    <div id="takeTestActive" class="ln-test-card hidden">
+      <div class="ln-test-active-top">
+        <div class="ln-test-progress-info">
+          <span class="ln-test-part-badge" id="ttActivePartLabel">PART 1</span>
+          <span id="ttActiveStepLabel">Câu 1/4</span>
+          <div id="ttActiveDots" class="ln-test-dots"></div>
+        </div>
+        <button type="button" class="ln-btn-white-pill" onclick="window.confirmExitTest()">Thoát</button>
       </div>
 
-      <!-- Đề bài Card -->
-      <div class="prompt-card">
-        <div class="prompt-card-header">
-          <span class="prompt-badge-title">Đề bài & Hướng dẫn trả lời</span>
+      <!-- Part 2 Prep Layout -->
+      <div id="ttPart2Body" class="ln-tt-p2-grid hidden">
+        <div class="ln-tt-cuecard" id="ttCueCardBox"></div>
+        <textarea id="ttPart2Notes" class="ln-tt-notes" placeholder="Ghi chú ở đây..."></textarea>
+      </div>
+
+      <!-- Part 1 / 3 Question Body -->
+      <div id="ttPart13Body" class="ln-tt-p13-body">
+        <p class="ln-tt-instruction">*Trả lời câu hỏi, sau đó nhấn <b>Ghi nhận câu trả lời</b> để sang câu tiếp theo.</p>
+        <div class="ln-tt-controls-mini" id="ttMiniControls">
+          <button type="button" class="ln-mini-pill" onclick="window.replayCurrentQuestion()">🔊 Nghe lại</button>
+          <button type="button" class="ln-mini-pill" onclick="window.toggleShowTestQuestion()">Aa Hiện câu hỏi</button>
         </div>
-        <div class="prompt-box">
-          <div class="prompt-heading">IELTS SPEAKING PROMPT:</div>
-          <div id="promptDisplayArea" class="prompt-text">Vui lòng chọn đề bài...</div>
-          <textarea id="customPromptInput" class="custom-prompt-input" rows="4" placeholder="Dán toàn bộ câu hỏi Speaking của em vào đây..." style="display:none;"></textarea>
+        <div id="ttRevealedQuestion" class="ln-tt-revealed-q hidden"></div>
+      </div>
+
+      <div class="ln-test-active-bottom">
+        <div id="ttExaminerSpeakingState" class="ln-tt-state-center">
+          <span class="ln-examiner-wave">▮▮▮</span> Giám khảo đang nói...
         </div>
 
-        <!-- Thanh mở hướng dẫn và bấm giờ tự lực -->
-        <div class="guide-actions-bar">
-          <button type="button" id="btnToggleGuide" class="btn-guide-toggle" onclick="toggleGuide()">
-            📖 MỞ HƯỚNG DẪN CHI TIẾT (GỢI Ý & TỪ VỰNG)
+        <div id="ttPrepState" class="ln-tt-prep-bar hidden">
+          <span>Đang có <b id="ttPrepTimer">60</b> giây để ghi chú...</span>
+          <button type="button" class="ln-btn-white-pill" onclick="window.finishPart2Prep()">Đã chuẩn bị xong</button>
+        </div>
+
+        <div id="ttRecordingState" class="ln-tt-rec-bar hidden">
+          <div class="ln-rec-dot-label"><span class="ln-red-dot"></span> Đang ghi âm...</div>
+          <div class="ln-rec-timer-ring" id="ttRecTimer">0s</div>
+          <button type="button" class="ln-btn-primary" onclick="window.submitTestAnswer()">
+            Ghi nhận câu trả lời <span class="ln-kbd">Space</span>
           </button>
-          <div id="selfRelianceBadge" class="self-reliance-badge clean">
-            🟢 Tự lực (<span id="timerCount">0</span>s / tối đa 20s)
-          </div>
-        </div>
-
-        <!-- Hộp gợi ý ẩn -->
-        <div id="guideContentBox" class="guide-content-box" style="display:none;">
-          <div class="guide-section">
-            <strong style="color: #0284C7;">💡 Ý tưởng & Chiến lược phản xạ:</strong>
-            <p id="guideIdeasText" style="margin: 4px 0 0 0; color: var(--text-main);">Chưa có hướng dẫn cho đề này.</p>
-          </div>
-          <div class="guide-section">
-            <strong style="color: #D97706;">🚀 Từ vựng & Collocations đắt giá:</strong>
-            <ul id="guideVocabList" class="guide-vocab-list"></ul>
-          </div>
-          <div class="guide-section">
-            <strong style="color: #16A34A;">📝 Dàn ý tham khảo nhanh:</strong>
-            <pre id="guideOutlineText" class="guide-outline"></pre>
-          </div>
         </div>
       </div>
+    </div>
 
-      <!-- Khu vực thu âm & Speech-to-Text Duolingo 3D -->
-      <div class="record-box">
-        <button type="button" id="recBtn" class="rec-btn" onclick="toggleRecording()">
-          <span id="recIcon">🎙️</span> <span id="recText">Bắt đầu ghi âm & nói tiếng Anh (1 lần cho toàn bộ câu)</span>
-        </button>
-        <p class="rec-tip">
-          ⚡ Tích hợp <b>Web Speech API</b>: Trả lời liên tục, bài nói sẽ tự ký âm trực tiếp vào ô bên dưới.
-        </p>
-        <div id="audioContainer" class="audio-container" style="display:none;">
-          <audio id="audioPreview" controls style="margin: 0 auto; display: block;"></audio>
+    <!-- Modal xác nhận thoát -->
+    <div id="ttExitModal" class="ln-modal-backdrop hidden">
+      <div class="ln-modal-box" style="max-width: 380px; text-align: center;">
+        <h3 style="margin: 0 0 18px 0; font-size: 18px; font-weight: 800;">Dừng luyện tập?</h3>
+        <button type="button" class="ln-btn-primary" style="width: 100%; margin-bottom: 12px;" onclick="window.closeExitTestModal()">Thi tiếp</button>
+        <button type="button" class="ln-btn-text-danger" onclick="window.exitTakeTest(true)">Thoát hẳn</button>
+        <div style="font-size: 12px; color: #64748B; margin-top: 6px;">Câu đã trả lời vẫn được lưu</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 5: MÀN HÌNH LUYỆN & SỬA TỪNG CÂU (QUESTION-ANSWER) ==================== -->
+  <div id="viewQuestionAnswer" class="ln-qa-page hidden">
+    <!-- Top Header + Breadcrumb -->
+    <header class="ln-qa-header">
+      <div class="ln-qa-header-inner">
+        <div class="ln-brand" onclick="window.backToPortalSpeaking()">
+          <svg class="ln-brand-logo-svg" viewBox="0 0 100 100" aria-label="Trạm IELTS">
+            <circle cx="50" cy="50" r="34" fill="none" stroke="#8B1518" stroke-width="12"/>
+            <rect x="8" y="43" width="84" height="14" rx="2.5" fill="#8B1518"/>
+          </svg>
+          <div class="ln-brand-text-wrap">
+            <span class="ln-brand-name">TRẠM IELTS</span>
+            <span class="ln-brand-sub">Speaking Studio</span>
+          </div>
         </div>
-      </div>
-
-      <!-- Bản Ký Âm -->
-      <div class="input-group">
-        <label for="speechTranscript" class="spk-input-label">Bản ký âm câu trả lời của em (Transcript - có thể gõ hoặc sửa tự do):</label>
-        <textarea id="speechTranscript" rows="6" class="spk-textarea" placeholder="Bấm nút đỏ ghi âm để nói, hoặc gõ/dán trực tiếp toàn bộ bài nói tiếng Anh của em vào đây..."></textarea>
-      </div>
-
-      <!-- Actions -->
-      <div class="btn-container">
-        <button type="button" id="btnStartGrading" class="btn-3d btn-3d-gold" style="flex: 1; padding: 14px; font-size: 15.5px;" onclick="startGrading()">
-          GIÁO VIÊN BẮT ĐẦU CHẤM SPEAKING &rarr;
-        </button>
-        <button type="button" id="btnPrintReport" class="btn-3d btn-3d-white" style="display:none; padding: 14px 22px; font-size: 14px;" onclick="window.print()">
-          Xuất Báo Cáo (PDF) ↑
+        <button type="button" class="ln-btn-white-pill" onclick="window.backToPortalSpeaking()">
+          ← Quay lại danh sách
         </button>
       </div>
+    </header>
 
-      <div id="status-bar"></div>
+    <div class="ln-qa-breadcrumb">
+      <span class="ln-bc-link" onclick="window.navigateFromQa('home')">🏠 Trang chủ</span>
+      <span>&rsaquo;</span>
+      <span class="ln-bc-link" onclick="window.navigateFromQa('forecast')">💬 Luyện Forecast</span>
+      <span>&rsaquo;</span>
+      <span id="currentPartTag" class="ln-bc-part">PART 1</span>
+      <span>&rsaquo;</span>
+      <span id="qaBreadcrumbQuestion" class="ln-bc-q">▶ Câu hỏi</span>
+    </div>
 
-      <!-- Kết Quả Chấm 2 Tầng -->
-      <div id="result-box">
-        <div class="color-legend">
-          <div class="legend-item"><span class="badge-dot" style="background:#334155;"></span> Chữ thường: Em nói thực tế</div>
-          <div class="legend-item"><span class="badge-dot" style="background:#DC2626;"></span> <del class="err">Gạch đỏ:</del> Lỗi sai / Phát âm nhầm</div>
-          <div class="legend-item"><span class="badge-dot" style="background:#16A34A;"></span> <ins class="fix">Xanh lá:</ins> Sửa đúng chuẩn tự nhiên</div>
-          <div class="legend-item"><span class="badge-dot" style="background:#EAB308;"></span> <mark class="vocab">Vàng:</mark> Collocation / Idiom Band 8.0+</div>
-          <div class="legend-item"><span class="badge-dot" style="background:#9333EA;"></span> <span class="teacher-note">Tím: Lưu ý phản xạ</span></div>
+    <!-- Main 2-Column Studio -->
+    <div class="ln-qa-container">
+      <!-- Thanh chuyển câu khi xem kết quả Thi thử / Luyện Topic -->
+      <div id="lnTestReviewBar" class="ln-test-review-bar hidden"></div>
+
+      <div class="ln-qa-grid">
+
+        <!-- CỘT TRÁI: CÂU HỎI + AUDIO + ĐIỂM + SỬA LỖI NGỮ PHÁP -->
+        <div class="ln-col-left">
+          <!-- Box câu hỏi hiện tại (gọn đẹp) -->
+          <div class="ln-card ln-qa-prompt-card">
+            <div class="ln-qa-prompt-top">
+              <span class="ln-qa-q-label">CÂU HỎI ĐANG LUYỆN</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button type="button" class="ln-mini-pill" onclick="window.speakCurrentQaPrompt()">🔊 Nghe câu hỏi</button>
+                <button type="button" class="ln-mini-pill" onclick="window.toggleGuide()">💡 Gợi ý &amp; Từ vựng</button>
+              </div>
+            </div>
+            <div id="promptDisplayArea" class="ln-qa-prompt-text">Đang tải câu hỏi...</div>
+
+            <!-- Hộp gợi ý ẩn -->
+            <div id="guideContentBox" class="ln-guide-box" style="display:none;">
+              <div><b>💡 Ý tưởng:</b> <span id="guideIdeasText"></span></div>
+              <div style="margin-top:6px;"><b>🚀 Từ vựng:</b></div>
+              <ul id="guideVocabList" style="margin:4px 0 0 18px; padding:0;"></ul>
+              <pre id="guideOutlineText" class="ln-guide-outline"></pre>
+            </div>
+          </div>
+
+          <div id="status-bar" class="ln-status-bar"></div>
+
+          <!-- Thẻ Kết Quả Chấm Điểm (giống ảnh Luyện Nói) -->
+          <div id="lnScoreCard" class="ln-card ln-score-card">
+            <div class="ln-audio-top">
+              <div class="ln-audio-row">
+                <button type="button" id="lnPlayBtn" class="ln-play-btn" onclick="window.toggleLnAudio()" title="Nghe lại bài nói">▶</button>
+                <div class="ln-waveform" id="lnWaveform"></div>
+                <span class="ln-duration" id="lnDuration">0:00 / 0:00</span>
+              </div>
+              <div class="ln-overall-badge" id="lnOverallBadge">-</div>
+            </div>
+
+            <div class="ln-criteria-row">
+              <div class="ln-crit-pill">Trôi chảy <span class="ln-crit-score" id="lnScoreFluency">-</span></div>
+              <div class="ln-crit-pill">Từ vựng <span class="ln-crit-score" id="lnScoreLexical">-</span></div>
+              <div class="ln-crit-pill">Ngữ pháp <span class="ln-crit-score" id="lnScoreGrammar">-</span></div>
+              <div class="ln-crit-pill">Phát âm <span class="ln-crit-score" id="lnScorePron">-</span></div>
+            </div>
+
+            <div class="ln-transcript-diff" id="lnTranscriptDiff">
+              <span style="color:#64748B;">Bấm nút <b>"Ghi âm ngay [Space]"</b> bên dưới để trả lời câu hỏi này và nhận chấm điểm chi tiết từng lỗi ngữ pháp &amp; phát âm IPA!</span>
+            </div>
+
+            <div class="ln-tap-hint">▷ Chạm một từ để nghe lại phát âm chuẩn</div>
+
+            <div class="ln-improve-note" id="lnImproveNote" style="display:none;"></div>
+          </div>
+
+          <!-- Box lời khuyên & Quick Links -->
+          <div id="lnAdviceCard" class="ln-card ln-advice-card" style="display:none;">
+            <div class="ln-advice-header">
+              <span class="ln-advice-icon">🔧</span>
+              <span class="ln-advice-pill" id="lnMainAdvice">Tập trung sửa hết lỗi nha :)</span>
+            </div>
+            <div class="ln-advice-sub" id="lnSubAdvice">
+              ⓘ Trả lời <b>KHÔNG MẮC LỖI</b> là yếu tố quan trọng nhất để lên band á :)
+            </div>
+            <div class="ln-quick-links">
+              <button type="button" class="ln-link-btn" onclick="window.toggleDetailedMarkdownBox(true)">Mở rộng ý tưởng</button>
+              <button type="button" class="ln-link-btn" onclick="window.focusPronunciationBox()">Cải thiện phát âm</button>
+              <button type="button" class="ln-link-btn" onclick="window.toggleDetailedMarkdownBox(true)">Cải thiện câu</button>
+            </div>
+          </div>
+
+          <!-- Audio preview & Manual Transcript Drawer (có thể thu/mở) -->
+          <div id="audioContainer" style="display:none;"><audio id="audioPreview" controls style="width:100%;"></audio></div>
+          <div id="manualTranscriptDrawer" class="ln-card" style="display:none;">
+            <label for="speechTranscript" style="font-size:12.5px; font-weight:800; color:#475569; display:block; margin-bottom:6px;">
+              Bản ký âm (Transcript — em có thể sửa hoặc gõ tay rồi bấm Chấm lại):
+            </label>
+            <textarea id="speechTranscript" rows="4" class="ln-manual-textarea" placeholder="Bấm Ghi âm ngay để nói hoặc gõ câu trả lời tiếng Anh vào đây..."></textarea>
+            <div style="display:flex; gap:8px; margin-top:8px; justify-content:flex-end;">
+              <button type="button" id="btnStartGrading" class="ln-btn-primary" style="padding:8px 18px; font-size:13px;" onclick="window.startGrading()">Chấm bài này →</button>
+            </div>
+          </div>
+
+          <!-- Báo cáo chi tiết 2 tầng (thu gọn mặc định để giữ giao diện gọn như Luyện Nói) -->
+          <div id="result-box" class="ln-card" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <b style="color:#4F46E5;">📑 Phân tích chi tiết 2 tầng (Band 8.0+)</b>
+              <button type="button" id="btnPrintReport" class="ln-mini-pill" onclick="window.print()">🖨️ Xuất PDF</button>
+            </div>
+            <div id="result-content"></div>
+          </div>
         </div>
-        <div id="result-content"></div>
+
+        <!-- CỘT PHẢI: AI HỖ TRỢ + GIẢI THÍCH ĐIỂM PHÁT ÂM IPA + LUYỆN PHÁT ÂM -->
+        <div class="ln-col-right">
+          <div class="ln-card ln-helper-card">
+            <div class="ln-tabs-header">
+              <button type="button" class="ln-tab-btn active" id="lnTabAiBtn" onclick="window.switchLnRightTab('ai')">AI hỗ trợ</button>
+              <button type="button" class="ln-tab-btn" id="lnTabDetailBtn" onclick="window.switchLnRightTab('history')">Lịch sử (<span id="lnAttemptCountBadge">0</span>)</button>
+            </div>
+
+            <!-- Tab 1: Giải thích điểm phát âm IPA -->
+            <div id="lnTabAiContent" class="ln-tab-body">
+              <div class="ln-pron-box-title">Giải thích điểm phát âm</div>
+              <div class="ln-pron-transcript" id="lnPronTranscript">
+                Sau khi ghi âm &amp; chấm điểm, từng từ phát âm sai nhẹ (vàng) và sai nặng kèm phiên âm <b>/IPA/</b> (đỏ) sẽ hiển thị chi tiết tại đây.
+              </div>
+              <div class="ln-pron-legend">
+                <span class="ln-legend-item"><span class="ln-dot-yellow"></span> Lỗi nhẹ</span>
+                <span class="ln-legend-item"><span class="ln-dot-red"></span> Lỗi nặng</span>
+              </div>
+              <div id="lnWordTipBanner" class="ln-word-tip-banner" style="display:none;"></div>
+            </div>
+
+            <!-- Tab 2: Lịch sử các lần nói -->
+            <div id="lnTabHistoryContent" class="ln-tab-body" style="display:none;">
+              <div id="spkPastAttemptsBar" class="ln-attempts-list">
+                Chưa có lần luyện nào cho câu hỏi này.
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Nút công cụ AI -->
+          <div class="ln-tools-grid">
+            <button type="button" class="ln-tool-btn" onclick="window.showLnHelperModal('sample')">Cho mình câu mẫu</button>
+            <button type="button" class="ln-tool-btn" onclick="window.showLnHelperModal('vocab')">Từ vựng chủ đề</button>
+            <button type="button" class="ln-tool-btn" onclick="window.showLnHelperModal('note')" style="grid-column: span 2;">📝 Ghi chú - tạo câu mẫu</button>
+          </div>
+
+          <div id="lnHelperOutputBox" class="ln-helper-output" style="display:none;"></div>
+
+          <!-- Thanh Luyện phát âm -->
+          <div class="ln-pron-practice-bar">
+            <input type="text" id="lnPracticeWordInput" class="ln-practice-input" placeholder="Nhập từ/cụm từ để luyện phát âm">
+            <button type="button" class="ln-practice-btn" onclick="window.practiceCustomWord()">Luyện phát âm</button>
+            <button type="button" class="ln-practice-mic-btn" id="lnPracticeMicBtn" onclick="window.testPronunciationMic()" title="Đọc thử để kiểm tra">🎙️</button>
+          </div>
+          <div id="lnPracticeFeedback" class="ln-practice-feedback" style="display:none;"></div>
+
+          <!-- Điều hướng câu trước / sau trong Topic -->
+          <div class="ln-topic-nav-bar">
+            <button type="button" class="ln-topic-nav-btn" onclick="window.navigateQaQuestion(-1)">&lsaquo;</button>
+            <div class="ln-topic-nav-center">
+              <span class="ln-topic-nav-label">Topic</span>
+              <span id="lnNavTopicName" class="ln-topic-nav-text">...</span>
+            </div>
+            <button type="button" class="ln-topic-nav-btn" onclick="window.navigateQaQuestion(1)">&rsaquo;</button>
+          </div>
+        </div>
+
       </div>
+    </div>
+
+    <!-- Bottom Sticky Record Bar -->
+    <div class="ln-qa-bottom-bar">
+      <button type="button" class="ln-mini-pill" onclick="window.toggleManualTranscript()">⌨️ Nhập / Sửa text</button>
+      <button type="button" id="recBtn" class="ln-record-main-btn" onclick="window.toggleRecording()">
+        <span id="recIcon">🎙️</span>
+        <span id="recText">Ghi âm ngay</span>
+        <span class="ln-kbd">Space</span>
+      </button>
+      <button type="button" class="ln-mini-pill" onclick="window.toggleDetailedMarkdownBox()">📑 Chi tiết 2 tầng</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS PHỤ (THÊM CÂU HỎI / SỔ TỪ VỰNG / PHÁT ÂM) ==================== -->
+  <div id="lnGenericModal" class="ln-modal-backdrop hidden">
+    <div class="ln-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 id="lnModalTitle" style="margin:0; font-size:17px; font-weight:900;">Modal</h3>
+        <button type="button" onclick="window.closeLnModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <div id="lnModalBody"></div>
     </div>
   </div>
 

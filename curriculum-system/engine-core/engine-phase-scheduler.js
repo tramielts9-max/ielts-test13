@@ -60,9 +60,7 @@ export class EnginePhaseScheduler {
     const reviewInterval = quota.review_interval_days || 3;
 
     // 1. Phân loại hàng đợi bài tập chi tiết, bao gồm cả các Đốt Video Lý thuyết
-    const qTheoryGrammar = [];
-    const qRemedialGrammar = [];
-    const qStandardGrammar = [];
+    const qGrammarRaw = [];
     const qVocab = [];
     const qTheoryReading = [];
     const qRemedialReading = [];
@@ -103,9 +101,7 @@ export class EnginePhaseScheduler {
       };
 
       if (d === 'GRAMMAR') {
-        if (isTheory) qTheoryGrammar.push(nWithBenefit);
-        else if (node.isRemedial) qRemedialGrammar.push(nWithBenefit);
-        else qStandardGrammar.push(nWithBenefit);
+        qGrammarRaw.push(nWithBenefit);
       } else if (d === 'READING' || d === 'PRE_READING') {
         if (isTheory) {
           qTheoryReading.push(nWithBenefit);
@@ -162,8 +158,58 @@ export class EnginePhaseScheduler {
 
     const qOfficialListening = [...qRemedialListening, ...qNormalListening];
 
-    // Gom hàng đợi Grammar: VIDEO LÝ THUYẾT & BÀI CỨU XẾP ĐẦU TIÊN
-    const qGrammar = [...qTheoryGrammar, ...qRemedialGrammar, ...qStandardGrammar];
+    // Gom hàng đợi Grammar theo từng CẶP CHỦ ĐIỂM (Lý thuyết -> Bài tập đi liền nhau)
+    // Ưu tiên các cặp có lỗi sai Diagnostic (isRemedial) lên đầu Chặng 1, không tách rời toàn bộ lý thuyết khỏi bài tập
+    const getGrammarTopicKey = (node) => {
+      const gTag = (node.tags || []).find(t => String(t).toUpperCase().startsWith('G_'));
+      if (gTag) return `TAG_${String(gTag).toUpperCase()}`;
+      const urlMatch = String(node.url || '').match(/[?&]tense=([^&]+)/i);
+      if (urlMatch && urlMatch[1]) return `TENSE_${urlMatch[1].toUpperCase()}`;
+      return `ID_${String(node.id || '').toUpperCase()}`;
+    };
+
+    const grammarGroups = new Map();
+    const standaloneTheoryVideos = [];
+
+    qGrammarRaw.forEach((node, idx) => {
+      const isVideoOnly = !!node.isTheoryVideo && !String(node.url || '').includes('grammar/lesson-g.html');
+      const topicKey = getGrammarTopicKey(node);
+      if (isVideoOnly && topicKey.startsWith('ID_')) {
+        standaloneTheoryVideos.push(node);
+        return;
+      }
+      if (!grammarGroups.has(topicKey)) {
+        grammarGroups.set(topicKey, {
+          key: topicKey,
+          orderIndex: idx,
+          hasRemedial: false,
+          nodes: []
+        });
+      }
+      const grp = grammarGroups.get(topicKey);
+      if (node.isRemedial) grp.hasRemedial = true;
+      grp.nodes.push(node);
+    });
+
+    const sortedGroups = Array.from(grammarGroups.values()).sort((a, b) => {
+      if (a.hasRemedial !== b.hasRemedial) return a.hasRemedial ? -1 : 1;
+      return a.orderIndex - b.orderIndex;
+    });
+
+    const qGrammar = [...standaloneTheoryVideos];
+    sortedGroups.forEach(grp => {
+      // Trong mỗi chủ điểm: Lý thuyết (Video -> Bài lý thuyết web) luôn đứng ngay trước Bài tập
+      grp.nodes.sort((a, b) => {
+        const rank = (n) => {
+          if (n.isTheoryVideo) return 0;
+          if (n.type === 'THEORY') return 1;
+          if (n.isRemedial) return 2;
+          return 3;
+        };
+        return rank(a) - rank(b);
+      });
+      qGrammar.push(...grp.nodes);
+    });
 
     // Kho lưu trữ đề thi đã học để phục vụ Vòng lặp Ôn tập Spaced Repetition (ưu tiên Cam & Full Collection P2/P3)
     const camAndFullReviewPool = [...qCamReading, ...qCollectionReading].filter(n => !n.isTheoryVideo);

@@ -1,216 +1,216 @@
 {
-  "title": "Bài sưu tầm 108 - Passage 1: The Antikythera Mechanism",
+  "title": "Bài sưu tầm 108 - Passage 1: The History and Evolution of Papermaking",
   "answers": {
-    "q1": "shelter",
-    "q2": "block",
-    "q3": "astrolabe",
-    "q4": "crank",
-    "q5": [
-      "colour",
-      "color"
-    ],
-    "q6": "games",
-    "q7": "tomography",
-    "q8": "FALSE",
-    "q9": "FALSE",
-    "q10": "FALSE",
-    "q11": "TRUE",
-    "q12": "FALSE",
-    "q13": "TRUE"
+    "q1": "FALSE",
+    "q2": "FALSE",
+    "q3": "TRUE",
+    "q4": "TRUE",
+    "q5": "FALSE",
+    "q6": "TRUE",
+    "q7": "rags",
+    "q8": "starch",
+    "q9": "waterwheels",
+    "q10": "watermarks",
+    "q11": "wood",
+    "q12": "acid",
+    "q13": "gelatin"
   },
-  "passageHtml": "<h2>PASSAGE 108</h2><h3>The Antikythera Mechanism</h3><p><strong>Paragraph 1.</strong> In the spring of 1900, a crew of Greek sponge divers returning from North Africa encountered a severe Mediterranean storm and <span class=\"hl\" id=\"hl-q1\" data-q=\"[Q1]\">dropped anchor to seek <span class=\"kw\">shelter</span> off the barren rocky coast of Antikythera</span>, a small island situated between Crete and the Peloponnese. Once the gale subsided, diver Elias Stadiatis plunged forty-five metres beneath the surface to explore the uncharted seabed. Instead of a bed of sponges, he <span class=\"hl\" id=\"hl-q8\" data-q=\"[Q8]\">resurfaced in a state of terror, babbling about a seabed strewn with corpses and decaying bronze monsters</span>. He had stumbled upon the remnants of an immense ancient Roman galley that had foundered during the first century BCE, its hull packed with luxury Greek statuary, glass vessels, and ornamental ceramics intended for the Italian aristocracy.</p><p><strong>Paragraph 2.</strong> Over the next twelve months, Greek naval vessels and civilian divers conducted one of history's first major underwater archaeological salvage operations. Among the crates of recovered marble figures and bronze sculptures unloaded at the National Archaeological Museum in Athens was an unremarkable, <span class=\"hl\" id=\"hl-q2\" data-q=\"[Q2]\">calcified green <span class=\"kw\">block</span> of bronze and petrified timber</span> that had been retrieved from the bilge mud. <span class=\"hl\" id=\"hl-q9\" data-q=\"[Q9]\">For months, this corroded mass sat neglected in the museum courtyard. However, in May 1902, the block dried out and split open. Archaeologist Valerios Stais noticed a gear wheel</span> with miniature, precisely machined triangular teeth embedded deep inside the matrix.</p><p><strong>Paragraph 3.</strong> The discovery immediately ignited scientific controversy. In the early twentieth century, conventional historical doctrine held that complex differential clockwork had originated in medieval Western Europe no earlier than the fourteenth century CE. Many historians dismissed Stais's claims, <span class=\"hl\" id=\"hl-q3\" data-q=\"[Q3]\">arguing that the gear was an intrusive artifact, perhaps a modern celestial <span class=\"kw\">astrolabe</span></span> dropped accidentally by a passing fishing vessel centuries after the Roman shipwreck.</p><p><strong>Paragraph 4.</strong> The true nature of the artifact, now termed the Antikythera Mechanism, remained an enigma until the 1970s, when British physicist Derek de Solla Price performed the first radiological imaging on the calcified fragments. <span class=\"hl\" id=\"hl-q11\" data-q=\"[Q11]\">Price revealed that the machine was not an astrolabe, but a sophisticated astronomical computer containing at least thirty distinct gear wheels</span> <span class=\"hl\" id=\"hl-q4\" data-q=\"[Q4]\">driven by a single manual <span class=\"kw\">crank</span></span>. By rotating this drive mechanism, the operator could compute and display the future positions of the Sun, the Moon, and <span class=\"hl\" id=\"hl-q10\" data-q=\"[Q10]\">the five planets known in classical antiquity (Mercury, Venus, Mars, Jupiter, and Saturn)</span> on a set of dials on the front casing.</p><p><strong>Paragraph 5.</strong> In 2005, an international scientific collaboration <span class=\"hl\" id=\"hl-q7\" data-q=\"[Q7]\">brought an eight-tonne microfocus X-ray <span class=\"kw\">tomography</span> scanner to Athens</span> to peer through the corroded bronze with unprecedented resolution. The three-dimensional imaging decoded thousands of microscopic Greek inscriptions etched onto the inner plates, confirming the presence of complex cyclical dials on the rear casing. One prominent dial tracked the nineteen-year Metonic cycle used to synchronise solar and lunar calendars. Another calibrated the Saros cycle—an eighteen-year astronomical sequence capable of forecasting future eclipses, complete with glyphs <span class=\"hl\" id=\"hl-q5\" data-q=\"[Q5]\">predicting the exact hour, direction, and even the atmospheric <span class=\"kw\">colour</span> of the obscured lunar disc</span>. A subsidiary dial tracked the four-year Olympiad cycle, <span class=\"hl\" id=\"hl-q6\" data-q=\"[Q6]\">establishing the dates for the Panhellenic athletic <span class=\"kw\">games</span></span> across ancient Greece.</p><p><strong>Paragraph 6.</strong> Historical texts had long hinted at such mechanical wonders, <span class=\"hl\" id=\"hl-q12\" data-q=\"[Q12]\">with the Roman orator Cicero describing a bronze planetarium constructed by Archimedes in the third century BCE</span>. The Antikythera Mechanism proved that classical Hellenistic engineering had achieved an astonishing level of mechanical sophistication, <span class=\"hl\" id=\"hl-q13\" data-q=\"[Q13]\">which subsequently vanished entirely during the collapse of the Roman Empire, leaving no technological equal for well over a millennium</span>.</p>",
+  "passageHtml": "<h2>READING PASSAGE 1 — TEST 108</h2><h3>The History and Evolution of Papermaking</h3><p><strong>Paragraph 1.</strong> Long before paper became the primary medium for human knowledge, ancient civilizations recorded their thoughts on clay tablets, papyrus scrolls, and animal parchments. While papyrus was created by weaving strips of a Nile reed and parchment was manufactured from treated animal skins, true paper is defined as a thin sheet formed by the felting of disintegrated plant fibres on a screen from a water suspension. This revolutionary invention originated in China during the Han Dynasty, traditionally attributed to the court eunuch Cai Lun in 105 CE. Cai Lun synthesized a pliable writing material by macerating mulberry bark, hemp waste, <span class=\"hl\" id=\"hl-q7\" data-q=\"[Q7]\">and discarded textile <span class=\"kw\">rags</span></span> in water, before pressing the resulting pulp flat and drying it in the sun. <span class=\"hl\" id=\"hl-q1\" data-q=\"[Q1]\">This new material was lightweight, cheap to produce, and rapidly replaced bulky bamboo strips as the preferred administrative substrate across Imperial China</span>.</p><p><strong>Paragraph 2.</strong> The secret of papermaking remained closely guarded within East Asia for centuries, spreading to Korea and Japan before moving westward along the Silk Road. A dramatic turning point occurred in 751 CE following the Battle of Talas, fought between the Abbasid Caliphate and the Tang Dynasty near modern-day Kazakhstan. Arab forces captured skilled Chinese artisans, who disclosed the secrets of paper production to their captors. <span class=\"hl\" id=\"hl-q2\" data-q=\"[Q2]\">In the Islamic hub of Samarkand, papermakers refined the process by substituting mulberry bark with abundant linen rags</span> and introducing <span class=\"hl\" id=\"hl-q8\" data-q=\"[Q8]\">a coating of plant <span class=\"kw\">starch</span> to smooth the paper surface</span> and prevent liquid ink from feathering into the porous fibres. The resulting high-quality sheets facilitated a golden age of Islamic scholarship, permitting the mass copying of scientific, mathematical, and philosophical manuscripts.</p><p><strong>Paragraph 3.</strong> Paper entered Western Europe through Islamic Spain and Sicily in the eleventh and twelfth centuries, though European scribes initially viewed the material with skepticism, preferring traditional parchment. However, Italian artisans in the town of Fabriano introduced critical industrial innovations during the late thirteenth century that transformed the industry. <span class=\"hl\" id=\"hl-q9\" data-q=\"[Q9]\">They mechanized the pulping process by harnessing water-driven <span class=\"kw\">waterwheels</span></span> to operate heavy wooden trip hammers, drastically reducing labor costs. Furthermore, Fabriano papermakers <span class=\"hl\" id=\"hl-q3\" data-q=\"[Q3]\">substituted plant starch with animal <span class=\"hl\" id=\"hl-q13\" data-q=\"[Q13]\"><span class=\"kw\">gelatin</span></span> sizing derived from slaughterhouse by-products, rendering the paper far more resistant to moisture</span> and insect damage. To distinguish their superior products from inferior competitors, <span class=\"hl\" id=\"hl-q10\" data-q=\"[Q10]\">Italian makers created translucent <span class=\"kw\">watermarks</span></span> by sewing shaped copper wires onto the wire drying moulds, creating the world's first industrial trademarks.</p><p><strong>Paragraph 4.</strong> The invention of Johannes Gutenberg's movable-type printing press around 1440 unleashed an exponential surge in paper demand across Europe. For the next three centuries, the primary constraint on paper production was the supply of cotton and linen rags. Rags were so intensely sought after that European nations enacted strict export bans on old textiles. By the mid-nineteenth century, the rag shortage reached crisis proportions, prompting inventors to seek alternative raw materials. In 1843, German inventor Friedrich Gottlob Keller <span class=\"hl\" id=\"hl-q4\" data-q=\"[Q4]\"><span class=\"hl\" id=\"hl-q11\" data-q=\"[Q11]\">developed a mechanical grinder capable of extracting fibers directly from solid <span class=\"kw\">wood</span></span></span>. This transition from rags to tree-derived wood pulp democratized reading material worldwide, reducing book production costs to a fraction of their former price.</p><p><strong>Paragraph 5.</strong> However, early industrial wood-pulp paper harbored a hidden chemical flaw. <span class=\"hl\" id=\"hl-q12\" data-q=\"[Q12]\">Manufacturers treated the raw pulp with alum and rosin sizing, which produced residual <span class=\"kw\">acid</span></span> within the paper matrix. Over time, <span class=\"hl\" id=\"hl-q5\" data-q=\"[Q5]\">this acidic compound reacted with ambient humidity, causing nineteenth- and twentieth-century books to yellow, crumble, and disintegrate on library shelves</span>. Modern paper chemistry has addressed this issue through the development of neutral or alkaline acid-free paper. Today, while digital technology has diminished paper consumption for routine correspondence, <span class=\"hl\" id=\"hl-q6\" data-q=\"[Q6]\">specialist archival paper remains irreplaceable for long-term legal, historical, and cultural preservation</span>.</p>",
   "groups": [
     {
       "id": "g1",
-      "type": "notes",
-      "skillTag": "NOTE_COMP",
-      "title": "Questions 1–7",
-      "instructions": "<i>Complete the notes below.<br>Choose <b>ONE WORD ONLY</b> from the passage for each answer.<br>Write your answers in boxes 1–7 on your answer sheet.</i>",
-      "noteTitle": "The Antikythera Mechanism",
+      "type": "tfng",
+      "skillTag": "TFNG",
+      "title": "Questions 1–6",
+      "instructions": "<i>Do the following statements agree with the information given in Reading Passage 108?<br>In boxes 1–6 on your answer sheet, write:<br><b>TRUE</b> – if the statement agrees with the information<br><b>FALSE</b> – if the statement contradicts the information<br><b>NOT GIVEN</b> – if there is no information on this</i>",
       "questionIds": [
         "q1",
         "q2",
         "q3",
         "q4",
         "q5",
-        "q6",
-        "q7"
-      ],
-      "template": "<p><b>Discovery and Initial Analysis</b></p><ul><li style=\"margin-bottom:10px;\">The shipwreck was discovered by sponge divers seeking <b>1.</b> {{q1}} during severe weather.</li><li style=\"margin-bottom:10px;\">The device initially went unnoticed because it looked like a corroded <b>2.</b> {{q2}} of metal and wood.</li><li style=\"margin-bottom:10px;\">Sceptics argued that the gears must have come from an <b>3.</b> {{q3}} lost by a later ship.</li></ul><p><b>Mechanical Structure and Functions</b></p><ul><li style=\"margin-bottom:10px;\">The device was set into motion by the user turning a single <b>4.</b> {{q4}} .</li><li style=\"margin-bottom:10px;\">A dial on the back casing enabled the user to predict the time and the <b>5.</b> {{q5}} of lunar eclipses.</li><li style=\"margin-bottom:10px;\">A secondary display showed the timing of athletic <b>6.</b> {{q6}} scheduled across ancient Greece.</li><li style=\"margin-bottom:10px;\">High-tech X-ray <b>7.</b> {{q7}} enabled researchers to read tiny Greek inscriptions buried inside the machine.</li></ul>"
+        "q6"
+      ]
     },
     {
       "id": "g2",
-      "type": "tfng",
-      "skillTag": "TFNG",
-      "title": "Questions 8–13",
-      "instructions": "<i>Do the following statements agree with the information given in Reading Passage 108?<br>In boxes 8–13 on your answer sheet, write:<br><b>TRUE</b> – if the statement agrees with the information<br><b>FALSE</b> – if the statement contradicts the information<br><b>NOT GIVEN</b> – if there is no information on this</i>",
+      "type": "table",
+      "skillTag": "TABLE_COMP",
+      "title": "Questions 7–13",
+      "instructions": "<i>Complete the table below.<br>Choose <b>ONE WORD ONLY</b> from the passage for each answer.<br>Write your answers in boxes 7–13 on your answer sheet.</i>",
       "questionIds": [
+        "q7",
         "q8",
         "q9",
         "q10",
         "q11",
         "q12",
         "q13"
-      ]
+      ],
+      "template": "<table><thead><tr><th>Historical Period / Region</th><th>Key Materials Used</th><th>Technical Innovations / Characteristics</th></tr></thead><tbody><tr><td><b>2nd Century China</b></td><td>Mulberry bark, hemp, and old <b>7.</b> {{q7}}</td><td>Paper was dried in the sun; replaced heavy bamboo strips.</td></tr><tr><td><b>8th Century Samarkand</b></td><td>Linen fibres coated with <b>8.</b> {{q8}}</td><td>Prevented ink from spreading; enhanced writing smoothness.</td></tr><tr><td><b>13th Century Italy</b></td><td>Animal <b>13.</b> {{q13}} sizing</td><td>Pulping powered by <b>9.</b> {{q9}} ; copper wires produced unique <b>10.</b> {{q10}} .</td></tr><tr><td><b>19th Century Europe</b></td><td>Pulp derived from <b>11.</b> {{q11}}</td><td>Lowered costs dramatically, but residual <b>12.</b> {{q12}} caused paper degradation over time.</td></tr></tbody></table>"
     }
   ],
   "questions": {
     "q1": {
       "num": 1,
-      "finalAnswer": "shelter",
-      "inputWidth": "110px",
+      "text": "Cai Lun's papermaking method took several centuries to spread across China.",
+      "finalAnswer": "FALSE",
       "highlightId": "hl-q1",
       "explanation": {
         "steps": [
-          "<b>Đoạn 1:</b> <i>\"...dropped anchor to seek shelter off the barren rocky coast...\"</i> | Distractors: sponges, gale.",
-          "<b>Từ cần điền:</b> <b>shelter</b>."
+          "<b>Đoạn 1:</b> Giấy được chấp nhận và thay thế thanh tre rất nhanh chóng (<i>\"rapidly replaced bulky bamboo strips\"</i>), mâu thuẫn trực tiếp với <i>\"took several centuries\"</i>.",
+          "<b>Kết luận:</b> <b>FALSE</b>."
         ]
       }
     },
     "q2": {
       "num": 2,
-      "finalAnswer": "block",
-      "inputWidth": "100px",
+      "text": "Craftsmen in Samarkand relied exclusively on mulberry tree bark to make paper.",
+      "finalAnswer": "FALSE",
       "highlightId": "hl-q2",
       "explanation": {
         "steps": [
-          "<b>Đoạn 2:</b> <i>\"...calcified green block of bronze and petrified timber...\"</i> | Distractors: mass, matrix.",
-          "<b>Từ cần điền:</b> <b>block</b>."
+          "<b>Đoạn 2:</b> <i>\"...substituting mulberry bark with abundant linen rags...\"</i> → Thợ thủ công ở Samarkand đã thay thế vỏ dâu tằm bằng vải lanh, mâu thuẫn với <i>\"exclusively on mulberry tree bark\"</i>.",
+          "<b>Kết luận:</b> <b>FALSE</b>."
         ]
       }
     },
     "q3": {
       "num": 3,
-      "finalAnswer": "astrolabe",
-      "inputWidth": "120px",
+      "text": "Italian papermakers used animal-based sizing to increase paper resistance to moisture.",
+      "finalAnswer": "TRUE",
       "highlightId": "hl-q3",
       "explanation": {
         "steps": [
-          "<b>Đoạn 3:</b> <i>\"...arguing that the gear was an intrusive artifact, perhaps a modern celestial astrolabe...\"</i> | Distractors: artifact, clockwork.",
-          "<b>Từ cần điền:</b> <b>astrolabe</b>."
+          "<b>Đoạn 3:</b> <i>\"...substituted plant starch with animal gelatin sizing... rendering the paper far more resistant to moisture...\"</i>",
+          "<b>Kết luận:</b> <b>TRUE</b>."
         ]
       }
     },
     "q4": {
       "num": 4,
-      "finalAnswer": "crank",
-      "inputWidth": "100px",
+      "text": "Friedrich Gottlob Keller invented a machine to extract papermaking fibres directly from trees.",
+      "finalAnswer": "TRUE",
       "highlightId": "hl-q4",
       "explanation": {
         "steps": [
-          "<b>Đoạn 4:</b> <i>\"...driven by a single manual crank.\"</i> | Distractors: drive, casing.",
-          "<b>Từ cần điền:</b> <b>crank</b>."
+          "<b>Đoạn 4:</b> <i>\"...developed a mechanical grinder capable of extracting fibers directly from solid wood.\"</i>",
+          "<b>Kết luận:</b> <b>TRUE</b>."
         ]
       }
     },
     "q5": {
       "num": 5,
-      "finalAnswer": [
-        "colour",
-        "color"
-      ],
-      "inputWidth": "110px",
+      "text": "Early nineteenth-century wood-pulp paper proved to be more durable than rag paper.",
+      "finalAnswer": "FALSE",
       "highlightId": "hl-q5",
       "explanation": {
         "steps": [
-          "<b>Đoạn 5:</b> <i>\"...predicting the exact hour, direction, and even the atmospheric colour of the obscured lunar disc.\"</i> | Distractors: direction, hour.",
-          "<b>Từ cần điền:</b> <b>colour</b>."
+          "<b>Đoạn 5:</b> Giấy từ bột gỗ thế kỷ 19 bị axit làm mục nát, ố vàng (<i>\"causing nineteenth-century books to yellow, crumble, and disintegrate\"</i>), mâu thuẫn với <i>\"more durable\"</i>.",
+          "<b>Kết luận:</b> <b>FALSE</b>."
         ]
       }
     },
     "q6": {
       "num": 6,
-      "finalAnswer": "games",
-      "inputWidth": "100px",
+      "text": "Physical paper remains important today for preserving vital archival records.",
+      "finalAnswer": "TRUE",
       "highlightId": "hl-q6",
       "explanation": {
         "steps": [
-          "<b>Đoạn 5:</b> <i>\"...establishing the dates for the Panhellenic athletic games...\"</i> | Distractors: dates, cycles.",
-          "<b>Từ cần điền:</b> <b>games</b>."
+          "<b>Đoạn 5:</b> <i>\"...specialist archival paper remains irreplaceable for long-term legal, historical, and cultural preservation.\"</i>",
+          "<b>Kết luận:</b> <b>TRUE</b>."
         ]
       }
     },
     "q7": {
       "num": 7,
-      "finalAnswer": "tomography",
-      "inputWidth": "130px",
+      "finalAnswer": "rags",
+      "inputWidth": "100px",
       "highlightId": "hl-q7",
       "explanation": {
         "steps": [
-          "<b>Đoạn 5:</b> <i>\"...brought an eight-tonne microfocus X-ray tomography scanner to Athens...\"</i> | Distractors: imaging, resolution.",
-          "<b>Từ cần điền:</b> <b>tomography</b>."
+          "<b>Đoạn 1:</b> <i>\"...macerating mulberry bark, hemp waste, and discarded textile rags in water...\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> strips, scrolls, skins.",
+          "<b>Từ cần điền:</b> <b>rags</b>."
         ]
       }
     },
     "q8": {
       "num": 8,
-      "text": "Elias Stadiatis was aware that he had discovered an ancient shipwreck as soon as he saw it.",
-      "finalAnswer": "FALSE",
+      "finalAnswer": "starch",
+      "inputWidth": "100px",
       "highlightId": "hl-q8",
       "explanation": {
         "steps": [
-          "<b>Đoạn 1:</b> <i>\"...resurfaced in a state of terror, babbling about a seabed strewn with corpses and decaying bronze monsters.\"</i> → Hoảng sợ tưởng thấy xác chết và quái vật, không nhận ra là xác tàu cổ.",
-          "<b>Kết luận:</b> <b>FALSE</b>."
+          "<b>Đoạn 2:</b> <i>\"...introducing a coating of plant starch to smooth the paper surface...\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> bark, fibres, ink.",
+          "<b>Từ cần điền:</b> <b>starch</b>."
         ]
       }
     },
     "q9": {
       "num": 9,
-      "text": "Archaeologist Valerios Stais identified the gear wheel on the day the artifacts arrived in Athens.",
-      "finalAnswer": "FALSE",
+      "finalAnswer": "waterwheels",
+      "inputWidth": "130px",
       "highlightId": "hl-q9",
       "explanation": {
         "steps": [
-          "<b>Đoạn 2:</b> Khối đồng bị bỏ quên nhiều tháng ở sân bảo tàng, mãi đến tháng 5 năm 1902 khi nó nứt ra thì Stais mới thấy bánh răng.",
-          "<b>Kết luận:</b> <b>FALSE</b>."
+          "<b>Đoạn 3:</b> <i>\"...harnessing water-driven waterwheels to operate heavy wooden trip hammers...\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> hammers, sizing, wires.",
+          "<b>Từ cần điền:</b> <b>waterwheels</b>."
         ]
       }
     },
     "q10": {
       "num": 10,
-      "text": "The Antikythera Mechanism showed the orbits of all the planets recognized by modern science today.",
-      "finalAnswer": "FALSE",
+      "finalAnswer": "watermarks",
+      "inputWidth": "120px",
       "highlightId": "hl-q10",
       "explanation": {
         "steps": [
-          "<b>Đoạn 4:</b> <i>\"...the five planets known in classical antiquity...\"</i> → Chỉ 5 hành tinh cổ đại, không phải tất cả hành tinh khoa học hiện đại biết.",
-          "<b>Kết luận:</b> <b>FALSE</b>."
+          "<b>Đoạn 3:</b> <i>\"...Italian makers created translucent watermarks by sewing shaped copper wires...\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> trademarks, moulds, products.",
+          "<b>Từ cần điền:</b> <b>watermarks</b>."
         ]
       }
     },
     "q11": {
       "num": 11,
-      "text": "Derek de Solla Price used radiological scanning to determine that the machine was not a medieval device.",
-      "finalAnswer": "TRUE",
+      "finalAnswer": "wood",
+      "inputWidth": "100px",
       "highlightId": "hl-q11",
       "explanation": {
         "steps": [
-          "<b>Đoạn 4:</b> <i>\"Price revealed that the machine was not an astrolabe, but a sophisticated astronomical computer containing at least thirty distinct gear wheels...\"</i>",
-          "<b>Kết luận:</b> <b>TRUE</b>."
+          "<b>Đoạn 4:</b> <i>\"...developed a mechanical grinder capable of extracting fibers directly from solid wood.\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> rags, pulp, books.",
+          "<b>Từ cần điền:</b> <b>wood</b>."
         ]
       }
     },
     "q12": {
       "num": 12,
-      "text": "Inscriptions on the mechanism proved that it had been manufactured by the mathematician Archimedes.",
-      "finalAnswer": "FALSE",
+      "finalAnswer": "acid",
+      "inputWidth": "100px",
       "highlightId": "hl-q12",
       "explanation": {
         "steps": [
-          "<b>Đoạn 6:</b> Cicero kể về cỗ máy của Archimedes thế kỷ 3 TCN, nhưng không có dòng chữ nào khẳng định cỗ máy Antikythera do chính Archimedes làm ra.",
-          "<b>Kết luận:</b> <b>FALSE</b>."
+          "<b>Đoạn 5:</b> <i>\"...treated the raw pulp with alum and rosin sizing, which produced residual acid within the paper matrix.\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> alum, rosin, humidity.",
+          "<b>Từ cần điền:</b> <b>acid</b>."
         ]
       }
     },
     "q13": {
       "num": 13,
-      "text": "Mechanical technology of comparable complexity did not appear in Europe for over one thousand years.",
-      "finalAnswer": "TRUE",
+      "finalAnswer": "gelatin",
+      "inputWidth": "110px",
       "highlightId": "hl-q13",
       "explanation": {
         "steps": [
-          "<b>Đoạn 6:</b> <i>\"...which subsequently vanished entirely during the collapse of the Roman Empire, leaving no technological equal for well over a millennium.\"</i>",
-          "<b>Kết luận:</b> <b>TRUE</b>."
+          "<b>Đoạn 3:</b> <i>\"...substituted plant starch with animal gelatin sizing...\"</i>",
+          "<b>Từ gây nhiễu (Distractors):</b> starch, wire, waterwheels.",
+          "<b>Từ cần điền:</b> <b>gelatin</b>."
         ]
       }
     }

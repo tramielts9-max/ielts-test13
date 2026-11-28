@@ -1,0 +1,436 @@
+{
+  "code": "101",
+  "isGuide": true,
+  "title": "Hướng dẫn Socratic & Giải thích chi tiết - Bài sưu tầm 101: The Antikythera Mechanism",
+  "questions": {
+    "q1": {
+      "highlightId": "hl-q1",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị hiện trường & Dán nhãn từ loại",
+            "question": "Em hãy nhìn từ khóa cứng <b>sponge divers</b> và <b>Antikythera</b> ở đầu bài đọc (Đoạn 1), đồng thời nhìn trước chỗ trống <b>a severe ____</b> để đoán xem mình cần tìm loại từ gì nhé?",
+            "guide": "Chỗ trống đứng sau <i>a severe</i> (một ... dữ dội) nên chắc chắn là <b>Danh từ đếm được số ít</b> chỉ hiện tượng thiên nhiên khiến tàu phải thả neo trú ẩn.",
+            "bridge": "Giờ em đọc tiếp câu ngay sau chỗ tàu thả neo ở Đoạn 1 để tìm danh từ khớp ngữ cảnh nhé."
+          },
+          {
+            "title": "Bắt cặp từ đồng nghĩa & Loại từ nhiễu",
+            "question": "Trong Đoạn 1 có nhắc đến <i>an intense gale</i> và <i>When the storm subsided</i>. Cụm nào nằm ngay ở câu mở đầu hành động lặn xuống biển và khớp với giới hạn <b>ONE WORD ONLY</b>?",
+            "guide": "Sau khi nhóm thợ lặn tìm nơi trú ẩn (<i>Seeking shelter</i>) và thả neo, câu tiếp theo viết <i>When the ____ subsided</i> (Khi cơn ... dịu xuống). Từ <i>gale</i> (gió mạnh) là thông tin bối cảnh ở câu trước, còn danh từ chính chỉ cơn bão kết thúc để thợ lặn xuống nước là từ ngay sau <i>When the</i>.",
+            "bridge": "Em ghép từ đó vào chỗ trống <i>a severe ____</i> xem có xuôi nghĩa và đúng ngữ pháp không nhé."
+          },
+          {
+            "title": "Chốt đáp án nguyên văn",
+            "question": "Danh từ số ít chỉ cơn bão nằm trong cụm <i>When the ____ subsided</i> là từ nào?",
+            "guide": "Chính xác là <b>storm</b> (1 từ duy nhất, giữ nguyên dạng nguyên văn trong bài đọc).",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Đọc hiểu câu hỏi & Dự đoán:</b> <i>\"A group of sponge divers anchored at Antikythera to escape a severe ____.\"</i> (Một nhóm thợ lặn bọt biển đã thả neo tại Antikythera để tránh một ____ dữ dội). Sau <i>a severe</i> cần <b>1 danh từ đếm được số ít</b> (giới hạn: <b>ONE WORD ONLY</b>).",
+          "<b>2. Dẫn chứng gốc (Đoạn 1):</b> <i>\"Seeking shelter, they dropped anchor near the tiny, barren island of Antikythera... When the <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\"><b>storm</b></span> subsided, diver Elias Stadiatis... descended...\"</i><br><i>(Dịch: Tìm nơi trú ẩn, họ thả neo gần hòn đảo nhỏ cằn cỗi Antikythera... Khi cơn <b>bão</b> dịu xuống, thợ lặn Elias Stadiatis mới lặn xuống...)</i>",
+          "<b>3. Đối chiếu & Loại bẫy:</b> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">anchored at Antikythera</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">dropped anchor near ... Antikythera</span>; <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">escape a severe ____</span> ↔ <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">Seeking shelter ... storm</span>. Tránh bẫy nhiễu <i>gale</i> (cơn gió mạnh ở câu trước) hay <i>helmet / depth</i> (đồ lặn / độ sâu ở vế sau).",
+          "<b>4. Chốt đáp án:</b> <b>storm</b>"
+        ]
+      }
+    },
+    "q2": {
+      "highlightId": "hl-q2",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị theo dòng chảy & Dán nhãn",
+            "question": "Dựa theo thứ tự từ trên xuống, sau Đoạn 1 em quét xuống Đoạn 2 tìm từ khóa <b>courtyard</b> (sân ngoài trời) và <b>lump</b> (khối kim loại). Chỗ trống <b>a bronze ____</b> cần từ loại gì?",
+            "guide": "Đứng sau <i>a bronze</i> (một ... bằng đồng) nên cần <b>Danh từ đếm được số ít</b> chỉ bộ phận cơ khí lộ ra bên trong khối đồng bị nứt.",
+            "bridge": "Hãy đọc kỹ câu có chữ <i>cracked open</i> (nứt toác ra) ở cuối Đoạn 2 nhé."
+          },
+          {
+            "title": "Bắt cặp paraphrase",
+            "question": "Trong câu chứa <i>cracked open</i>, từ nào tương ứng với <i>revealed</i> (tiết lộ/lộ ra), và bộ phận nào có <i>triangular teeth</i> (răng hình tam giác) nằm bên trong?",
+            "guide": "<i>revealed</i> được paraphrase thành <i>exposing</i> (phơi bày ra). Ngay sau <i>exposing a remarkably intricate ____</i> là danh từ số ít chỉ bánh răng.",
+            "bridge": "Em kiểm tra xem danh từ đó có cần thêm -s hay không khi đi với mạo từ <i>a</i> nhé."
+          },
+          {
+            "title": "Chốt đáp án nguyên văn",
+            "question": "Danh từ số ít chỉ bánh răng nằm ngay trước cụm <i>with triangular teeth</i> là gì?",
+            "guide": "Đó là <b>gear</b> (bánh răng) — khớp hoàn toàn với mạo từ <i>a</i> và giới hạn 1 từ.",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Đọc hiểu câu hỏi & Dự đoán:</b> <i>\"After lying forgotten in a courtyard, a broken metal lump revealed a bronze ____.\"</i> (Sau khi nằm bị lãng quên ở ngoài sân, một cục kim loại vỡ đã để lộ ra một ____ bằng đồng). Sau <i>a bronze</i> cần <b>1 danh từ đếm được số ít</b>.",
+          "<b>2. Dẫn chứng gốc (Đoạn 2):</b> <i>\"...the decaying mass had cracked open, <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">exposing</span> a remarkably intricate <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\"><b>gear</b></span> with triangular teeth embedded inside.\"</i><br><i>(Dịch: ...khối mục rữa đã nứt toác ra, <b>để lộ</b> một <b>bánh răng</b> cực kỳ tinh xảo với các răng hình tam giác gắn bên trong.)</i>",
+          "<b>3. Đối chiếu & Loại bẫy:</b> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">broken metal lump revealed</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">decaying mass had cracked open, exposing</span>. Loại từ nhiễu <i>teeth</i> (số nhiều, chỉ chi tiết phụ của bánh răng) và <i>mass</i> (đồng nghĩa với <i>lump</i> đã có sẵn trong câu hỏi).",
+          "<b>4. Chốt đáp án:</b> <b>gear</b>"
+        ]
+      }
+    },
+    "q3": {
+      "highlightId": "hl-q3",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị hiện trường ở Đoạn 3",
+            "question": "Tiếp tục quét xuống Đoạn 3, em hãy tìm từ khóa <b>wooden</b> (bằng gỗ) và cụm đồng nghĩa với <b>originally housed inside</b> (ban đầu được đặt bên trong).",
+            "guide": "Chỗ trống đứng sau <i>a wooden</i> nên cần <b>Danh từ đếm được số ít</b> chỉ phần vỏ/khung bao bọc bên ngoài thiết bị.",
+            "bridge": "Em nhìn xem cụm <i>originally enclosed in a protective wooden ____</i> nằm ở câu thứ mấy của Đoạn 3."
+          },
+          {
+            "title": "Phân tích từ loại & Loại bẫy",
+            "question": "Ngay sau <i>wooden</i> có một danh từ số ít, và phía sau còn nhắc tới <i>mantelpiece clock</i>. Theo em, <i>clock</i> có phải vật chứa thiết bị không?",
+            "guide": "Không nhé! Cụm <i>roughly the size of a mantelpiece clock</i> chỉ dùng để so sánh kích thước (to cỡ chiếc đồng hồ để bàn), còn thứ thực sự bao bọc (<i>enclosed</i>) thiết bị là danh từ đứng ngay sau <i>wooden</i>.",
+            "bridge": "Chép nguyên văn danh từ đứng ngay sau <i>wooden</i> để chốt đáp án nhé."
+          },
+          {
+            "title": "Chốt đáp án nguyên văn",
+            "question": "Danh từ số ít đứng ngay sau <i>a protective wooden</i> là từ nào?",
+            "guide": "Đó là <b>frame</b> (khung gỗ).",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Đọc hiểu câu hỏi & Dự đoán:</b> <i>\"The delicate calculating device was originally housed inside a wooden ____.\"</i> (Thiết bị tính toán tinh xảo này ban đầu được đặt bên trong một ____ bằng gỗ). Sau <i>a wooden</i> cần <b>1 danh từ đếm được số ít</b>.",
+          "<b>2. Dẫn chứng gốc (Đoạn 3):</b> <i>\"His work revealed that the fragments belonged to a single portable device <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">originally enclosed in</span> a protective wooden <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\"><b>frame</b></span> roughly the size of a mantelpiece clock.\"</i><br><i>(Dịch: Nghiên cứu của ông cho thấy các mảnh vỡ thuộc về một thiết bị cầm tay duy nhất <b>ban đầu được bao bọc trong</b> một <b>khung</b> gỗ bảo vệ có kích thước xấp xỉ đồng hồ để bàn.)</i>",
+          "<b>3. Đối chiếu & Loại bẫy:</b> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">originally housed inside</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">originally enclosed in</span>; <i>wooden</i> giữ nguyên. Loại từ nhiễu <i>clock</i> (chỉ dùng để ví kích thước) và <i>plates / manual</i> (tấm đồng / sách hướng dẫn ở câu sau).",
+          "<b>4. Chốt đáp án:</b> <b>frame</b>"
+        ]
+      }
+    },
+    "q4": {
+      "highlightId": "hl-q4",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị & Dán nhãn danh từ",
+            "question": "Sang Đoạn 4, em tìm cặp mỏ neo <b>front dial</b> (mặt số trước) và <b>zodiac</b> (cung hoàng đạo). Chỗ trống <b>the erratic speed of the ____</b> cần từ gì?",
+            "guide": "Sau <i>of the</i> cần một <b>Danh từ</b> chỉ thiên thể có tốc độ chuyển động thất thường (<i>erratic speed</i>).",
+            "bridge": "Hãy tìm trong Đoạn 4 cụm từ nào đồng nghĩa với <i>erratic speed</i> nhé."
+          },
+          {
+            "title": "Đón đầu Paraphrase",
+            "question": "Bài đọc nhắc tới cả <i>sun</i> và <i>moon</i>, nhưng thiên thể nào gắn với cụm <i>irregular orbit</i> (quỹ đạo bất thường) và <i>fluctuating speed</i> (tốc độ dao động)?",
+            "guide": "<i>erratic</i> (thất thường) đồng nghĩa với <i>irregular / fluctuating</i>. Cụm <i>simulated the ____'s irregular orbit</i> chỉ rõ thiên thể đó nằm ở dạng sở hữu cách trước chữ <i>irregular orbit</i>.",
+            "bridge": "Em bốc đúng danh từ gốc (không lấy phần <i>'s</i>) để điền vào sau <i>the</i> nhé."
+          },
+          {
+            "title": "Chốt đáp án nguyên văn",
+            "question": "Thiên thể nào có quỹ đạo bất thường và tốc độ dao động trong câu trên?",
+            "guide": "Chính là <b>moon</b> (mặt trăng) — 1 từ duy nhất, đúng ngữ pháp sau <i>the</i>.",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Đọc hiểu câu hỏi & Dự đoán:</b> <i>\"The front dial showed calendar dates, the zodiac, and the erratic speed of the ____.\"</i> (Mặt số phía trước hiển thị lịch ngày, cung hoàng đạo và tốc độ thất thường của ____). Sau <i>the</i> cần <b>1 danh từ</b>.",
+          "<b>2. Dẫn chứng gốc (Đoạn 4):</b> <i>\"...an ingenious pin-and-slot gear assembly simulated the <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\"><b>moon</b></span>'s <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">irregular orbit, precisely matching its fluctuating speed</span> across the night sky.\"</i><br><i>(Dịch: ...một hệ thống bánh răng chốt-rãnh tài tình đã mô phỏng quỹ đạo bất thường của <b>mặt trăng</b>, khớp chính xác với <b>tốc độ dao động</b> của nó trên bầu trời đêm.)</i>",
+          "<b>3. Đối chiếu & Loại bẫy:</b> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">erratic speed</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">irregular orbit ... fluctuating speed</span> (Quy tắc 24: sở hữu cách <i>moon's</i> đổi thành cấu trúc <i>of the moon</i>). Loại từ nhiễu <i>sun</i> (không gắn với tốc độ thất thường).",
+          "<b>4. Chốt đáp án:</b> <b>moon</b>"
+        ]
+      }
+    },
+    "q5": {
+      "highlightId": "hl-q5",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị nửa sau Đoạn 4",
+            "question": "Vẫn ở Đoạn 4, em quét tìm cụm đồng nghĩa với <b>Dials on the back</b> (Các mặt số ở mặt sau). Chỗ trống <b>future ____</b> cần từ loại gì?",
+            "guide": "Sau tính từ <i>future</i> (trong tương lai), chỗ trống cần một <b>Danh từ</b> (thường là số nhiều hoặc không đếm được) chỉ sự kiện thiên văn có thể tính trước thời gian và màu sắc.",
+            "bridge": "Em nhìn xem cụm <i>On the reverse side</i> nói về khả năng dự đoán (<i>predicting</i>) điều gì nhé."
+          },
+          {
+            "title": "Bắt cặp từ đồng nghĩa",
+            "question": "Trong câu <i>capable of predicting upcoming ____ with frightening accuracy</i>, từ nào đồng nghĩa với <b>future</b>, và từ nào chỉ sự kiện được dự đoán?",
+            "guide": "<i>future</i> ↔ <i>upcoming</i> (sắp tới); <i>calculate</i> ↔ <i>predicting</i> (dự đoán); <i>timing and appearance</i> ↔ <i>the hour of the event and the expected colour</i>. Danh từ đứng ngay sau <i>upcoming</i> chính là đáp án.",
+            "bridge": "Chú ý giữ nguyên đuôi số nhiều <b>-s/-es</b> của từ trong bài đọc nhé!"
+          },
+          {
+            "title": "Chốt đáp án nguyên văn",
+            "question": "Danh từ số nhiều đứng ngay sau <i>predicting upcoming</i> là từ nào?",
+            "guide": "Đó là <b>eclipses</b> (những lần nhật thực/nguyệt thực) — giữ nguyên đuôi <i>-es</i>.",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Đọc hiểu câu hỏi & Dự đoán:</b> <i>\"Dials on the back permitted users to calculate the timing and appearance of future ____.\"</i> (Các mặt số ở phía sau cho phép người dùng tính toán thời điểm và diện mạo của các ____ trong tương lai). Sau <i>future</i> cần <b>1 danh từ</b>.",
+          "<b>2. Dẫn chứng gốc (Đoạn 4):</b> <i>\"On the reverse side, upper and lower spiral dials tracked... a 223-month sequence capable of <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">predicting upcoming</span> <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\"><b>eclipses</b></span> with frightening accuracy, even indicating <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">the hour of the event and the expected colour</span>...\"</i><br><i>(Dịch: Ở mặt sau, các mặt số xoắn ốc trên và dưới theo dõi... một chuỗi 223 tháng có khả năng <b>dự đoán</b> các kỳ <b>thiên thực sắp tới</b> với độ chính xác đáng kinh ngạc, thậm chí chỉ ra <b>giờ xảy ra sự kiện và màu sắc dự kiến</b>...)</i>",
+          "<b>3. Đối chiếu & Loại bẫy:</b> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">calculate ... future</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">predicting upcoming</span>; <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">timing and appearance</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">hour ... and expected colour</span>. Loại từ nhiễu <i>cycles / sequence</i> (chu kỳ/chuỗi, không phải sự kiện có màu sắc).",
+          "<b>4. Chốt đáp án:</b> <b>eclipses</b>"
+        ]
+      }
+    },
+    "q6": {
+      "highlightId": "hl-q6",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị bằng mỏ neo năm 2005",
+            "question": "Em quét xuống Đoạn 5 bằng mỏ neo cứng <b>2005</b> (Quy tắc 1). Chỗ trống <b>using advanced ____</b> cần loại từ gì?",
+            "guide": "Sau động từ <i>using</i> và tính từ <i>advanced</i> (tiên tiến/độ phân giải cao), em cần một <b>Danh từ</b> chỉ phương tiện/kỹ thuật chụp quét bên trong.",
+            "bridge": "Hãy đọc câu thứ hai của Đoạn 5 xem các nhà khoa học đã thực hiện (<i>took</i>) cái gì có độ phân giải cao (<i>high-resolution</i>) nhé."
+          },
+          {
+            "title": "Khớp cấu trúc & Giới hạn 1 từ",
+            "question": "Cụm <i>examined internal layers</i> (kiểm tra các lớp bên trong) tương ứng với hành động nào trong câu <i>scientists took high-resolution ____ that pierced deep into the corroded bronze cores</i>?",
+            "guide": "<i>examined internal layers</i> ↔ <i>pierced deep into the corroded bronze cores</i> (xuyên sâu vào lõi đồng bị ăn mòn); <i>advanced</i> ↔ <i>high-resolution</i>. Danh từ đứng ngay sau <i>high-resolution</i> là đáp án.",
+            "bridge": "Nhớ kiểm tra đuôi số nhiều <i>-s</i> của từ này khi chép ra nhé."
+          },
+          {
+            "title": "Chốt đáp án nguyên văn",
+            "question": "Danh từ số nhiều đứng ngay sau <i>high-resolution</i> là từ nào?",
+            "guide": "Chính xác là <b>scans</b> (các bản quét / hình chụp quét).",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Đọc hiểu câu hỏi & Dự đoán:</b> <i>\"In 2005, researchers examined internal layers using advanced ____.\"</i> (Năm 2005, các nhà nghiên cứu đã kiểm tra các lớp bên trong bằng cách sử dụng ____ tiên tiến). Sau <i>using advanced</i> cần <b>1 danh từ</b>.",
+          "<b>2. Dẫn chứng gốc (Đoạn 5):</b> <i>\"In 2005... Using three-dimensional computed tomography, scientists took <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">high-resolution</span> <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\"><b>scans</b></span> that <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">pierced deep into the corroded bronze cores</span>.\"</i><br><i>(Dịch: Năm 2005... Sử dụng chụp cắt lớp vi tính 3D, các nhà khoa học đã chụp các <b>bản quét</b> <b>độ phân giải cao</b> <b>xuyên sâu vào tận lõi đồng bị ăn mòn</b>.)</i>",
+          "<b>3. Đối chiếu & Loại bẫy:</b> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">advanced</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">high-resolution</span>; <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">examined internal layers</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">pierced deep into the corroded bronze cores</span>. Loại từ nhiễu <i>cores</i> (lõi đồng — vật bị kiểm tra, không phải công cụ).",
+          "<b>4. Chốt đáp án:</b> <b>scans</b>"
+        ]
+      }
+    },
+    "q7": {
+      "highlightId": "hl-q7",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị cuối Đoạn 5 & Ép sàn số nhiều",
+            "question": "Nhìn ngay từ đứng trước chỗ trống là <b>several</b> (một vài — Quy tắc 22). Vậy từ cần điền ở Câu 7 bắt buộc phải ở dạng gì?",
+            "guide": "Sau <i>several</i> <b>bắt buộc phải là Danh từ đếm được số nhiều (có -s/-es)</b>. Em quét tiếp Đoạn 5 tìm cụm đồng nghĩa với <i>mapped the orbits of</i> (vẽ bản đồ quỹ đạo của).",
+            "bridge": "Hãy tìm câu có chữ <i>orbital movements</i> (chuyển động quỹ đạo) ở gần cuối Đoạn 5 nhé."
+          },
+          {
+            "title": "Bắt cặp paraphrase & Loại tên riêng",
+            "question": "Bài đọc viết <i>track the orbital movements of five known ____ — Mercury, Venus, Mars, Jupiter, and Saturn</i>. Tại sao ta không chọn <i>Mercury</i> mà chọn từ đứng trước dấu gạch ngang?",
+            "guide": "Vì <i>several</i> (một vài) cần 1 danh từ chung số nhiều thay thế cho cụm <i>five known</i> (năm ... đã biết), còn Mercury, Venus... chỉ là tên riêng liệt kê minh họa.",
+            "bridge": "Em bốc nguyên văn danh từ số nhiều đứng ngay sau <i>five known</i> nhé."
+          },
+          {
+            "title": "Chốt đáp án nguyên văn",
+            "question": "Danh từ số nhiều đứng sau <i>five known</i> là từ nào?",
+            "guide": "Đó là <b>planets</b> (các hành tinh).",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Đọc hiểu câu hỏi & Dự đoán:</b> <i>\"The examination revealed that the mechanism also mapped the orbits of several ____.\"</i> (Cuộc kiểm tra tiết lộ rằng cỗ máy cũng vẽ bản đồ quỹ đạo của một vài ____). Sau <i>several</i> bắt buộc là <b>danh từ số nhiều</b> (Quy tắc 22).",
+          "<b>2. Dẫn chứng gốc (Đoạn 5):</b> <i>\"Crucially, the scans confirmed the presence of gearing designed to <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">track the orbital movements of five known</span> <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\"><b>planets</b></span>—Mercury, Venus, Mars, Jupiter, and Saturn.\"</i><br><i>(Dịch: Quan trọng nhất, các bản quét xác nhận sự hiện diện của bộ bánh răng được thiết kế để <b>theo dõi chuyển động quỹ đạo của năm</b> <b>hành tinh</b> <b>được biết đến</b>—Sao Thủy, Sao Kim, Sao Hỏa, Sao Mộc và Sao Thổ.)</i>",
+          "<b>3. Đối chiếu & Loại bẫy:</b> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">mapped the orbits of several</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">track the orbital movements of five known</span>. Loại từ nhiễu <i>inscriptions / characters / cores</i> hoặc tên riêng từng hành tinh.",
+          "<b>4. Chốt đáp án:</b> <b>planets</b>"
+        ]
+      }
+    },
+    "q8": {
+      "highlightId": "hl-q8",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Xé câu S-V-O & Khoanh từ quyết định",
+            "question": "Với câu TFNG 8: <i>\"The sponge divers / arrived at Antikythera / intentionally looking for ancient artifacts\"</i>, cụm nào quyết định tính đúng/sai của câu này?",
+            "guide": "Cụm quyết định là mục đích đến đảo: <b>intentionally looking for ancient artifacts</b> (cố tình đến để tìm cổ vật). Em quét lại 2 câu đầu của Đoạn 1 nhé.",
+            "bridge": "Hãy kiểm tra xem họ đến Antikythera là do chủ đích hay do hoàn cảnh bắt buộc."
+          },
+          {
+            "title": "Đối chiếu 3 mảnh S-V-O với bài đọc",
+            "question": "Bài đọc viết họ <i>was forced off course by an intense gale</i> và <i>Seeking shelter</i>. Hai chi tiết này khớp hay đá ngược với <i>intentionally looking for ancient artifacts</i>?",
+            "guide": "Đá ngược hoàn toàn! Họ đang trên đường từ Bắc Phi về thì bị gió mạnh thổi chệch hướng và ghé vào trú ẩn (<i>Seeking shelter</i>), hoàn toàn không phải cố tình đi tìm cổ vật.",
+            "bridge": "Khi thông tin trong bài và câu hỏi triệt tiêu lẫn nhau như vậy, em chốt đáp án nào?"
+          },
+          {
+            "title": "Chốt đáp án TFNG",
+            "question": "Kết luận cuối cùng cho Câu 8 là TRUE, FALSE hay NOT GIVEN?",
+            "guide": "Mâu thuẫn trực tiếp về mục đích đến đảo → Chốt <b>FALSE</b>.",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Xé câu hỏi (S-V-O):</b> <i>[The sponge divers] / [arrived at Antikythera] / [intentionally looking for ancient artifacts]</i>. (Nhóm thợ lặn bọt biển đến Antikythera với chủ đích tìm kiếm cổ vật). <b>Từ quyết định:</b> <i>intentionally looking for ancient artifacts</i>.",
+          "<b>2. Dẫn chứng gốc (Đoạn 1):</b> <i>\"In the spring of 1900, a crew of Greek sponge divers returning from North Africa <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">was forced off course by an intense gale. Seeking shelter</span>, they dropped anchor near the tiny, barren island of Antikythera...\"</i><br><i>(Dịch: Vào mùa xuân năm 1900, một nhóm thợ lặn bọt biển người Hy Lạp đang trở về từ Bắc Phi <b>đã bị một cơn gió mạnh thổi chệch hướng. Để tìm nơi trú ẩn</b>, họ thả neo gần hòn đảo nhỏ cằn cỗi Antikythera...)</i>",
+          "<b>3. Đối chiếu Logic:</b><br>• <i>Chủ thể (S):</i> sponge divers ↔ Khớp.<br>• <i>Mục đích (O):</i> Đề bài nói <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">cố tình tìm cổ vật</span> ↔ Bài đọc nói <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">bị gió thổi dạt, ghé vào trú bão</span> (và câu sau xác nhận họ lặn để tìm bọt biển <i>search for sponges</i>) → <b>Ngược nghĩa hoàn toàn</b> (Quy tắc 13).",
+          "<b>4. Chốt đáp án:</b> <b>FALSE</b>"
+        ]
+      }
+    },
+    "q9": {
+      "highlightId": "hl-q9",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị & Xé câu S-V-O",
+            "question": "Chạy tịnh tiến xuống Đoạn 2, em hãy xé câu 9: <i>\"Early scholars / believed / the corroded bronze object was too technologically advanced for ancient Greece\"</i> và tìm xem trong Đoạn 2 nhắc đến giới học giả bằng từ nào?",
+            "guide": "Giới học giả ban đầu được nhắc bằng cụm <b>Initial academic consensus</b> và <b>classicists</b> ở cuối Đoạn 2.",
+            "bridge": "Em đọc kỹ câu có chữ <i>classicists insisted...</i> để xem họ đánh giá gì về trình độ cơ khí của thiết bị nhé."
+          },
+          {
+            "title": "Bắt cặp đồng nghĩa & Kiểm tra hướng logic",
+            "question": "Cụm <i>such advanced mechanical design could not have existed in antiquity</i> có cùng nghĩa với <i>too technologically advanced for ancient Greece</i> không?",
+            "guide": "Khớp 100%! <i>could not have existed in antiquity</i> (không thể tồn tại ở thời cổ đại) đồng nghĩa với việc thiết kế cơ khí quá tiên tiến (<i>too technologically advanced</i>) so với Hy Lạp cổ đại.",
+            "bridge": "Cả 3 mảnh S-V-O đều đi cùng một hướng logic, vậy đáp án là gì?"
+          },
+          {
+            "title": "Chốt đáp án TFNG",
+            "question": "Kết luận cuối cùng cho Câu 9 là TRUE, FALSE hay NOT GIVEN?",
+            "guide": "Thông tin trùng khớp hoàn toàn → Chốt <b>TRUE</b>.",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Xé câu hỏi (S-V-O):</b> <i>[Early scholars] / [believed] / [the corroded bronze object was too technologically advanced for ancient Greece]</i>. (Các học giả thời kỳ đầu tin rằng cổ vật bằng đồng bị ăn mòn quá tiên tiến về công nghệ so với Hy Lạp cổ đại).",
+          "<b>2. Dẫn chứng gốc (Đoạn 2):</b> <i>\"<span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">Initial academic consensus</span> dismissed the object as an anachronism; <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">classicists</span> insisted that <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">such advanced mechanical design could not have existed in antiquity</span>...\"</i><br><i>(Dịch: <b>Giới học thuật ban đầu</b> bác bỏ cổ vật này vì cho rằng nó sai niên đại; <b>các nhà cổ điển học</b> khăng khăng rằng <b>một thiết kế cơ khí tiên tiến như vậy không thể tồn tại ở thời cổ đại</b>...)</i>",
+          "<b>3. Đối chiếu Logic:</b><br>• <i>Chủ thể (S):</i> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">Early scholars</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">Initial academic consensus / classicists</span> (Khớp).<br>• <i>Nội dung (O):</i> <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">too technologically advanced for ancient Greece</span> ↔ <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">such advanced mechanical design could not have existed in antiquity</span> (Khớp 100%).",
+          "<b>4. Chốt đáp án:</b> <b>TRUE</b>"
+        ]
+      }
+    },
+    "q10": {
+      "highlightId": "hl-q10",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị bằng tên riêng bất biến",
+            "question": "Mỏ neo cứng của Câu 10 là tên riêng <b>Derek de Solla Price</b> (Quy tắc 1). Em tìm thấy tên ông ở đầu đoạn nào?",
+            "guide": "Tên ông xuất hiện ở câu thứ 2 của <b>Đoạn 3</b>. Em hãy khoanh vùng câu đó và các câu xung quanh về nghiên cứu của ông ấy.",
+            "bridge": "Đọc kỹ xem ông Price đã phát hiện ra những gì về cỗ máy này nhé."
+          },
+          {
+            "title": "Kiểm tra thông tin còn thiếu (No Assumption)",
+            "question": "Đề bài nói ông Price là <i>the first researcher to identify the exact individual who built the device</i> (người đầu tiên xác định chính xác cá nhân chế tạo ra thiết bị). Đoạn 3 có nhắc đến việc tìm ra tên người chế tạo không?",
+            "guide": "Đoạn 3 chỉ nói ông dùng chụp X-quang (<i>X-ray photography</i>) và phát hiện các mảnh vỡ thuộc về một thiết bị cầm tay có khung gỗ, niên đại 150–100 BCE. Bài hoàn toàn <b>không nhắc</b> đến danh tính cá nhân người chế tạo.",
+            "bridge": "Không có chữ nào khẳng định cũng không có chữ nào phủ nhận → Em chốt đáp án nào?"
+          },
+          {
+            "title": "Chốt đáp án TFNG",
+            "question": "Kết luận cuối cùng cho Câu 10 là TRUE, FALSE hay NOT GIVEN?",
+            "guide": "Thiếu hẳn thông tin về người chế tạo → Chốt <b>NOT GIVEN</b> (Quy tắc 12 & 29).",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Xé câu hỏi (S-V-O):</b> <i>[Derek de Solla Price] / [was the first researcher to identify] / [the exact individual who built the device]</i>. (Derek de Solla Price là nhà nghiên cứu đầu tiên xác định được chính xác cá nhân đã chế tạo ra thiết bị).",
+          "<b>2. Dẫn chứng gốc (Đoạn 3):</b> <i>\"British physicist <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">Derek de Solla Price</span> began analysing the relic in the 1950s using X-ray photography. His work revealed that the fragments belonged to a single portable device originally enclosed in a protective wooden frame...\"</i><br><i>(Dịch: Nhà vật lý người Anh <b>Derek de Solla Price</b> bắt đầu phân tích cổ vật vào những năm 1950 bằng ảnh chụp X-quang. Nghiên cứu của ông tiết lộ các mảnh vỡ thuộc về một thiết bị cầm tay duy nhất ban đầu nằm trong khung gỗ bảo vệ...)</i>",
+          "<b>3. Đối chiếu Logic:</b> Bài đọc xác nhận <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">Derek de Solla Price</span> đã phân tích cổ vật và tìm ra cấu trúc, niên đại của nó, nhưng <b>tuyệt đối không đề cập</b> việc ông (hay bất kỳ ai) có xác định được đích danh người chế tạo ra thiết bị hay không.",
+          "<b>4. Chốt đáp án:</b> <b>NOT GIVEN</b>"
+        ]
+      }
+    },
+    "q11": {
+      "highlightId": "hl-q11",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị phần sau Đoạn 3",
+            "question": "Sau Câu 10 ở đầu Đoạn 3, em quét tiếp nửa sau Đoạn 3 tìm từ khóa <b>gear system</b> và cách tạo năng lượng (<b>power</b>) cho cỗ máy.",
+            "guide": "Em chú ý cụm <i>thirty interlocking bronze gears powered by...</i> ở gần cuối Đoạn 3.",
+            "bridge": "Xem cỗ máy này được vận hành bằng sức nước hay bằng cơ chế gì nhé."
+          },
+          {
+            "title": "Đối chiếu mâu thuẫn trực tiếp",
+            "question": "Đề bài nói cỗ máy cần <i>continuous water flow</i> (dòng nước chảy liên tục), còn bài đọc viết <i>powered by a hand-turned crank</i> (vận hành bằng tay quay) và câu sau nói <i>translating human motion</i>. Hai thông tin này thế nào?",
+            "guide": "Đá nhau chan chát! Vận hành bằng tay quay do sức người (<i>hand-turned crank / human motion</i>), không phải chạy bằng dòng nước chảy.",
+            "bridge": "Khi bài đọc nêu cơ chế hoàn toàn khác và bác bỏ mô tả của đề bài, em chọn gì?"
+          },
+          {
+            "title": "Chốt đáp án TFNG",
+            "question": "Kết luận cuối cùng cho Câu 11 là TRUE, FALSE hay NOT GIVEN?",
+            "guide": "Mâu thuẫn trực tiếp về nguồn năng lượng vận hành → Chốt <b>FALSE</b>.",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Xé câu hỏi (S-V-O):</b> <i>[The device] / [required] / [continuous water flow to power its internal gear system]</i>. (Thiết bị đòi hỏi dòng nước chảy liên tục để vận hành hệ thống bánh răng bên trong). <b>Từ quyết định:</b> <i>continuous water flow</i>.",
+          "<b>2. Dẫn chứng gốc (Đoạn 3):</b> <i>\"The device... contained at least thirty interlocking bronze <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">gears</span> <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">powered by a hand-turned crank</span>. Turning the crank moved a complex system of differential gears, translating human motion into...\"</i><br><i>(Dịch: Thiết bị... chứa ít nhất ba mươi <b>bánh răng</b> đồng ăn khớp nhau, <b>được vận hành bằng một tay quay</b>. Việc xoay tay quay làm chuyển động hệ thống bánh răng vi sai phức tạp, chuyển đổi chuyển động của con người thành...)</i>",
+          "<b>3. Đối chiếu Logic:</b> Đề bài nói chạy bằng <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">dòng nước chảy liên tục</span> ↔ Bài đọc khẳng định chạy bằng <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">tay quay dùng sức người</span> → <b>Trái ngược hoàn toàn</b> (Quy tắc 13).",
+          "<b>4. Chốt đáp án:</b> <b>FALSE</b>"
+        ]
+      }
+    },
+    "q12": {
+      "highlightId": "hl-q12",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị ở Đoạn 5",
+            "question": "Quét sang Đoạn 5 tìm cặp từ khóa <b>microscopic inscriptions</b> (các dòng chữ khắc siêu nhỏ). Câu chứa từ khóa này nằm ở đâu?",
+            "guide": "Nằm ngay ở câu thứ 3 của Đoạn 5, sau đoạn nói về công nghệ chụp cắt lớp 3D.",
+            "bridge": "Hãy kiểm tra xem mắt thường có nhìn thấy các dòng chữ khắc này không nhé."
+          },
+          {
+            "title": "Xé câu & Soi từ phủ định",
+            "question": "Đề bài nói các dòng chữ có thể nhìn thấy <i>without using specialized scanning equipment</i> (không cần dùng thiết bị quét chuyên dụng). Bài đọc dùng tính từ gì ngay sau chữ <i>inscriptions</i>?",
+            "guide": "Bài đọc viết <b>invisible to the naked eye</b> (vô hình trước mắt thường), tức là mắt thường <b>không thể thấy</b> nếu không có máy quét 3D chuyên dụng.",
+            "bridge": "Hai vế phủ định lẫn nhau hoàn toàn, vậy đáp án là gì?"
+          },
+          {
+            "title": "Chốt đáp án TFNG",
+            "question": "Kết luận cuối cùng cho Câu 12 là TRUE, FALSE hay NOT GIVEN?",
+            "guide": "Mâu thuẫn trực tiếp (có thể thấy không cần máy ↔ vô hình trước mắt thường) → Chốt <b>FALSE</b>.",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Xé câu hỏi (S-V-O):</b> <i>[Microscopic inscriptions inside the mechanism] / [could be seen] / [without using specialized scanning equipment]</i>. (Các chữ khắc siêu nhỏ bên trong cỗ máy có thể nhìn thấy được mà không cần dùng thiết bị quét chuyên dụng).",
+          "<b>2. Dẫn chứng gốc (Đoạn 5):</b> <i>\"Using three-dimensional computed tomography, scientists took high-resolution scans... This non-destructive technique unveiled thousands of <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">microscopic text characters and faint inscriptions</span> <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">invisible to the naked eye</span>.\"</i><br><i>(Dịch: Sử dụng chụp cắt lớp vi tính 3D, các nhà khoa học đã chụp các bản quét độ phân giải cao... Kỹ thuật không phá hủy này đã hé lộ hàng nghìn <b>ký tự văn bản siêu nhỏ và các dòng khắc mờ</b> <b>vô hình trước mắt thường</b>.)</i>",
+          "<b>3. Đối chiếu Logic:</b> Đề bài nói <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">nhìn thấy mà không cần máy quét chuyên dụng</span> ↔ Bài đọc nói <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">vô hình trước mắt thường</span> (phải dùng chụp cắt lớp 3D mới hé lộ được) → <b>Ngược nghĩa hoàn toàn</b>.",
+          "<b>4. Chốt đáp án:</b> <b>FALSE</b>"
+        ]
+      }
+    },
+    "q13": {
+      "highlightId": "hl-q13",
+      "socratic": {
+        "steps": [
+          {
+            "title": "Định vị câu chốt cuối bài",
+            "question": "Đây là câu cuối cùng (Câu 13), theo dòng chảy tịnh tiến nó sẽ nằm ở cuối Đoạn 5. Em tìm từ khóa cứng <b>historians</b> nhé.",
+            "guide": "Từ <i>modern historians</i> nằm ngay trong câu kết thúc của toàn bài đọc.",
+            "bridge": "Đọc kỹ xem cỗ máy Antikythera đã chứng minh điều gì vượt xa suy nghĩ trước đây của các sử gia."
+          },
+          {
+            "title": "Bắt cặp Paraphrase",
+            "question": "Cụm <i>millennia ahead of what modern historians had ever conceived</i> (vượt trước hàng thiên niên kỷ so với những gì các sử gia hiện đại từng hình dung) có khớp với ý <i>forced historians to revise their opinions on ancient engineering capabilities</i> không?",
+            "guide": "Khớp hoàn toàn! <i>mechanical sophistication of the Hellenistic world</i> ↔ <i>ancient engineering capabilities</i> (năng lực kỹ thuật thời cổ đại); việc nó vượt xa hàng thiên niên kỷ so với những gì sử gia từng nghĩ đồng nghĩa với việc phát hiện này buộc họ phải nhìn nhận lại quan điểm của mình.",
+            "bridge": "Tất cả các vế S-V-O đều khớp logic, em chốt đáp án cuối nhé."
+          },
+          {
+            "title": "Chốt đáp án TFNG",
+            "question": "Kết luận cuối cùng cho Câu 13 là TRUE, FALSE hay NOT GIVEN?",
+            "guide": "Thông tin trùng khớp hoàn toàn về mặt logic → Chốt <b>TRUE</b>.",
+            "bridge": ""
+          }
+        ]
+      },
+      "explanation": {
+        "steps": [
+          "<b>1. Xé câu hỏi (S-V-O):</b> <i>[The discovery of the mechanism] / [forced historians to revise their opinions] / [on ancient engineering capabilities]</i>. (Phát hiện ra cỗ máy đã buộc các sử gia phải xem xét lại quan điểm của họ về năng lực kỹ thuật thời cổ đại).",
+          "<b>2. Dẫn chứng gốc (Đoạn 5):</b> <i>\"The Antikythera Mechanism demonstrated that <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">the mechanical sophistication of the Hellenistic world</span> was <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">millennia ahead of what modern historians had ever conceived</span>.\"</i><br><i>(Dịch: Cỗ máy Antikythera đã chứng minh rằng <b>trình độ cơ khí tinh vi của thế giới Hy Lạp cổ đại</b> đi trước <b>hàng thiên niên kỷ so với những gì các sử gia hiện đại từng hình dung</b>.)</i>",
+          "<b>3. Đối chiếu Logic:</b><br>• <i>Năng lực kỹ thuật cổ đại:</i> <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">ancient engineering capabilities</span> ↔ <span style=\"background:#BBF7D0; padding:0 3px; border-radius:3px;\">mechanical sophistication of the Hellenistic world</span>.<br>• <i>Thay đổi quan điểm của sử gia:</i> <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">revise their opinions</span> ↔ <span style=\"background:#FEF08A; padding:0 3px; border-radius:3px;\">millennia ahead of what modern historians had ever conceived</span> → <b>Khớp hoàn toàn</b>.",
+          "<b>4. Chốt đáp án:</b> <b>TRUE</b>"
+        ]
+      }
+    }
+  }
+}

@@ -372,10 +372,13 @@ class AdminCalendarSystem {
             <span><b>Tất cả học sinh</b></span>
           </label>
           ${this.knownStudents.map(st => `
-            <label class="cal-sidebar-student-item ${this.selectedStudentFilter === st.email ? 'active' : ''}">
-              <input type="radio" name="studentFilterRadio" value="${st.email}" ${this.selectedStudentFilter === st.email ? 'checked' : ''} onchange="window.adminCalendar.changeStudentFilter('${st.email}')">
-              <span class="cal-dot-indicator"></span>
-              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${st.name} (${st.email})">${st.name}</span>
+            <label class="cal-sidebar-student-item ${this.selectedStudentFilter === st.email ? 'active' : ''}" style="justify-content:space-between;">
+              <span style="display:flex; align-items:center; gap:6px; overflow:hidden; flex:1;">
+                <input type="radio" name="studentFilterRadio" value="${st.email}" ${this.selectedStudentFilter === st.email ? 'checked' : ''} onchange="window.adminCalendar.changeStudentFilter('${st.email}')">
+                <span class="cal-dot-indicator"></span>
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${st.name} (${st.email})">${st.name}</span>
+              </span>
+              <button type="button" onclick="event.preventDefault(); event.stopPropagation(); window.adminCalendar.openStudentRoadmap('${st.email}')" title="Mở lộ trình của ${st.name}" style="background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; border-radius:6px; padding:2px 6px; font-size:11px; font-weight:900; cursor:pointer; flex-shrink:0;">🗺️</button>
             </label>
           `).join('')}
         </div>
@@ -1997,6 +2000,19 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON (KHÔNG KÈM MARKDOWN, KHÔNG \`\`\`js
 
   // =========================================================================
   // 20. QUẢN LÝ HỌC PHÍ (TUITION TRACKER)
+  openStudentRoadmap(email) {
+    const clean = (email || '').toLowerCase().trim();
+    if (!clean) return;
+    if (typeof window.switchMainView === 'function') {
+      window.switchMainView('student');
+    }
+    if (window.curriculumUI?.setTargetStudentEmail) {
+      window.curriculumUI.setTargetStudentEmail(clean);
+    }
+    const mount = document.getElementById('roadmapSectionMount');
+    if (mount) mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   // =========================================================================
   openTuitionModal() {
     const modal = document.getElementById('adminTuitionModal');
@@ -2033,9 +2049,12 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON (KHÔNG KÈM MARKDOWN, KHÔNG \`\`\`js
               <b style="color: ${isAlert ? '#DC2626' : '#16A34A'}; font-size:14px;">${remaining} buổi</b>
               ${isAlert ? '<div style="font-size:10.5px; color:#DC2626; font-weight:900;">⚠️ Tới hạn học phí</div>' : ''}
             </td>
-            <td>
+            <td style="display:flex; gap:6px; align-items:center;">
               <button type="button" onclick="window.adminCalendar.saveStudentTuition('${st.email}', '${st.name}')" class="btn-3d btn-3d-blue" style="padding:6px 12px; font-size:12px; border-radius:8px;">
                 Lưu
+              </button>
+              <button type="button" onclick="document.getElementById('adminTuitionModal').style.display='none'; window.adminCalendar.openStudentRoadmap('${st.email}')" class="btn-3d" style="background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; padding:6px 10px; font-size:12px; font-weight:900; border-radius:8px; cursor:pointer;">
+                🗺️ Lộ trình
               </button>
             </td>
           </tr>
