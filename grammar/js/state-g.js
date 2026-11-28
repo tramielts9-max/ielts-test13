@@ -85,7 +85,7 @@ class GrammarStateManager {
         score: `${totalCorrect}/${totalQuestions}`,
         timeSpent: "Hoàn thành",
         details: `Đã làm xong toàn bộ các phần bài tập chuyên đề: ${topicTitle || topicId}`,
-        pageUrl: `grammar/lesson-g.html?tense=${topicId}`,
+        pageUrl: `grammar/lesson-g.html?tense=${topicId}&type=exercises`,
         moduleType: "grammar"
       };
 
@@ -100,6 +100,35 @@ class GrammarStateManager {
 
     } catch (err) {
       console.error("Lỗi ghi nhận lịch sử ngữ pháp:", err);
+    }
+  }
+
+  // =========================================================================
+  // GHI NHẬN HOÀN THÀNH RIÊNG CHO PHẦN LÝ THUYẾT AI CHẤM ĐIỂM
+  // =========================================================================
+  recordTheoryCompletedToMainHistory(topicId, topicTitle, theoryScore = "Đạt") {
+    try {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} - ${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+      const user = this.getUser();
+
+      const attemptSnapshot = {
+        id: `attempt_gram_th_${Date.now()}`,
+        timestamp: timeStr,
+        testTitle: `Lý thuyết Ngữ pháp: ${topicTitle || topicId}`,
+        studentName: user.name,
+        studentEmail: user.email,
+        score: String(theoryScore || "Đạt"),
+        timeSpent: "AI Khảo bài",
+        details: `Đã hoàn thành khảo lý thuyết bằng AI chuyên đề: ${topicTitle || topicId}`,
+        pageUrl: `grammar/lesson-g.html?tense=${topicId}&type=theory`,
+        moduleType: "grammar_theory"
+      };
+
+      stateManager.saveAttempt(attemptSnapshot);
+      syncAttemptToCloud(attemptSnapshot).catch(() => {});
+    } catch (err) {
+      console.error("Lỗi ghi nhận lịch sử lý thuyết ngữ pháp:", err);
     }
   }
 }

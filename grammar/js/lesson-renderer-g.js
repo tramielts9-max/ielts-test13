@@ -297,7 +297,11 @@ C. Dấu hiệu nhận biết (Signal Words):
         }
       );
 
-      status.innerHTML = "✅ Anh đã chấm xong bài tự luận cho Em! Em xem chi tiết bảng điểm bên dưới nhé.";
+      const scoreMatch = fullMarkdown.match(/(\d+(?:\.\d+)?)\s*\/\s*10/i);
+      const extractedScore = scoreMatch ? `${scoreMatch[1]}/10` : 'Đạt AI';
+      grammarState.recordTheoryCompletedToMainHistory(this.topicId, this.theoryData.tense_name, extractedScore);
+
+      status.innerHTML = `✅ Anh đã chấm xong bài tự luận (${extractedScore}) và lưu hoàn thành phần Lý thuyết cho Em!`;
       btn.disabled = false;
       btn.innerText = "CHẤM LẠI BÀI KHÁC";
     } catch (err) {

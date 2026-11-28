@@ -119,9 +119,26 @@ export class UICalendarHistoryManager {
       // Đối soát tách biệt tuyệt đối cho kho Reading Sưu tầm 101-320 (Full vs ?skill=...)
       const nodeUrl = String(node?.url || '').toLowerCase();
       const isCollectionNode = nodeUrl.includes('data-r/collection/');
+      const isGrammarLessonNode = nodeUrl.includes('grammar/lesson-g.html');
       let matches = [];
 
-      if (isCollectionNode) {
+      if (isGrammarLessonNode) {
+        const tenseMatch = nodeUrl.match(/tense=([^&]+)/i);
+        const targetTense = tenseMatch ? tenseMatch[1].toLowerCase() : '';
+        const isTheoryNode = nodeUrl.includes('type=theory') || node?.type === 'THEORY';
+
+        if (targetTense) {
+          matches = history.filter(item => {
+            if (!item) return false;
+            const pUrl = String(item.pageUrl || item.url || '').toLowerCase();
+            if (!pUrl.includes(`tense=${targetTense}`)) return false;
+
+            const isTheoryAttempt = pUrl.includes('type=theory') || item.moduleType === 'grammar_theory';
+            if (isTheoryNode) return isTheoryAttempt;
+            return !isTheoryAttempt;
+          });
+        }
+      } else if (isCollectionNode) {
         const isSkillTask = nodeUrl.includes('skill=');
         const matchCode = nodeUrl.match(/st-(\d+)/i);
         const targetCode = matchCode ? matchCode[0].toLowerCase() : '';
