@@ -102,7 +102,10 @@
           </div>
 
           <div style="margin-bottom:10px;">
-            <label class="ti-field-label">👤 Học viên trên Zalo: <span id="tiZaloContactBadge" style="color:#8B1518;">...</span></label>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label class="ti-field-label" style="margin:0;">👤 Học viên trên Zalo: <span id="tiZaloContactBadge" style="color:#8B1518;">...</span></label>
+              <button type="button" id="tiBtnReloadStudents" style="background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE; border-radius:6px; padding:2px 8px; font-size:11px; font-weight:800; cursor:pointer;">🔄 Tải lại DS</button>
+            </div>
             <select id="tiStudentSelect" class="ti-select">
               <option value="">⏳ Đang tải danh sách học viên...</option>
             </select>
@@ -129,6 +132,11 @@
       document.getElementById("tiBtnAnalyze").addEventListener("click", handleAnalyze);
       document.getElementById("tiBtnMic").addEventListener("click", toggleQuickMic);
       document.getElementById("tiStudentSelect").addEventListener("change", saveMappingForCurrentContact);
+      document.getElementById("tiBtnReloadStudents").addEventListener("click", async () => {
+        cachedStudents = [];
+        const zaloName = document.getElementById("tiZaloContactBadge")?.innerText || "";
+        await loadStudentsDropdown(zaloName);
+      });
     }
   }
 
@@ -196,8 +204,8 @@
 
     if (!modal) return;
     titleEl.innerText = mode === "schedule"
-      ? "📅 CHỐT LỊCH HỌC TỪ ZALO -> CLOUD"
-      : "📝 GIAO BÀI TẬP TỪ ZALO -> CLOUD";
+      ? "📅 CHỐT LỊCH HỌC TỪ ZALO -> CLOUD (v1.0.1)"
+      : "📝 GIAO BÀI TẬP TỪ ZALO -> CLOUD (v1.0.1)";
     titleEl.style.color = mode === "schedule" ? "#0369A1" : "#8B1518";
 
     const zaloName = getActiveZaloContactName() || "Chưa rõ tên";

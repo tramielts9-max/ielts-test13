@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Trạm IELTS - Zalo Sync (Lịch & Giao Bài 1-Chạm)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Đọc tin nhắn trên Zalo Web (chat.zalo.me), dùng AI bóc tách thành Lịch Học hoặc Chu Kỳ Giao Bài và đẩy thẳng lên Cloud Trạm IELTS.",
   "permissions": [
     "storage"
