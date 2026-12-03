@@ -8,6 +8,7 @@
 
 import { MASTER_CURRICULUM_SYSTEM, CORE_3000_VOCAB_NODES } from '../manifest-system.js';
 import { LiveSessionStore } from '../engine-core/live-session-store.js';
+import { parseVoiceSessionToSchedule } from '../ai-service-system.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 
 export const SMART_PICKER_PACKS = [
@@ -30,6 +31,10 @@ export class UISmartPicker {
     this.searchQuery = '';
     this.onlyUnfinished = true;
     this.cachedPackItems = [];
+    this.zaloPasteOpen = false;
+    this.zaloTranscript = '';
+    this.zaloDraftCycle = null;
+    this.isZaloParsing = false;
     this.injectModalToDOM();
   }
 
@@ -394,12 +399,193 @@ export class UISmartPicker {
   }
 
   // =========================================================================
-  // 4. RENDER CHU KỲ HIỆN TẠI & TOÀN BỘ LỊCH SỬ THỰC CHIẾN
+  // 4. CỔNG HỌC SINH DÁN LỜI DẶN ZALO -> AI BÓC TÁCH THÀNH CHU KỲ & SLOT
   // =========================================================================
+  toggleZaloPasteBox() {
+    this.zaloPasteOpen = !this.zaloPasteOpen;
+    this.context.render();
+  }
+
+  async parseZaloTextForStudent() {
+    const area = document.getElementById('studentZaloTranscriptInput');
+    const text = (area?.value || this.zaloTranscript || '').trim();
+    if (!text) {
+      showToast('⚠️ Vui lòng dán nội dung lời dặn từ Zalo trước khi phân tích!');
+      return;
+    }
+    this.zaloTranscript = text;
+    this.isZaloParsing = true;
+
+    const btn = document.getElementById('btnStudentZaloParse');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = '⏳ AI đang bóc tách lời dặn Zalo...';
+    }
+
+    try {
+      const email = this.context.getActiveWorkingEmail();
+      let recentAttempts = [];
+      try {
+        const raw = localStorage.getItem(`ielts_history_${email}`) || localStorage.getItem('ielts_local_history');
+        if (raw) recentAttempts = JSON.parse(raw) || [];
+      } catch (e) {}
+
+      const parsed = await parseVoiceSessionToSchedule(text, {
+        studentEmail: email,
+        recentAttempts,
+        masterNodes: MASTER_CURRICULUM_SYSTEM
+      });
+
+      this.zaloDraftCycle = {
+        ...parsed,
+        voiceTranscript: text
+      };
+      const mount = document.getElementById('studentZaloPreviewMount');
+      if (mount) mount.innerHTML = this.renderStudentZaloPreviewHtml();
+    } catch (e) {
+      showToast('Lỗi phân tích lời dặn Zalo: ' + e.message);
+    } finally {
+      this.isZaloParsing = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = '⚡ AI Bóc Tách Thành Khung Giao Bài';
+      }
+    }
+  }
+
+  confirmStudentZaloCycle() {
+    if (!this.zaloDraftCycle) return;
+    const email = this.context.getActiveWorkingEmail();
+    this.context.appendLiveSessionCycle(email, this.zaloDraftCycle);
+    this.zaloDraftCycle = null;
+    this.zaloTranscript = '';
+    this.zaloPasteOpen = false;
+    showToast('✅ Đã tạo chu kỳ bài tập mới từ Zalo! Hãy bấm "🎯 Chọn bài ngay" ở các thẻ chờ nhé!');
+    this.context.render();
+  }
+
+  discardStudentZaloDraft() {
+    this.zaloDraftCycle = null;
+    const mount = document.getElementById('studentZaloPreviewMount');
+    if (mount) mount.innerHTML = '';
+  }
+
+  renderStudentZaloPreviewHtml() {
+    const d = this.zaloDraftCycle;
+    if (!d) return '';
+    const days = Array.isArray(d.homework_schedule) ? d.homework_schedule : [];
+
+    return `
+      <div style="margin-top:12px; background:#FFFFFF; border:2px solid #38BDF8; border-radius:14px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <b style="color:#0369A1; font-size:14px;">📝 XEM TRƯỚC LỊCH HỌC SẼ TẠO</b>
+            <div style="font-size:12.5px; color:#334155; font-weight:700; margin-top:2px;">
+              ${d.sessionTitle || 'Chu kỳ mới'} • Hạn: <b>${d.nextSessionLabel || 'Buổi học kế tiếp'}</b>
+            </div>
+          </div>
+          <button type="button" onclick="window.curriculumUI.smartPicker.discardStudentZaloDraft()" style="background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; padding:5px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">✕ Hủy nháp</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          ${days.map(day => `
+            <div style="background:#F8FAFC; border:1.5px solid #E2E8F0; border-radius:10px; padding:10px;">
+              <div style="font-size:13px; font-weight:900; color:#8B1518; margin-bottom:6px;">📅 ${day.dayLabel}</div>
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                ${(day.tasks || []).map(t => {
+                  const typeBadge = t.taskType === 'unassigned_slot'
+                    ? '<span style="background:#FEF3C7; color:#B45309; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">🧩 Thẻ chờ tự chọn</span>'
+                    : t.taskType === 'range_group'
+                      ? `<span style="background:#DBEAFE; color:#1D4ED8; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">📦 Chuỗi (${(t.items || []).length} bài)</span>`
+                      : t.taskType === 'assigned'
+                        ? '<span style="background:#DCFCE7; color:#15803D; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">🎯 Bài chỉ định</span>'
+                        : '<span style="background:#F3E8FF; color:#7E22CE; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">✍️ Bài ngoài web</span>';
+                  return `
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#FFFFFF; padding:6px 10px; border-radius:8px; border:1px solid #E2E8F0; font-size:12.5px; font-weight:700;">
+                      ${typeBadge}
+                      <span style="text-transform:uppercase; font-size:11px; font-weight:900; color:#0369A1;">${t.skill || 'vocab'}</span>
+                      <span style="color:#1E293B;">${t.label || ''}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <button type="button" onclick="window.curriculumUI.smartPicker.confirmStudentZaloCycle()" style="margin-top:12px; width:100%; background:#16A34A; color:white; border:none; border-bottom:4px solid #15803D; padding:11px; border-radius:12px; font-weight:900; font-size:14px; cursor:pointer;">
+          🚀 Xác Nhận Tạo Lịch & Gắn Bài Ngay
+        </button>
+      </div>
+    `;
+  }
+
+  renderStudentZaloBoxHtml(hasCycle = true) {
+    return `
+      <div style="background:#F0F9FF; border:2px solid #7DD3FC; border-radius:16px; padding:14px 16px; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <div>
+            <b style="font-size:14.5px; color:#0369A1;">📥 NHẬN BÀI TẬP TỪ LỜI DẶN ZALO CỦA THẦY/CÔ</b>
+            <div style="font-size:12px; color:#475569; font-weight:700;">Copy tin nhắn Thầy/Cô dặn trên Zalo rồi dán vào đây, hệ thống sẽ tự tạo các thẻ chờ để bạn tự gắn bài và làm.</div>
+          </div>
+          ${hasCycle ? `
+            <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background:#FFFFFF; color:#64748B; border:1.5px solid #CBD5E1; padding:5px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">✕ Đóng</button>
+          ` : ''}
+        </div>
+
+        <textarea id="studentZaloTranscriptInput" oninput="window.curriculumUI.smartPicker.zaloTranscript = this.value" placeholder="Dán nguyên văn lời dặn trên Zalo vào đây (VD: Tối thứ 2 làm 1 unit từ vựng 3000 từ tiếp theo và bài st-102. Thứ 4 làm 1 đề Reading mới...)" style="width:100%; box-sizing:border-box; min-height:74px; padding:10px 12px; border:2px solid #BAE6FD; border-radius:10px; font-family:inherit; font-size:13px; font-weight:600; outline:none; background:#FFFFFF;">${this.zaloTranscript || ''}</textarea>
+
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnStudentZaloParse" onclick="window.curriculumUI.smartPicker.parseZaloTextForStudent()" style="background:#0284C7; color:white; border:none; border-bottom:4px solid #0369A1; padding:9px 16px; border-radius:10px; font-weight:900; font-size:13px; cursor:pointer;">
+            ⚡ AI Bóc Tách Thành Khung Giao Bài
+          </button>
+        </div>
+
+        <div id="studentZaloPreviewMount">
+          ${this.renderStudentZaloPreviewHtml()}
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 5. RENDER CHU KỲ HIỆN TẠI & TOÀN BỘ LỊCH SỬ THỰC CHIẾN
+  // =========================================================================
+  computeCycleStats(cycle, email) {
+    let total = 0;
+    let done = 0;
+    (cycle?.homework_schedule || []).forEach(day => {
+      (day.tasks || []).forEach(task => {
+        total++;
+        if (task.taskType === 'range_group' && Array.isArray(task.items)) {
+          let subDone = 0;
+          task.items.forEach(sub => {
+            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: sub.nodeId, url: sub.url }, email);
+            if (comp?.isCompleted) subDone++;
+          });
+          if (task.items.length > 0 && subDone === task.items.length) done++;
+        } else if (task.taskType === 'custom_task') {
+          if (task.completed) done++;
+        } else {
+          const targetId = task.taskType === 'assigned' ? task.nodeId : task.pickedNodeId;
+          const targetUrl = task.taskType === 'assigned' ? task.url : task.pickedUrl;
+          if (targetId || targetUrl) {
+            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: targetId, url: targetUrl }, email);
+            if (comp?.isCompleted) done++;
+          }
+        }
+      });
+    });
+    const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    return { total, done, percent };
+  }
+
   renderSingleCycleCard(email, cycle, urlPrefix = '', options = {}) {
     const isAdmin = !!this.context.checkIsAdmin?.();
     const showHistoryLink = !!options.showHistoryLink;
+    const isMainHero = !!options.isMainHero;
     const totalCycles = options.totalCycles || 1;
+    const cycleStats = this.computeCycleStats(cycle, email);
 
     const resolveUrl = (u) => {
       if (!u) return '#';
@@ -548,34 +734,82 @@ export class UISmartPicker {
       `;
     }).join('');
 
-    return `
-      <div style="background:#FFFFFF; border:2.5px solid #0284C7; border-bottom:5px solid #0369A1; border-radius:20px; padding:18px 20px; margin-bottom:22px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <div>
-            <span style="background:#E0F2FE; color:#0369A1; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px;">CHU KỲ THỰC CHIẾN (#${cycle.cycleNumber})</span>
-            <h3 style="margin:5px 0 0 0; font-size:18px; font-weight:900; color:#0F172A;">🎯 ${cycle.sessionTitle}</h3>
+    const headerBannerHtml = isMainHero ? `
+      <div style="background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%); border-radius: 18px; padding: 20px 24px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 0 #075985; color: white;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span style="background: #FEF08A; color: #854D0E; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">CHU KỲ THỰC CHIẾN #${cycle.cycleNumber}</span>
+            <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 20px;">⏰ Hạn: ${cycle.nextSessionLabel}</span>
           </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="background:#FEF3C7; color:#92400E; font-size:12px; font-weight:900; padding:5px 12px; border-radius:10px;">⏰ Hạn: ${cycle.nextSessionLabel}</span>
-            ${showHistoryLink ? `
-              <a href="${urlPrefix}curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}" style="background:#FEF9C3; color:#854D0E; border:1.5px solid #FDE047; padding:5px 11px; border-radius:10px; font-weight:900; font-size:12px; text-decoration:none;">
-                📜 Toàn bộ lịch sử (${totalCycles}) &rarr;
-              </a>
-            ` : ''}
-            ${isAdmin ? `
-              <button type="button" onclick="window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}')" style="background:#DBEAFE; color:#1D4ED8; border:1px solid #93C5FD; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">✏️ Sửa chu kỳ</button>
-              <button type="button" onclick="if(confirm('Xóa hoàn toàn chu kỳ [#${cycle.cycleNumber}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🗑️ Xóa chu kỳ</button>
-            ` : ''}
-          </div>
+          <h3 style="margin: 8px 0 0 0; font-size: 22px; font-weight: 900; color: #FFFFFF;">
+            🎯 ${cycle.sessionTitle}
+          </h3>
+          <p style="margin: 4px 0 0 0; font-size: 13.5px; opacity: 0.95; font-weight: 700;">
+            Lộ trình bài tập thực chiến theo từng buổi học — Tự chọn bài vào thẻ chờ và hoàn thành trước hạn!
+          </p>
         </div>
 
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" class="btn-3d" style="background: #FFFFFF; color: #0369A1 !important; border-bottom: 4px solid rgba(0,0,0,0.18); font-size: 13.5px; padding: 10px 16px; cursor: pointer;">
+            📥 ${this.zaloPasteOpen ? 'Đóng ô dán Zalo' : 'Dán lời dặn Zalo'}
+          </button>
+          ${showHistoryLink ? `
+            <a href="${urlPrefix}curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}" class="btn-3d" style="background: #FEF3C7; color: #92400E !important; border-bottom: 4px solid #F59E0B; font-size: 13.5px; padding: 10px 16px; text-decoration: none;">
+              📜 Lịch sử (${totalCycles}) &rarr;
+            </a>
+          ` : ''}
+          ${isAdmin ? `
+            <button type="button" onclick="window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}')" class="btn-3d" style="background: #DBEAFE; color: #1D4ED8 !important; border-bottom: 4px solid #93C5FD; padding: 10px 14px; font-size: 13px; cursor: pointer;">✏️ Sửa</button>
+            <button type="button" onclick="if(confirm('Xóa hoàn toàn chu kỳ [#${cycle.cycleNumber}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" class="btn-3d" style="background: #FEE2E2; color: #DC2626 !important; border-bottom: 4px solid #FCA5A5; padding: 10px 14px; font-size: 13px; cursor: pointer;">🗑️ Xóa</button>
+          ` : ''}
+        </div>
+      </div>
+
+      ${this.zaloPasteOpen ? this.renderStudentZaloBoxHtml(true) : ''}
+
+      <div class="cs-progress-container" style="margin-bottom: 16px;">
+        <div class="cs-progress-header">
+          <span>Tiến độ chu kỳ thực chiến (#${cycle.cycleNumber})</span>
+          <span><b>${cycleStats.percent}%</b> (${cycleStats.done}/${cycleStats.total} bài)</span>
+        </div>
+        <div class="cs-progress-bar-bg">
+          <div class="cs-progress-bar-fill" style="width: ${cycleStats.percent}%; background: linear-gradient(90deg, #0284C7, #38BDF8);"></div>
+        </div>
+      </div>
+    ` : `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div>
+          <span style="background:#E0F2FE; color:#0369A1; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px;">CHU KỲ THỰC CHIẾN (#${cycle.cycleNumber})</span>
+          <h3 style="margin:5px 0 0 0; font-size:18px; font-weight:900; color:#0F172A;">🎯 ${cycle.sessionTitle}</h3>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="background:#FEF3C7; color:#92400E; font-size:12px; font-weight:900; padding:5px 12px; border-radius:10px;">⏰ Hạn: ${cycle.nextSessionLabel}</span>
+          ${showHistoryLink ? `
+            <a href="${urlPrefix}curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}" style="background:#FEF9C3; color:#854D0E; border:1.5px solid #FDE047; padding:5px 11px; border-radius:10px; font-weight:900; font-size:12px; text-decoration:none;">
+              📜 Toàn bộ lịch sử (${totalCycles}) &rarr;
+            </a>
+          ` : ''}
+          ${isAdmin ? `
+            <button type="button" onclick="window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}')" style="background:#DBEAFE; color:#1D4ED8; border:1px solid #93C5FD; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">✏️ Sửa chu kỳ</button>
+            <button type="button" onclick="if(confirm('Xóa hoàn toàn chu kỳ [#${cycle.cycleNumber}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🗑️ Xóa chu kỳ</button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+
+    return `
+      <div style="${isMainHero ? 'background:#FFFFFF; border:2.5px solid #BAE6FD; border-bottom:5px solid #7DD3FC; border-radius:22px; padding:20px 22px; margin-bottom:24px;' : 'background:#FFFFFF; border:2.5px solid #0284C7; border-bottom:5px solid #0369A1; border-radius:20px; padding:18px 20px; margin-bottom:22px;'}">
+        ${headerBannerHtml}
+
         ${cycle.in_class_completed?.length > 0 ? `
-          <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:12.5px; color:#166534; font-weight:700;">
+          <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:13px; color:#166534; font-weight:700;">
             ✅ <b>Đã xong trên lớp:</b> ${cycle.in_class_completed.join(' • ')}
           </div>
         ` : ''}
 
-        ${daysHtml || '<div style="font-size:13px; color:#64748B; font-weight:700;">Chưa có bài tập nào trong chu kỳ này.</div>'}
+        <div class="cs-task-list" style="display:flex; flex-direction:column; gap:12px;">
+          ${daysHtml || '<div style="font-size:13.5px; color:#64748B; font-weight:700;">Chưa có bài tập nào trong chu kỳ này.</div>'}
+        </div>
       </div>
     `;
   }
@@ -583,9 +817,21 @@ export class UISmartPicker {
   renderStudentCycleSection(email, roadmapData, urlPrefix = '') {
     const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmapData, email);
     const cycle = LiveSessionStore.getLatestLiveCycle(normalized);
-    if (!cycle) return '';
+    if (!cycle) {
+      return `
+        <div style="background:#FFFFFF; border:2.5px solid #BAE6FD; border-bottom:5px solid #7DD3FC; border-radius:22px; padding:20px 22px; margin-bottom:24px;">
+          <div style="background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%); border-radius: 18px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 4px 0 #075985; color: white;">
+            <span style="background: #FEF08A; color: #854D0E; font-size: 11.5px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">LỘ TRÌNH THỰC CHIẾN THEO BUỔI</span>
+            <h3 style="margin: 8px 0 0 0; font-size: 20px; font-weight: 900; color: #FFFFFF;">🎯 Chưa có chu kỳ bài tập mới</h3>
+            <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.95; font-weight: 700;">Dán lời dặn của Thầy/Cô từ Zalo vào ô bên dưới để hệ thống tự tạo các thẻ bài tập cho bạn!</p>
+          </div>
+          ${this.renderStudentZaloBoxHtml(false)}
+        </div>
+      `;
+    }
     return this.renderSingleCycleCard(email, cycle, urlPrefix, {
       showHistoryLink: true,
+      isMainHero: true,
       totalCycles: normalized.live_session_log.length
     });
   }

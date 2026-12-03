@@ -69,6 +69,9 @@ class AdminCalendarSystem {
     this.makeupTargetEvent = null;
     this.isLoading = false;
     this.isSidebarOpen = true;
+    this.studentMode = false;
+    this.studentEmail = '';
+    this.studentTuition = null;
 
     // Trạng thái Trợ lý Giọng nói & Gõ chữ Voice AI
     this.speechRecognition = null;
@@ -94,17 +97,50 @@ class AdminCalendarSystem {
     return adminList.includes(clean) || clean.includes('admin') || clean === 'tramielts9@gmail.com' || clean === 'dinhnguyenphuc019.2@gmail.com';
   }
 
-  // Khởi động khi mở tab Lịch (kèm bung rộng tràn viền màn hình)
-  async init(mountContainerId = 'adminCalendarMountPoint') {
+  // Khởi động khi mở tab Lịch (kèm bung rộng tràn viền màn hình cho Admin, hoặc chế độ riêng tư cho Học sinh)
+  async init(mountContainerId = 'adminCalendarMountPoint', options = {}) {
     this.mountId = mountContainerId;
-    
-    // Tự động bung rộng giao diện tràn viền
-    this.enableFullWidthMode();
+    this.studentMode = !!options.studentMode;
+    const user = stateManager.getUser();
+    this.studentEmail = (options.studentEmail || user?.email || '').toLowerCase().trim();
 
-    await this.loadSchedules();
-    await this.fetchKnownStudents();
-    await this.loadTuitionData();
+    if (this.studentMode) {
+      this.isSidebarOpen = false;
+      this.selectedStudentFilter = 'all';
+      await this.loadSchedules();
+      await this.loadStudentTuitionForBanner();
+    } else {
+      this.enableFullWidthMode();
+      await this.loadSchedules();
+      await this.fetchKnownStudents();
+      await this.loadTuitionData();
+    }
     this.render();
+  }
+
+  async loadStudentTuitionForBanner() {
+    if (!this.studentEmail || this.studentEmail === 'guest') return;
+    try {
+      const local = localStorage.getItem(`ielts_tuition_${this.studentEmail}`);
+      if (local) this.studentTuition = JSON.parse(local);
+    } catch (e) {}
+
+    if (CONFIG.DRIVE_STORAGE_URL) {
+      try {
+        const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "get_student_tuition", email: this.studentEmail })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && data.tuition) {
+            this.studentTuition = data.tuition;
+            localStorage.setItem(`ielts_tuition_${this.studentEmail}`, JSON.stringify(this.studentTuition));
+          }
+        }
+      } catch (e) {}
+    }
   }
 
   // Tự động bung rộng toàn màn hình
@@ -116,10 +152,22 @@ class AdminCalendarSystem {
     }
   }
 
-  // 1. TẢI TẤT CẢ BUỔI HỌC VỚI CƠ CHẾ SMART MERGE CHỐNG MẤT SẠCH LỊCH KHI RELOAD
+  // 1. TẢI TẤT CẢ BUỔI HỌC VỚI CƠ CHẾ SMART MERGE & KHÓA LỌC RIÊNG TƯ CHO HỌC SINH
   async loadSchedules() {
     this.isLoading = true;
     const user = stateManager.getUser();
+    const targetEmail = this.studentMode ? this.studentEmail : (user.email || 'tramielts9@gmail.com');
+    const cacheKey = this.studentMode ? `student_cached_schedules_${this.studentEmail}` : 'admin_cached_schedules';
+
+    const filterForStudent = (list) => {
+      if (!this.studentMode) return list;
+      const em = this.studentEmail;
+      return (Array.isArray(list) ? list : []).filter(ev => {
+        const single = (ev.studentEmail || '').toLowerCase().trim() === em;
+        const group = Array.isArray(ev.studentEmails) && ev.studentEmails.map(x => String(x || '').toLowerCase().trim()).includes(em);
+        return single || group;
+      });
+    };
 
     try {
       let cloudEvents = null;
@@ -127,26 +175,25 @@ class AdminCalendarSystem {
         const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "get_schedules", userEmail: user.email || 'tramielts9@gmail.com' })
+          body: JSON.stringify({ action: "get_schedules", userEmail: targetEmail })
         });
         const data = await res.json();
         if (data && data.success && Array.isArray(data.events)) {
-          cloudEvents = data.events;
+          cloudEvents = filterForStudent(data.events);
         }
       }
 
       // Đọc bộ nhớ đệm an toàn trên thiết bị
       let localEvents = [];
       try {
-        const cachedRaw = localStorage.getItem('admin_cached_schedules');
-        if (cachedRaw) localEvents = JSON.parse(cachedRaw);
+        const cachedRaw = localStorage.getItem(cacheKey);
+        if (cachedRaw) localEvents = filterForStudent(JSON.parse(cachedRaw));
       } catch (err) {}
 
-      // THUẬT TOÁN SMART MERGE: CHỐNG MẤT LỊCH TUYỆT ĐỐI
       if (Array.isArray(cloudEvents) && cloudEvents.length > 0) {
         this.events = cloudEvents;
-        localStorage.setItem('admin_cached_schedules', JSON.stringify(this.events));
-      } else if (localEvents.length > 0) {
+        localStorage.setItem(cacheKey, JSON.stringify(this.events));
+      } else if (!this.studentMode && localEvents.length > 0) {
         console.warn("⚠️ Cloud trả về rỗng nhưng máy có lịch. Kích hoạt cơ chế Smart Sync phục hồi Drive!");
         this.events = localEvents;
         if (CONFIG.DRIVE_STORAGE_URL) {
@@ -161,13 +208,13 @@ class AdminCalendarSystem {
           }).catch(e => console.warn("Lỗi tự phục hồi lên Cloud:", e));
         }
       } else {
-        this.events = cloudEvents || [];
+        this.events = cloudEvents || localEvents || [];
       }
     } catch (e) {
       console.warn("Mất kết nối Cloud, chuyển sang chế độ Offline Cache an toàn:", e);
       try {
-        const raw = localStorage.getItem('admin_cached_schedules');
-        if (raw) this.events = JSON.parse(raw);
+        const raw = localStorage.getItem(cacheKey);
+        if (raw) this.events = filterForStudent(JSON.parse(raw));
       } catch (err) {}
     } finally {
       this.isLoading = false;
@@ -254,23 +301,161 @@ class AdminCalendarSystem {
     });
   }
 
+  renderStudentLiveTuitionBanner() {
+    const completedCount = this.events.filter(ev => ev.status === 'completed').length;
+    const paidSessions = this.studentTuition?.paidSessions || 12;
+    const remaining = Math.max(0, paidSessions - completedCount);
+    const isAlert = remaining <= 1;
+
+    return `
+      <div style="background:${isAlert ? '#FEF2F2' : '#FFFDF5'}; border:2px solid ${isAlert ? '#FCA5A5' : '#FDE68A'}; border-bottom:4px solid ${isAlert ? '#EF4444' : '#F59E0B'}; border-radius:16px; padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">💰</span>
+          <div>
+            <b style="font-size:14.5px; color:#78350F;">GÓI HỌC PHÍ: ${paidSessions} buổi</b>
+            <div style="font-size:12.5px; color:#92400E; font-weight:700;">
+              ✅ Đã học: <b>${completedCount} buổi</b> • Bấm vào buổi học trên lịch để tự điểm danh xong & chụp ảnh gửi Zalo!
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:14px; font-weight:900; color:${isAlert ? '#DC2626' : '#15803D'}; background:${isAlert ? '#FEE2E2' : '#DCFCE7'}; padding:6px 14px; border-radius:10px; border:1.5px solid ${isAlert ? '#FCA5A5' : '#86EFAC'};">
+            ${isAlert ? '⚠️ ' : '🎯 '}Còn lại: ${remaining}/${paidSessions} buổi
+          </span>
+        </div>
+      </div>
+    `;
+  }
+
+  renderNowLineHtml(dayIsoStr) {
+    const todayIso = this.formatIsoDate(new Date());
+    if (dayIsoStr !== todayIso) return '';
+    const now = new Date();
+    const h = now.getHours();
+    const m = now.getMinutes();
+    if (h < 7 || h > 22) return '';
+    const topPx = ((h - 7) * 52) + ((m / 60) * 52);
+    return `
+      <div style="position:absolute; left:0; right:0; top:${topPx}px; z-index:25; pointer-events:none; display:flex; align-items:center;">
+        <span style="width:9px; height:9px; border-radius:50%; background:#EF4444; margin-left:-4px; box-shadow:0 0 0 2px #FFF;"></span>
+        <div style="flex:1; height:2px; background:#EF4444;"></div>
+      </div>
+    `;
+  }
+
+  handleEmptySlotClick(dateIso, timeStr) {
+    if (this.studentMode) return;
+    this.openCreateModal(dateIso, timeStr);
+  }
+
+  handleEventClick(evId) {
+    if (this.studentMode) {
+      this.openStudentEventPopover(evId);
+    } else {
+      this.openEditModal(evId);
+    }
+  }
+
+  openStudentEventPopover(evId) {
+    const ev = this.events.find(e => e.id === evId);
+    if (!ev) return;
+
+    let modal = document.getElementById('calStudentEventPopover');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'calStudentEventPopover';
+      modal.style.cssText = 'display:none; position:fixed; inset:0; z-index:999999; background:rgba(15,23,42,0.65); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:16px; font-family:"Plus Jakarta Sans", system-ui, sans-serif;';
+      document.body.appendChild(modal);
+    }
+
+    const isDone = ev.status === 'completed';
+    const isReq = ev.status === 'reschedule_requested';
+    const statusBadge = isDone
+      ? '<span style="background:#DCFCE7; color:#15803D; padding:3px 10px; border-radius:8px; font-size:12px; font-weight:900;">✅ Đã học xong (Đã trừ 1 buổi)</span>'
+      : isReq
+        ? '<span style="background:#FEF3C7; color:#B45309; padding:3px 10px; border-radius:8px; font-size:12px; font-weight:900;">⏳ Đang chờ duyệt dời lịch</span>'
+        : '<span style="background:#E0F2FE; color:#0369A1; padding:3px 10px; border-radius:8px; font-size:12px; font-weight:900;">📅 Lịch sắp tới</span>';
+
+    modal.innerHTML = `
+      <div style="background:#FFFFFF; border:3px solid #E2E8F0; border-bottom:6px solid #CBD5E1; border-radius:22px; width:100%; max-width:420px; padding:22px; box-shadow:0 20px 40px rgba(0,0,0,0.28); position:relative;">
+        <button type="button" onclick="document.getElementById('calStudentEventPopover').style.display='none'" style="position:absolute; top:12px; right:14px; background:#F1F5F9; border:none; width:32px; height:32px; border-radius:50%; font-weight:900; color:#64748B; cursor:pointer;">✕</button>
+
+        <div style="margin-bottom:10px;">${statusBadge}</div>
+        <h3 style="margin:0 0 6px 0; font-size:18px; font-weight:900; color:#0F172A;">${ev.title || 'Buổi học IELTS'}</h3>
+        <div style="font-size:13.5px; font-weight:700; color:#475569; margin-bottom:14px;">
+          📆 Ngày: <b>${ev.date}</b> &nbsp;•&nbsp; ⏰ <b>${ev.startTime} - ${ev.endTime}</b>
+          ${ev.notes ? `<div style="margin-top:6px; background:#FAF7F2; padding:8px 10px; border-radius:8px; font-size:12.5px;">📌 ${ev.notes}</div>` : ''}
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button type="button" onclick="window.adminCalendar.toggleStudentEventCompleted('${ev.id}')" style="width:100%; background:${isDone ? '#F1F5F9' : '#16A34A'}; color:${isDone ? '#334155' : '#FFFFFF'}; border:none; border-bottom:4px solid ${isDone ? '#CBD5E1' : '#15803D'}; padding:11px; border-radius:12px; font-weight:900; font-size:14px; cursor:pointer;">
+            ${isDone ? '↩️ Hủy đánh dấu đã học' : '✅ Xác nhận Đã Học Xong (Trừ 1 buổi)'}
+          </button>
+
+          ${ev.meetUrl ? `
+            <a href="${ev.meetUrl}" target="_blank" style="display:block; text-align:center; background:#EFF6FF; color:#1D4ED8; border:2px solid #93C5FD; padding:9px; border-radius:12px; font-weight:900; font-size:13px; text-decoration:none;">
+              🔗 Vào phòng học Google Meet &rarr;
+            </a>
+          ` : ''}
+
+          <button type="button" onclick="document.getElementById('calStudentEventPopover').style.display='none'; window.curriculumUI?.scheduleTuitionMgr?.openRescheduleModal('${ev.id}', '${(ev.title || 'Buổi học').replace(/'/g, "\\'")}', '${ev.date} (${ev.startTime} - ${ev.endTime})')" style="width:100%; background:#FFFBEB; color:#B45309; border:2px solid #FCD34D; padding:9px; border-radius:12px; font-weight:900; font-size:13px; cursor:pointer;">
+            🔄 Xin Dời Lịch Buổi Này
+          </button>
+        </div>
+      </div>
+    `;
+    modal.style.display = 'flex';
+  }
+
+  async toggleStudentEventCompleted(evId) {
+    const ev = this.events.find(e => e.id === evId);
+    if (!ev) return;
+    ev.status = ev.status === 'completed' ? 'scheduled' : 'completed';
+
+    const cacheKey = `student_cached_schedules_${this.studentEmail}`;
+    try { localStorage.setItem(cacheKey, JSON.stringify(this.events)); } catch (e) {}
+
+    const modal = document.getElementById('calStudentEventPopover');
+    if (modal) modal.style.display = 'none';
+    this.render();
+
+    showToast(ev.status === 'completed'
+      ? '✅ Đã xác nhận học xong & trừ 1 buổi học phí! Hãy chụp màn hình gửi Zalo nhé.'
+      : '↩️ Đã hoàn tác trạng thái buổi học.');
+
+    if (CONFIG.DRIVE_STORAGE_URL) {
+      try {
+        await fetch(CONFIG.DRIVE_STORAGE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "admin_save_schedules_batch",
+            adminEmail: this.studentEmail || 'tramielts9@gmail.com',
+            events: [ev]
+          })
+        });
+      } catch (e) {}
+    }
+  }
+
   // 5. RENDER CHÍNH CỦA BẢNG LỊCH (GIAO DIỆN TRÀN VIỀN TOÀN MÀN HÌNH)
   render() {
     const container = document.getElementById(this.mountId);
     if (!container) return;
 
-    const rescheduleRequests = this.events.filter(ev => ev.status === 'reschedule_requested');
+    const rescheduleRequests = this.studentMode ? [] : this.events.filter(ev => ev.status === 'reschedule_requested');
 
     container.innerHTML = `
       <div class="cal-app-container">
         
-        <!-- A. BANNER BÁO CÁO YÊU CẦU DỜI LỊCH (NẾU CÓ) -->
+        <!-- A. BANNER HỌC PHÍ LIVE CHO HỌC SINH HOẶC BÁO CÁO DỜI LỊCH CHO ADMIN -->
+        ${this.studentMode ? this.renderStudentLiveTuitionBanner() : ''}
         ${rescheduleRequests.length > 0 ? this.renderRescheduleAlertBanner(rescheduleRequests) : ''}
 
         <!-- B. THANH ĐIỀU HƯỚNG TOP TOOLBAR -->
         <div class="cal-top-toolbar">
           <div class="cal-nav-group">
-            <button type="button" class="btn-3d btn-3d-white" onclick="window.adminCalendar.toggleSidebar()" title="Ẩn/Hiện Sidebar" style="padding: 7px 12px; font-size: 13px;">☰</button>
+            ${!this.studentMode ? `<button type="button" class="btn-3d btn-3d-white" onclick="window.adminCalendar.toggleSidebar()" title="Ẩn/Hiện Sidebar" style="padding: 7px 12px; font-size: 13px;">☰</button>` : ''}
             <button type="button" class="btn-3d btn-3d-white" onclick="window.adminCalendar.navigateTime(-1)" style="padding: 7px 14px; font-size: 13px;">◀</button>
             <button type="button" class="btn-3d btn-3d-white" onclick="window.adminCalendar.goToday()" style="padding: 7px 14px; font-size: 13px;" title="Phím tắt: T">Hôm nay</button>
             <button type="button" class="btn-3d btn-3d-white" onclick="window.adminCalendar.navigateTime(1)" style="padding: 7px 14px; font-size: 13px;">▶</button>
@@ -281,7 +466,7 @@ class AdminCalendarSystem {
             <!-- Ô TÌM KIẾM SỰ KIỆN -->
             <input type="text" 
                    class="cal-search-input" 
-                   placeholder="🔍 Tìm theo tên hoặc bài..." 
+                   placeholder="🔍 Tìm buổi học..." 
                    value="${this.searchQuery}" 
                    oninput="window.adminCalendar.handleSearch(this.value)">
 
@@ -293,30 +478,34 @@ class AdminCalendarSystem {
               <button type="button" class="cal-view-btn ${this.viewMode === 'agenda' ? 'active' : ''}" onclick="window.adminCalendar.switchView('agenda')" title="Phím tắt: A">Lịch Biểu</button>
             </div>
 
-            <!-- NÚT QUẢN LÝ HỌC PHÍ -->
-            <button type="button" class="btn-3d btn-3d-white" onclick="window.adminCalendar.openTuitionModal()" style="padding: 9px 15px; font-size: 13px; color:#B45309 !important; border-color:#FCD34D;">
-              💰 HỌC PHÍ
-            </button>
+            ${!this.studentMode ? `
+              <!-- NÚT QUẢN LÝ HỌC PHÍ -->
+              <button type="button" class="btn-3d btn-3d-white" onclick="window.adminCalendar.openTuitionModal()" style="padding: 9px 15px; font-size: 13px; color:#B45309 !important; border-color:#FCD34D;">
+                💰 HỌC PHÍ
+              </button>
 
-            <!-- 🎙️ NÚT TRỢ LÝ AI (NÓI HOẶC GÕ CHỮ) -->
-            <button type="button" class="btn-voice-ai ${this.isRecordingVoice ? 'recording' : ''}" id="btnVoiceCalendar" onclick="window.adminCalendar.toggleVoiceAssistant()" title="Nói hoặc gõ chữ để AI xếp lịch tự động (Phím tắt: V)">
-              🎙️ ${this.isRecordingVoice ? 'ĐANG NGHE...' : 'GIỌNG NÓI AI'}
-            </button>
+              <!-- 🎙️ NÚT TRỢ LÝ AI (NÓI HOẶC GÕ CHỮ) -->
+              <button type="button" class="btn-voice-ai ${this.isRecordingVoice ? 'recording' : ''}" id="btnVoiceCalendar" onclick="window.adminCalendar.toggleVoiceAssistant()" title="Nói hoặc gõ chữ để AI xếp lịch tự động (Phím tắt: V)">
+                🎙️ ${this.isRecordingVoice ? 'ĐANG NGHE...' : 'GIỌNG NÓI AI'}
+              </button>
 
-            <!-- NÚT XẾP LỊCH MỚI BẰNG TAY -->
-            <button type="button" class="btn-3d btn-3d-red" onclick="window.adminCalendar.openCreateModal()" style="padding: 9px 18px; font-size: 13px;">
-              ➕ XẾP LỊCH HỌC
-            </button>
+              <!-- NÚT XẾP LỊCH MỚI BẰNG TAY -->
+              <button type="button" class="btn-3d btn-3d-red" onclick="window.adminCalendar.openCreateModal()" style="padding: 9px 18px; font-size: 13px;">
+                ➕ XẾP LỊCH HỌC
+              </button>
+            ` : ''}
           </div>
         </div>
 
         <!-- C. BỐ CỤC CHÍNH 2 CỘT RỘNG RÃI -->
-        <div class="cal-main-layout ${this.isSidebarOpen ? '' : 'sidebar-collapsed'}">
+        <div class="cal-main-layout ${(this.isSidebarOpen && !this.studentMode) ? '' : 'sidebar-collapsed'}">
           
-          <!-- CỘT TRÁI: SIDEBAR -->
-          <div class="cal-sidebar" id="calSidebarMount">
-            ${this.renderSidebarHtml()}
-          </div>
+          <!-- CỘT TRÁI: SIDEBAR (ẨN HOÀN TOÀN Ở CHẾ ĐỘ HỌC SINH) -->
+          ${!this.studentMode ? `
+            <div class="cal-sidebar" id="calSidebarMount">
+              ${this.renderSidebarHtml()}
+            </div>
+          ` : ''}
 
           <!-- CỘT PHẢI: LƯỚI LỊCH CHÍNH -->
           <div class="cal-grid-area">
@@ -448,7 +637,7 @@ class AdminCalendarSystem {
     let hoursCellsHtml = '';
     hours.forEach(h => {
       const slotTime = `${String(h).padStart(2, '0')}:00`;
-      hoursCellsHtml += `<div class="cal-hour-cell" onclick="window.adminCalendar.openCreateModal('${dayIsoStr}', '${slotTime}')"></div>`;
+      hoursCellsHtml += `<div class="cal-hour-cell" onclick="window.adminCalendar.handleEmptySlotClick('${dayIsoStr}', '${slotTime}')"></div>`;
     });
 
     let eventsHtml = '';
@@ -463,7 +652,7 @@ class AdminCalendarSystem {
       eventsHtml += `
         <div class="cal-event-card ${isExcused ? 'is-excused' : ''} ${isMakeup ? 'is-makeup' : ''}" 
              style="top: ${topPx}px; height: ${heightPx}px; background:${skillStyle.bg}; border:1.5px solid ${skillStyle.border}; border-left:5px solid ${skillStyle.color}; color:${skillStyle.color};" 
-             onclick="event.stopPropagation(); window.adminCalendar.openEditModal('${ev.id}')">
+             onclick="event.stopPropagation(); window.adminCalendar.handleEventClick('${ev.id}')">
           <div class="cal-event-title">
             ${isMakeup ? '<span class="cal-makeup-badge">[HỌC BÙ]</span>' : ''}
             ${isSeries ? '🔁 ' : ''}${isExcused ? '⏸️ (Nghỉ có phép) ' : ''}${ev.status === 'reschedule_requested' ? '⚠️ ' : ''}${ev.isGroup ? '👥 ' : ''}${ev.studentName}
@@ -491,6 +680,7 @@ class AdminCalendarSystem {
           <div class="cal-time-col">${timeColHtml}</div>
           <div class="cal-day-col is-today" style="border-right:none;">
             ${hoursCellsHtml}
+            ${this.renderNowLineHtml(dayIsoStr)}
             ${eventsHtml}
           </div>
         </div>
@@ -540,7 +730,7 @@ class AdminCalendarSystem {
         eventsHtml += `
           <div class="cal-event-card ${isExcused ? 'is-excused' : ''} ${isMakeup ? 'is-makeup' : ''}" 
                style="top: ${topPx}px; height: ${heightPx}px; background:${skillStyle.bg}; border:1.5px solid ${skillStyle.border}; border-left:4.5px solid ${skillStyle.color}; color:${skillStyle.color};" 
-               onclick="event.stopPropagation(); window.adminCalendar.openEditModal('${ev.id}')">
+               onclick="event.stopPropagation(); window.adminCalendar.handleEventClick('${ev.id}')">
             <div class="cal-event-title">
               ${isMakeup ? '<span class="cal-makeup-badge">[BÙ]</span>' : ''}
               ${isSeries ? '🔁 ' : ''}${isExcused ? '⏸️ (Nghỉ) ' : ''}${ev.status === 'reschedule_requested' ? '⚠️ ' : ''}${ev.isGroup ? '👥 ' : ''}${ev.studentName}
@@ -560,12 +750,13 @@ class AdminCalendarSystem {
       let hoursCellsHtml = '';
       hours.forEach(h => {
         const slotTime = `${String(h).padStart(2, '0')}:00`;
-        hoursCellsHtml += `<div class="cal-hour-cell" onclick="window.adminCalendar.openCreateModal('${dayIsoStr}', '${slotTime}')"></div>`;
+        hoursCellsHtml += `<div class="cal-hour-cell" onclick="window.adminCalendar.handleEmptySlotClick('${dayIsoStr}', '${slotTime}')"></div>`;
       });
 
       bodyColsHtml += `
         <div class="cal-day-col ${isToday ? 'is-today' : ''}">
           ${hoursCellsHtml}
+          ${this.renderNowLineHtml(dayIsoStr)}
           ${eventsHtml}
         </div>
       `;
@@ -608,7 +799,7 @@ class AdminCalendarSystem {
       const dayEvents = filteredEvents.filter(ev => ev.date === isoStr);
 
       gridHtml += `
-        <div class="cal-month-day-cell ${isToday ? 'is-today' : ''}" onclick="window.adminCalendar.openCreateModal('${isoStr}', '19:30')">
+        <div class="cal-month-day-cell ${isToday ? 'is-today' : ''}" onclick="window.adminCalendar.handleEmptySlotClick('${isoStr}', '19:30')">
           <div class="cal-month-day-header">
             <span>${d}</span>
             ${dayEvents.length > 0 ? `<span style="font-size:11px; background:#E0F2FE; color:#0369A1; padding:1px 6px; border-radius:10px;">${dayEvents.length} lớp</span>` : ''}
@@ -621,7 +812,7 @@ class AdminCalendarSystem {
               return `
                 <div class="cal-month-event-item" 
                      style="border-left: 3px solid ${style.color}; color:${style.color}; ${isExcused ? 'opacity:0.6; text-decoration:line-through;' : ''}" 
-                     onclick="event.stopPropagation(); window.adminCalendar.openEditModal('${ev.id}')">
+                     onclick="event.stopPropagation(); window.adminCalendar.handleEventClick('${ev.id}')">
                   ${isMakeup ? '[BÙ]' : ''} ${ev.seriesId ? '🔁' : ''} ${ev.startTime} ${ev.isGroup ? '👥' : ''} ${ev.studentName}
                 </div>
               `;
@@ -673,7 +864,7 @@ class AdminCalendarSystem {
                   const isMakeup = !!ev.isMakeup;
 
                   return `
-                    <div class="cal-agenda-item" onclick="window.adminCalendar.openEditModal('${ev.id}')">
+                    <div class="cal-agenda-item" onclick="window.adminCalendar.handleEventClick('${ev.id}')">
                       <div class="cal-agenda-time-pill" style="border-left: 4px solid ${style.color};">
                         <b>${ev.startTime} - ${ev.endTime}</b>
                       </div>
@@ -764,6 +955,13 @@ class AdminCalendarSystem {
 
   getFilteredEvents() {
     return this.events.filter(ev => {
+      if (this.studentMode && this.studentEmail) {
+        const em = this.studentEmail.toLowerCase().trim();
+        const single = (ev.studentEmail || '').toLowerCase().trim() === em;
+        const group = Array.isArray(ev.studentEmails) && ev.studentEmails.map(x => String(x || '').toLowerCase().trim()).includes(em);
+        if (!single && !group) return false;
+      }
+
       if (this.selectedStudentFilter !== 'all') {
         const f = this.selectedStudentFilter.toLowerCase().trim();
         const singleMatch = (ev.studentEmail || '').toLowerCase().trim() === f;

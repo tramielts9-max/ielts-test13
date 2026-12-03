@@ -486,6 +486,14 @@
       </div>
 
       <!-- 1. KHỐI LỘ TRÌNH TỰ ĐỘNG CỦA HỆ THỐNG -->
+      <div id="studentCalendarSection" style="display:none; margin-bottom:22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; background:#EFF6FF; border:2px solid #93C5FD; border-radius:14px; padding:10px 16px;">
+          <b style="color:#1D4ED8; font-size:14.5px;">📅 LỊCH HỌC RIÊNG TƯ & THEO DÕI HỌC PHÍ CỦA BẠN</b>
+          <button type="button" onclick="window.toggleStudentCalendar()" style="background:#FFFFFF; color:#475569; border:1.5px solid #CBD5E1; border-radius:8px; padding:5px 12px; font-weight:800; font-size:12px; cursor:pointer;">✕ Thu gọn Lịch</button>
+        </div>
+        <div id="studentCalendarMountPoint"></div>
+      </div>
+
       <div id="roadmapSectionMount"></div>
 
       <!-- 2. KHUNG BÀI TẬP ĐÃ LÀM HÔM NAY & LỊCH CHUYÊN CẦN (KÈM LỊCH HỌC) -->
@@ -498,6 +506,11 @@
             <!-- NÚT 1-CHẠM MỞ BẢNG XẾP LỊCH & QUẢN LÝ HỌC PHÍ DÀNH RIÊNG CHO ADMIN -->
             <button type="button" id="btnDirectAdminSchedule" onclick="window.openDirectAdminCalendar()" class="btn-3d btn-3d-red" style="display: none; padding: 7px 14px; font-size: 12.5px;">
               <i class="fa-solid fa-calendar-plus"></i> ⚙️ Xếp Lịch & Quản Lý Học Phí
+            </button>
+
+            <!-- NÚT MỞ LỊCH HỌC RIÊNG TƯ & HỌC PHÍ CHO HỌC VIÊN -->
+            <button type="button" id="btnStudentCalendarToggle" onclick="window.toggleStudentCalendar()" class="btn-3d btn-3d-blue" style="display: none; padding: 7px 14px; font-size: 12.5px;">
+              <i class="fa-solid fa-calendar-days"></i> 📅 Lịch Học & Học Phí
             </button>
 
             <!-- NÚT 2 BẤM LẤY BÁO CÁO PHỤ HUYNH NGAY KHUNG BÀI HÔM NAY (GIỮ NGUYÊN) -->
@@ -1035,6 +1048,21 @@
     if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  window.toggleStudentCalendar = () => {
+    const sec = document.getElementById('studentCalendarSection');
+    if (!sec) return;
+    const isHidden = sec.style.display === 'none' || !sec.style.display;
+    sec.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) {
+      const user = stateManager.getUser();
+      adminCalendar.init('studentCalendarMountPoint', {
+        studentMode: true,
+        studentEmail: user.email || ''
+      });
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   function checkAuthStatus() {
     const user = stateManager.getUser();
     const isAdmin = checkIsAdmin(user.email);
@@ -1053,6 +1081,7 @@
       const adminSwitch = document.getElementById('adminSwitchBar');
       const statusPill = document.getElementById('studentStatusPill');
       const directScheduleBtn = document.getElementById('btnDirectAdminSchedule');
+      const studentCalBtn = document.getElementById('btnStudentCalendarToggle');
 
       if (isAdmin) {
         if (roleBadge) {
@@ -1061,6 +1090,7 @@
         }
         if (adminSwitch) adminSwitch.style.display = "flex";
         if (directScheduleBtn) directScheduleBtn.style.display = "inline-flex";
+        if (studentCalBtn) studentCalBtn.style.display = "none";
         if (statusPill) {
           statusPill.innerHTML = `<i class="fa-solid fa-crown"></i> ADMIN MASTER`;
         }
@@ -1072,6 +1102,7 @@
         }
         if (adminSwitch) adminSwitch.style.display = "none";
         if (directScheduleBtn) directScheduleBtn.style.display = "none";
+        if (studentCalBtn) studentCalBtn.style.display = "inline-flex";
 
         if (statusPill) {
           statusPill.innerHTML = isUnlocked ? `<i class="fa-solid fa-circle-check"></i> ĐÃ DUYỆT` : `<i class="fa-solid fa-lock"></i> CHƯA DUYỆT`;

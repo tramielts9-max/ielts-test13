@@ -26,8 +26,21 @@ export class UIRoadmapRenderer {
   constructor(contextUI) {
     this.context = contextUI;
     this._cloudSyncedEmails = new Set();
+    this.isMasterTasksExpanded = false;
     this.initSpeechSTT();
     this.injectTheoryModalToDOM();
+  }
+
+  toggleMasterDailyTasks(taskCount = 0) {
+    this.isMasterTasksExpanded = !this.isMasterTasksExpanded;
+    const mount = document.getElementById('masterDailyTasksMount');
+    const btn = document.getElementById('btnToggleMasterTasks');
+    if (mount) mount.style.display = this.isMasterTasksExpanded ? 'block' : 'none';
+    if (btn) {
+      btn.innerHTML = this.isMasterTasksExpanded
+        ? '🔼 Thu gọn bài tập lộ trình gốc'
+        : `👁️ Xem bài tập lộ trình gốc hôm nay (${taskCount} bài)`;
+    }
   }
 
   // =========================================================================
@@ -913,7 +926,18 @@ export class UIRoadmapRenderer {
           </div>
         </div>
 
-        <!-- DANH SÁCH BÀI TẬP HÔM NAY -->
+        <!-- NÚT THU GỌN / MỞ RỘNG BÀI TẬP LỘ TRÌNH GỐC (MẶC ĐỊNH THU LẠI) -->
+        <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <button type="button" id="btnToggleMasterTasks" onclick="window.curriculumUI.roadmapRenderer.toggleMasterDailyTasks(${(currentDayPlan.nodes || []).length})" class="btn-3d" style="background: #F8FAFC; color: #334155 !important; border: 2px solid #CBD5E1; border-bottom: 4px solid #94A3B8; padding: 9px 16px; border-radius: 12px; font-weight: 900; font-size: 13px; cursor: pointer;">
+            ${this.isMasterTasksExpanded ? '🔼 Thu gọn bài tập lộ trình gốc' : `👁️ Xem bài tập lộ trình gốc hôm nay (${(currentDayPlan.nodes || []).length} bài)`}
+          </button>
+          <span style="font-size: 12px; color: #64748B; font-weight: 700;">
+            (Lộ trình gốc dùng để tham khảo & đối soát tổng tiến độ)
+          </span>
+        </div>
+
+        <!-- DANH SÁCH BÀI TẬP HÔM NAY (MẶC ĐỊNH ẨN) -->
+        <div id="masterDailyTasksMount" style="display: ${this.isMasterTasksExpanded ? 'block' : 'none'}; margin-top: 14px;">
         <div class="cs-task-list">
           ${(currentDayPlan.nodes || []).map(node => {
             const compInfo = this.resolveNodeCompletionInfo(node, email);
@@ -1016,6 +1040,7 @@ export class UIRoadmapRenderer {
               </div>
             `;
           }).join('')}
+        </div>
         </div>
       </div>
     `;
