@@ -57,28 +57,38 @@ async function callGeminiJSON(promptText) {
 }
 
 async function fetchKnownStudents() {
-  const res = await fetch(DRIVE_STORAGE_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: "admin_get_all", adminEmail: ADMIN_EMAIL })
-  });
-  const data = await res.json();
   const listMap = new Map();
 
   const add = (email, name) => {
     const clean = (email || "").toLowerCase().trim();
-    if (!clean || clean === "guest" || clean.includes("admin") || clean === "tramielts9@gmail.com") return;
-    if (!listMap.has(clean)) listMap.set(clean, name || clean.split("@")[0]);
+    if (!clean || clean === "guest" || clean.includes("admin") || clean === "tramielts9@gmail.com" || clean === "dinhnguyenphuc019.2@gmail.com") return;
+    const cleanName = String(name || "").trim();
+    if (!listMap.has(clean) || (listMap.get(clean) === clean.split("@")[0] && cleanName && cleanName !== "Học viên")) {
+      listMap.set(clean, cleanName || clean.split("@")[0]);
+    }
   };
 
-  if (data && Array.isArray(data.students)) {
-    data.students.forEach(s => add(s.email, s.name));
-  }
-  if (data && Array.isArray(data.history)) {
-    data.history.forEach(h => add(h.studentEmail || h.email, h.studentName));
-  }
+  try {
+    const res = await fetch(DRIVE_STORAGE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "admin_get_all", adminEmail: ADMIN_EMAIL })
+    });
+    const data = await res.json();
 
-  // Cũng lấy thêm danh sách email từ lịch hiện có
+    // Backend trả về danh sách bài làm trong data.attempts (chứa Thanh Nhàn, Khánh An, v.v.)
+    if (data && Array.isArray(data.attempts)) {
+      data.attempts.forEach(att => add(att.studentEmail || att.email, att.studentName));
+    }
+    if (data && Array.isArray(data.students)) {
+      data.students.forEach(s => add(s.email, s.name));
+    }
+    if (data && Array.isArray(data.history)) {
+      data.history.forEach(h => add(h.studentEmail || h.email, h.studentName));
+    }
+  } catch (e) {}
+
+  // Tách bạch từng học sinh trong các buổi lịch (không bao giờ gộp chung 2 bạn vào 1 dòng)
   try {
     const schedRes = await fetch(DRIVE_STORAGE_URL, {
       method: "POST",
@@ -88,12 +98,22 @@ async function fetchKnownStudents() {
     const schedData = await schedRes.json();
     if (schedData && Array.isArray(schedData.events)) {
       schedData.events.forEach(ev => {
-        if (ev.studentEmail) add(ev.studentEmail, ev.studentName);
+        if (Array.isArray(ev.studentEmails) && ev.studentEmails.length > 0) {
+          ev.studentEmails.forEach((em, idx) => {
+            const nm = (Array.isArray(ev.studentNames) && ev.studentNames[idx]) ? ev.studentNames[idx] : "";
+            add(em, nm);
+          });
+        } else if (ev.studentEmail) {
+          const singleName = String(ev.studentName || "").includes(",") ? "" : ev.studentName;
+          add(ev.studentEmail, singleName);
+        }
       });
     }
   } catch (e) {}
 
-  return Array.from(listMap.entries()).map(([email, name]) => ({ email, name }));
+  return Array.from(listMap.entries())
+    .map(([email, name]) => ({ email, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "vi"));
 }
 
 async function parseZaloSchedule(zaloText, studentName) {
@@ -261,6 +281,7 @@ async function saveHomeworkToCloud(studentEmail, parsed, rawTranscript) {
       nodeId: t.nodeId || "",
       url: t.url || "",
       preferredPack: t.preferredPack || "",
+      autoPick: t.taskType === "unassigned_slot" ? true : false,
       slotCount: Number(t.slotCount) > 0 ? Number(t.slotCount) : 1,
       pickedNodeId: "",
       pickedTitle: "",

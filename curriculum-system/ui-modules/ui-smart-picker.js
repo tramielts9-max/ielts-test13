@@ -580,6 +580,105 @@ export class UISmartPicker {
     return { total, done, percent };
   }
 
+  // =========================================================================
+  // 5B. TỰ ĐỘNG ĐIỀN BÀI CHƯA LÀM VÀO CÁC SLOT & CHO HỌC SINH TỰ ĐIỀU CHỈNH
+  // =========================================================================
+  resolvePackIdForTask(task) {
+    const pref = String(task?.preferredPack || '').toLowerCase();
+    const label = String(task?.label || '').toLowerCase();
+    const skill = String(task?.skill || '').toLowerCase();
+
+    if (['vocab_300', 'vocab_540', 'vocab_3000', 'reading_st100', 'reading_cam', 'listening_all', 'grammar_all'].includes(pref)) {
+      return pref;
+    }
+    if (pref.includes('3000') || label.includes('3000')) return 'vocab_3000';
+    if (pref.includes('540') || label.includes('540')) return 'vocab_540';
+    if (pref.includes('300') || label.includes('300')) return 'vocab_300';
+    if (label.includes('st-') || label.includes('sưu tầm') || pref.includes('st100')) return 'reading_st100';
+    if (skill === 'reading') return 'reading_cam';
+    if (skill === 'listening') return 'listening_all';
+    if (skill === 'grammar') return 'grammar_all';
+    if (skill === 'vocab') return 'vocab_300';
+    return '';
+  }
+
+  autoFillCycleSlotsIfNeeded(email, cycle) {
+    if (!cycle || !Array.isArray(cycle.homework_schedule)) return false;
+    const usedIds = new Set();
+    cycle.homework_schedule.forEach(d => {
+      (d.tasks || []).forEach(t => {
+        if (t.nodeId) usedIds.add(t.nodeId);
+        if (t.pickedNodeId) usedIds.add(t.pickedNodeId);
+      });
+    });
+
+    let changed = false;
+    cycle.homework_schedule.forEach(day => {
+      (day.tasks || []).forEach(task => {
+        if (task.taskType === 'unassigned_slot' && !task.pickedNodeId && task.autoPick !== false) {
+          const packId = this.resolvePackIdForTask(task);
+          if (!packId) return;
+          const nodes = UISmartPicker.getNodesForPack(packId);
+          if (!nodes || nodes.length === 0) return;
+
+          const itemsWithStatus = nodes.map(n => {
+            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo(n, email);
+            return { node: n, isDone: !!comp?.isCompleted };
+          });
+
+          const topPicks = UISmartPicker.computeSmartTopPicks(itemsWithStatus)
+            .filter(it => !usedIds.has(it.node.id));
+          const fallbackPick = itemsWithStatus.find(it => !it.isDone && !usedIds.has(it.node.id));
+          const chosen = topPicks[0] || fallbackPick;
+
+          if (chosen?.node) {
+            task.pickedNodeId = chosen.node.id;
+            task.pickedTitle = chosen.node.title;
+            task.pickedUrl = chosen.node.url;
+            task.autoPicked = true;
+            usedIds.add(chosen.node.id);
+            changed = true;
+          }
+        }
+      });
+    });
+
+    if (changed) {
+      const data = this.context.getSavedRoadmap(email);
+      if (data && Array.isArray(data.live_session_log)) {
+        const idx = data.live_session_log.findIndex(c => c.cycleId === cycle.cycleId);
+        if (idx >= 0) {
+          data.live_session_log[idx] = cycle;
+          this.context.saveRoadmap(email, data);
+        }
+      }
+    }
+    return changed;
+  }
+
+  addStudentCustomSlot(email, cycleId, dayIdx) {
+    const data = this.context.getSavedRoadmap(email);
+    const cycle = (data?.live_session_log || []).find(c => c.cycleId === cycleId);
+    const day = cycle?.homework_schedule?.[dayIdx];
+    if (!day) return;
+
+    const newTaskId = `T_STU_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    day.tasks.push({
+      taskId: newTaskId,
+      taskType: 'unassigned_slot',
+      skill: 'vocab',
+      label: 'Bài tập tự thêm',
+      preferredPack: 'vocab_300',
+      autoPick: false,
+      pickedNodeId: '',
+      pickedTitle: '',
+      pickedUrl: ''
+    });
+    this.context.saveRoadmap(email, data);
+    this.context.render();
+    this.openModal(cycleId, newTaskId, 'vocab', 'vocab_300', 'Chọn bài muốn thêm vào lịch');
+  }
+
   renderSingleCycleCard(email, cycle, urlPrefix = '', options = {}) {
     const isAdmin = !!this.context.checkIsAdmin?.();
     const showHistoryLink = !!options.showHistoryLink;
@@ -595,7 +694,8 @@ export class UISmartPicker {
 
     const daysHtml = (cycle.homework_schedule || []).map((day, dIdx) => {
       const tasksHtml = (day.tasks || []).map((task) => {
-        const adminDeleteTaskBtn = isAdmin ? `
+        const canDeleteTask = isAdmin || isMainHero;
+        const adminDeleteTaskBtn = canDeleteTask ? `
           <button type="button" onclick="if(confirm('Xóa bài này khỏi ngày học?')){ window.curriculumUI.deleteLiveSessionTask('${email}', '${cycle.cycleId}', ${dIdx}, '${task.taskId}'); window.curriculumUI.render(); }" title="Xóa bài này" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:6px; padding:4px 8px; font-weight:900; font-size:12px; cursor:pointer;">✕</button>
         ` : '';
 
@@ -721,11 +821,16 @@ export class UISmartPicker {
 
       return `
         <div style="background:#FAF7F2; border:2px solid #E8E2D8; border-radius:14px; padding:12px 14px; margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
             <div style="font-size:13.5px; font-weight:900; color:#8B1518;">📅 ${day.dayLabel}</div>
-            ${isAdmin ? `
-              <button type="button" onclick="if(confirm('Xóa nguyên ngày [${(day.dayLabel || '').replace(/'/g, "\\'")}]?')){ window.curriculumUI.deleteLiveSessionDay('${email}', '${cycle.cycleId}', ${dIdx}); window.curriculumUI.render(); }" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:3px 9px; border-radius:7px; font-weight:800; font-size:11.5px; cursor:pointer;">🗑️ Xóa ngày</button>
-            ` : ''}
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${isMainHero ? `
+                <button type="button" onclick="window.curriculumUI.smartPicker.addStudentCustomSlot('${email}', '${cycle.cycleId}', ${dIdx})" style="background:#DCFCE7; color:#15803D; border:1px solid #86EFAC; padding:3px 9px; border-radius:7px; font-weight:800; font-size:11.5px; cursor:pointer;">➕ Thêm bài</button>
+              ` : ''}
+              ${isAdmin ? `
+                <button type="button" onclick="if(confirm('Xóa nguyên ngày [${(day.dayLabel || '').replace(/'/g, "\\'")}]?')){ window.curriculumUI.deleteLiveSessionDay('${email}', '${cycle.cycleId}', ${dIdx}); window.curriculumUI.render(); }" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:3px 9px; border-radius:7px; font-weight:800; font-size:11.5px; cursor:pointer;">🗑️ Xóa ngày</button>
+              ` : ''}
+            </div>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px;">
             ${tasksHtml}
@@ -829,6 +934,7 @@ export class UISmartPicker {
         </div>
       `;
     }
+    this.autoFillCycleSlotsIfNeeded(email, cycle);
     return this.renderSingleCycleCard(email, cycle, urlPrefix, {
       showHistoryLink: true,
       isMainHero: true,
