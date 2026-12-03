@@ -7,6 +7,93 @@ import { showToast } from '../../js/shared/ui-toast.js';
 import { syncAttemptToCloud } from '../../js/shared/cloud-sync.js';
 import { stateManager } from '../../js/state.js';
 
+export function evaluateReadingAnswersMap(testData) {
+  const answers = (testData && testData.answers) || {};
+  const groups = Array.isArray(testData?.groups) ? testData.groups : [];
+  const results = {};
+
+  // 1. Identify Choose TWO / MCQ Multiple groups
+  const pairedQIds = new Set();
+  const pairs = [];
+  groups.forEach(group => {
+    const gType = String(group.type || '').toLowerCase();
+    const gMeta = (String(group.title || '') + ' ' + String(group.instructions || ''))
+      .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+    const isChooseTwo = gType.includes('mcq_two') || gType.includes('mcq_multi') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2');
+    if (isChooseTwo && Array.isArray(group.questionIds) && group.questionIds.length >= 2) {
+      pairs.push(group.questionIds);
+      group.questionIds.forEach(id => pairedQIds.add(id));
+    }
+  });
+
+  const readUserInput = (qKey) => {
+    const textInput = document.getElementById(`${qKey}_input`);
+    const radioSelected = document.querySelector(`input[name="${qKey}"]:checked`);
+    const userVal = radioSelected ? radioSelected.value.trim() : (textInput ? textInput.value.trim() : '');
+    return { textInput, radioSelected, userVal };
+  };
+
+  // 2. Grade Choose TWO pairs order-independently without double-counting
+  pairs.forEach(qIdList => {
+    const firstExp = answers[qIdList[0]];
+    const officialList = Array.isArray(firstExp)
+      ? firstExp.map(a => String(a).trim().toUpperCase())
+      : qIdList.map(id => String(answers[id] ?? '').trim().toUpperCase()).filter(Boolean);
+    const officialCount = {};
+    officialList.forEach(ans => { officialCount[ans] = (officialCount[ans] || 0) + 1; });
+    const usedCount = {};
+    const expDisplay = Array.from(new Set(officialList)).join(' / ');
+
+    qIdList.forEach(qKey => {
+      if (!(qKey in answers)) return;
+      const { textInput, radioSelected, userVal } = readUserInput(qKey);
+      const upperVal = userVal.toUpperCase();
+      const allowed = officialCount[upperVal] || 0;
+      const used = usedCount[upperVal] || 0;
+      let isCorrect = false;
+      if (upperVal && allowed > used) {
+        isCorrect = true;
+        usedCount[upperVal] = used + 1;
+      }
+      results[qKey] = {
+        expected: answers[qKey],
+        expStr: expDisplay || String(answers[qKey] ?? ''),
+        userVal,
+        textInput,
+        radioSelected,
+        isCorrect
+      };
+    });
+  });
+
+  // 3. Grade remaining independent questions
+  for (const qKey in answers) {
+    if (pairedQIds.has(qKey)) continue;
+    const expected = answers[qKey];
+    const { textInput, radioSelected, userVal } = readUserInput(qKey);
+    const cleanVal = userVal.toLowerCase().replace(/\s+/g, ' ').trim();
+
+    let isCorrect = false;
+    if (Array.isArray(expected)) {
+      isCorrect = expected.map(a => String(a).toLowerCase().replace(/\s+/g, ' ').trim()).includes(cleanVal);
+    } else {
+      const cleanExp = String(expected ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+      isCorrect = (cleanVal !== '' && cleanVal === cleanExp);
+      if (!isCorrect && radioSelected && /^[a-z]$/i.test(cleanVal)) {
+        const expLead = cleanExp.match(/^([a-z])[\.\:\)\s]/i);
+        if (expLead && expLead[1].toLowerCase() === cleanVal) {
+          isCorrect = true;
+        }
+      }
+    }
+
+    const expStr = Array.isArray(expected) ? expected.join(' / ') : String(expected ?? '');
+    results[qKey] = { expected, expStr, userVal, textInput, radioSelected, isCorrect };
+  }
+
+  return results;
+}
+
 export class TestEvaluatorReading {
   constructor(testData) {
     this.testData = testData || window.TEST_DATA || { answers: {} };
@@ -14,6 +101,7 @@ export class TestEvaluatorReading {
 
   evaluate() {
     const answers = this.testData.answers;
+    const evalMap = evaluateReadingAnswersMap(this.testData);
     let score = 0;
     const total = Object.keys(answers).length;
     const details = [];
@@ -26,30 +114,16 @@ export class TestEvaluatorReading {
     };
 
     for (const qKey in answers) {
-      const expected = answers[qKey];
+      const res = evalMap[qKey];
+      const { userVal, textInput, radioSelected, isCorrect, expStr } = res;
       const qDiv = document.getElementById(qKey);
-      const textInput = document.getElementById(`${qKey}_input`);
-      const radioSelected = document.querySelector(`input[name="${qKey}"]:checked`);
       const thoughtEl = document.getElementById(`${qKey}_thought`);
       const aiBox = document.getElementById(`ai_response_${qKey}`);
 
-      let userVal = textInput ? textInput.value.trim() : (radioSelected ? radioSelected.value.trim() : '');
       if (textInput) snapshot.inputs[textInput.id] = userVal;
       if (radioSelected) snapshot.radios[qKey] = userVal;
       if (thoughtEl) snapshot.thoughts[thoughtEl.id] = thoughtEl.value;
       if (aiBox && aiBox.innerHTML.trim() !== "") snapshot.aiResponses[aiBox.id] = aiBox.innerHTML;
-
-      let isCorrect = false;
-      if (radioSelected) {
-        isCorrect = (userVal.toUpperCase() === String(expected).trim().toUpperCase());
-      } else {
-        const cleanVal = userVal.toLowerCase().replace(/\s+/g, ' ');
-        if (Array.isArray(expected)) {
-          isCorrect = expected.map(a => a.toLowerCase().trim()).includes(cleanVal);
-        } else {
-          isCorrect = (cleanVal === String(expected).toLowerCase().trim());
-        }
-      }
 
       if (isCorrect) score++;
 
@@ -62,7 +136,6 @@ export class TestEvaluatorReading {
           qDiv.classList.add('correct-border');
           qDiv.classList.remove('incorrect-border');
         } else {
-          const expStr = Array.isArray(expected) ? expected.join(' / ') : expected;
           if (resDiv) resDiv.innerHTML = `<span class='incorrect-text' style='color:#dc2626; font-weight:700;'>✗ Sai (Đáp án: <b>${expStr}</b>)</span>`;
           qDiv.classList.add('incorrect-border');
           qDiv.classList.remove('correct-border');

@@ -100,10 +100,98 @@
       padding-right: 4px;
       border-left: 2px solid var(--border-color);
       padding-left: 14px;
+      transition: width 0.2s ease, padding 0.2s ease;
+    }
+    .gdocs-comments-col.is-panel-collapsed {
+      width: auto;
+      max-height: none;
+      overflow: visible;
+      border-left: none;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .gdocs-comments-col.is-panel-collapsed .gdocs-comments-header,
+    .gdocs-comments-col.is-panel-collapsed .gdocs-bubbles-container {
+      display: none;
+    }
+    .gdocs-sidebar-reopen-tab {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      background: #FAF7F2;
+      color: var(--primary-blue, #0284C7);
+      border: 2px solid var(--border-color);
+      border-right: none;
+      border-bottom: 3px solid var(--border-shadow);
+      border-radius: 12px 0 0 12px;
+      padding: 14px 7px;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-right: -24px;
+      box-shadow: -2px 2px 8px rgba(0,0,0,0.06);
+    }
+    .gdocs-sidebar-reopen-tab:hover { background: #E0F2FE; }
+    .gdocs-comments-col.is-panel-collapsed .gdocs-sidebar-reopen-tab { display: flex; }
+    .btn-gdocs-collapse-panel {
+      background: #FAF7F2;
+      color: var(--primary-blue, #0284C7);
+      border: 1.5px solid var(--border-color);
+      border-bottom: 3px solid var(--border-shadow);
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .ls-choose-two-container {
+      background: #FFFFFF;
+      border: 2px solid var(--border-color);
+      border-bottom: 4px solid var(--border-shadow);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin: 12px 0 18px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ls-choose-two-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 11px 14px;
+      border: 2px solid var(--border-color);
+      border-bottom: 3.5px solid var(--border-shadow);
+      border-radius: 12px;
+      background: #FFFFFF;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .ls-choose-two-item:hover { background: #FAF7F2; }
+    .ls-choose-two-item.is-checked {
+      background: #E0F2FE;
+      border-color: #0284C7;
+      color: #0369A1;
+    }
+    .ls-choose-two-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #0284C7;
+      margin-top: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
     @media (max-width: 950px) {
       .gdocs-exam-wrapper { flex-direction: column; }
       .gdocs-comments-col { width: 100%; position: static; max-height: none; border-left: none; padding-left: 0; margin-top: 22px; }
+      .gdocs-comments-col.is-panel-collapsed { width: 100%; margin-top: 10px; }
+      .gdocs-sidebar-reopen-tab { writing-mode: horizontal-tb; margin-right: 0; border-right: 2px solid var(--border-color); border-radius: 10px; padding: 8px 14px; width: 100%; }
     }
 
     .gdocs-comments-header {
@@ -346,7 +434,21 @@
     observer.observe(qBox, { childList: true, subtree: true, characterData: true });
   }
 
+  window.toggleListeningSidebar = function(shouldCollapse) {
+    const col = document.querySelector('.gdocs-comments-col');
+    if (!col) return;
+    const collapse = typeof shouldCollapse === 'boolean' ? shouldCollapse : !col.classList.contains('is-panel-collapsed');
+    col.classList.toggle('is-panel-collapsed', collapse);
+    try {
+      localStorage.setItem('ls_sidebar_collapsed', collapse ? '1' : '0');
+    } catch (e) {}
+  };
+
   window.activateCommentBubble = function(qId) {
+    const col = document.querySelector('.gdocs-comments-col');
+    if (col && col.classList.contains('is-panel-collapsed')) {
+      window.toggleListeningSidebar(false);
+    }
     document.querySelectorAll('.gdocs-comment-bubble').forEach(b => b.classList.remove('is-active'));
     const target = document.getElementById(`bubble_${qId}`);
     if (target) {
@@ -498,21 +600,75 @@
     }
   };
 
+  window.toggleChooseTwoOption = function(groupKey, optKey, maxAllowed = 2) {
+    const container = document.getElementById(`ls_choose_two_${groupKey}`);
+    if (!container) return;
+    const checkedBoxes = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'));
+    if (checkedBoxes.length > maxAllowed) {
+      const currentBox = container.querySelector(`input[value="${optKey}"]`);
+      if (currentBox) currentBox.checked = false;
+      alert(`Dạng bài này yêu cầu chọn chính xác ${maxAllowed} đáp án!`);
+      return;
+    }
+    container.querySelectorAll('.ls-choose-two-item').forEach(item => {
+      const cb = item.querySelector('input[type="checkbox"]');
+      item.classList.toggle('is-checked', !!(cb && cb.checked));
+    });
+    const qIds = container.dataset.qids ? container.dataset.qids.split(',') : [];
+    const selectedValues = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'))
+      .map(cb => cb.value.trim().toUpperCase())
+      .sort();
+    qIds.forEach((qId, idx) => {
+      window.syncUserAnswer(qId, selectedValues[idx] || '');
+    });
+  };
+
+  window.restoreAllChooseTwoVisuals = function() {
+    try {
+      document.querySelectorAll('.ls-choose-two-container').forEach(container => {
+        const qIds = container.dataset.qids ? container.dataset.qids.split(',') : [];
+        const vals = qIds.map(id => {
+          const inp = document.getElementById(`${id}_input`);
+          return inp ? inp.value.trim().toUpperCase() : '';
+        }).filter(Boolean);
+        container.querySelectorAll('.ls-choose-two-item').forEach(item => {
+          const cb = item.querySelector('input[type="checkbox"]');
+          if (cb) {
+            const isSel = vals.includes(cb.value.trim().toUpperCase());
+            cb.checked = isSel;
+            item.classList.toggle('is-checked', isSel);
+          }
+        });
+      });
+    } catch (e) {}
+  };
+
   /* DỰNG BÀI THI LISTENING (GIỮ 100% CẢ MAP LABELLING, GAP FILL, MCQ VÀ MATCHING 2 CỘT) */
   window.buildListeningHtml = function(data, isPart4) {
     if (!data.groups || !data.questions) return data.questionHtml || "";
     let paperHtml = '';
     const allQIds = [];
+    let hasChooseTwo = false;
 
-    data.groups.forEach(group => {
+    data.groups.forEach((group, gIdx) => {
       paperHtml += `<div class="section-title">${group.title}</div>`;
       if (group.instructions) {
         paperHtml += `<div class="instructions-box">${group.instructions}</div>`;
       }
 
+      const gType = String(group.type || '').toLowerCase();
+      const gMeta = (String(group.title || '') + ' ' + String(group.instructions || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
       const isGapFillGroup = group.type === 'table' || group.type === 'notes' || group.tableHtml || (group.template && !group.options);
       const isMatchingDragDrop = (group.type === 'matching' || group.type === 'flowchart') && Array.isArray(group.options);
       const isMapGroup = group.type === 'map' || group.imageUrl;
+      const firstGroupQ = (group.questionIds && group.questionIds.length > 0) ? data.questions?.[group.questionIds[0]] : null;
+      const chooseTwoOptions = (Array.isArray(group.options) && group.options.length >= 4)
+        ? group.options
+        : ((firstGroupQ && Array.isArray(firstGroupQ.options) && firstGroupQ.options.length >= 4) ? firstGroupQ.options : null);
+      const isChooseTwo = !isMapGroup && !isMatchingDragDrop && !isGapFillGroup && (
+        gType.includes('mcq_multi') || gType.includes('mcq_two') || gType.includes('choose_two') ||
+        gMeta.includes('choose two') || gMeta.includes('choose 2')
+      ) && Array.isArray(group.questionIds) && group.questionIds.length >= 2 && Array.isArray(chooseTwoOptions);
 
       // 1. DẠNG BẢN ĐỒ MAP LABELLING (GIỮ NGUYÊN GỐC)
       if (isMapGroup) {
@@ -623,6 +779,53 @@
 
         paperHtml += `<div style="margin-bottom:16px; font-size:14.5px; line-height:1.75;">${contentBody}</div>`;
 
+      } else if (isChooseTwo) {
+        hasChooseTwo = true;
+        const groupKey = `g_${gIdx}`;
+        const qIdsList = group.questionIds;
+        qIdsList.forEach(id => allQIds.push(id));
+        const parsedOpts = chooseTwoOptions.map((opt, idx) => {
+          if (typeof opt === 'object' && opt !== null) {
+            return { key: String(opt.key || opt.letter || String.fromCharCode(65 + idx)).toUpperCase(), text: opt.text || '' };
+          }
+          const m = String(opt).trim().match(/^([A-Z])[\.\:\s]+(.*)$/i);
+          if (m) return { key: m[1].toUpperCase(), text: m[2].trim() };
+          return { key: String.fromCharCode(65 + idx), text: String(opt) };
+        });
+        const firstTime = firstGroupQ?.time;
+        const firstHl = firstGroupQ?.highlightId || '';
+
+        paperHtml += `
+          <div class="ls-choose-two-container" id="ls_choose_two_${groupKey}" data-qids="${qIdsList.join(',')}">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:2px;">
+              <div style="font-size:13.5px; font-weight:800; color:#0369A1;">
+                📌 Đang trả lời cho Câu: <b>${qIdsList.map(id => data.questions[id]?.num || id.replace('q','')).join(', ')}</b> (Chọn đúng 2 lựa chọn):
+              </div>
+              ${firstTime ? `<button type="button" class="btn-audio-pill" onclick="window.seekAudioTo(${firstTime}, '${firstHl}')">▶ ${formatTime(firstTime)}</button>` : ''}
+            </div>
+            ${parsedOpts.map(opt => `
+              <label class="ls-choose-two-item">
+                <input type="checkbox" value="${opt.key}" onchange="window.toggleChooseTwoOption('${groupKey}', '${opt.key}', 2)">
+                <span style="font-weight:900; color:#0284C7; background:#E0F2FE; padding:2px 8px; border-radius:6px;">${opt.key}</span>
+                <span style="flex:1;">${opt.text}</span>
+              </label>
+            `).join('')}
+            ${qIdsList.map(qId => {
+              const q = data.questions[qId] || {};
+              return `
+                <div style="background:#FAF7F2; border:1.5px solid var(--border-color); border-radius:10px; padding:8px 12px; margin-top:2px;" id="${qId}_card" onclick="window.activateCommentBubble('${qId}')">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <b style="font-size:13px; color:#1E293B;">Câu ${q.num || qId.replace('q','')}</b>
+                    <button type="button" class="btn-comment-anchor" onclick="window.activateCommentBubble('${qId}')">Ghi chú</button>
+                  </div>
+                  <input type="hidden" class="fill-input" id="${qId}_input" style="display:none !important;">
+                  <div id="${qId}_feedback" style="display:none; margin-top:4px; font-size:12.5px; font-weight:800;"></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
       } else {
         // 4. DẠNG TRẮC NGHIỆM MCQ (GIỮ NGUYÊN GỐC)
         group.questionIds.forEach(qId => {
@@ -703,17 +906,28 @@
       `;
     }).join('');
 
+    let isSidebarCollapsed = false;
+    try { isSidebarCollapsed = localStorage.getItem('ls_sidebar_collapsed') === '1'; } catch (e) {}
+
+    if (hasChooseTwo) {
+      setTimeout(() => window.restoreAllChooseTwoVisuals && window.restoreAllChooseTwoVisuals(), 180);
+    }
+
     return `
       <div class="gdocs-exam-wrapper">
         <div class="gdocs-paper-col">
           ${paperHtml}
         </div>
-        <div class="gdocs-comments-col">
+        <div class="gdocs-comments-col${isSidebarCollapsed ? ' is-panel-collapsed' : ''}">
+          <button type="button" class="gdocs-sidebar-reopen-tab" onclick="window.toggleListeningSidebar(false)" title="Mở bảng Ghi chú & Trợ giảng AI">
+            ◀ <span>Ghi chú & AI</span>
+          </button>
           <div class="gdocs-comments-header">
             <span class="gdocs-header-title">Ghi chú & Trợ giảng AI</span>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:4px; align-items:center;">
               <button type="button" class="btn-gdocs-toggle-all" onclick="window.toggleAllCommentBubbles(true)">Mở hết</button>
               <button type="button" class="btn-gdocs-toggle-all" onclick="window.toggleAllCommentBubbles(false)">Thu gọn</button>
+              <button type="button" class="btn-gdocs-collapse-panel" onclick="window.toggleListeningSidebar(true)" title="Thu gọn sang phải">▶</button>
             </div>
           </div>
           <div class="gdocs-bubbles-container">
@@ -1041,11 +1255,13 @@
       window.TEST_DATA = { 
         title: data.title, 
         questions: data.questions || {},
+        groups: data.groups || [],
         answers: data.answers || (data.questions ? Object.fromEntries(Object.entries(data.questions).map(([k, v]) => [k, v.finalAnswer])) : {})
       };
 
       await initListeningApp();
       window.restoreSavedUserData();
+      if (window.restoreAllChooseTwoVisuals) window.restoreAllChooseTwoVisuals();
       setupAiObserver();
 
       const realCheckAnswers = window.checkAnswers;

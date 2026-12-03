@@ -6,6 +6,7 @@
 
 import { buildReadingHtml } from './reading-builder.js';
 import { initReadingApp } from './app-r.js';
+import { evaluateReadingAnswersMap } from './evaluator-r.js';
 import { applySkillFilter } from './skill-filter.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 
@@ -197,7 +198,8 @@ export async function initReadingRunner() {
 
   window.TEST_DATA = {
     title: data.title || 'IELTS Reading Test',
-    answers: derivedAnswers
+    answers: derivedAnswers,
+    groups: data.groups || []
   };
 
   const qKeys = Object.keys(window.TEST_DATA.answers || {});
@@ -351,31 +353,19 @@ export async function initReadingRunner() {
     if (typeof originalCheckAnswers === 'function') await originalCheckAnswers();
     if (!modalBody || !modalBackdrop) return;
 
+    const evalMap = evaluateReadingAnswersMap(window.TEST_DATA);
     let correctCount = 0;
     let tableRows = '';
 
     qKeys.forEach(k => {
       const num = k.replace(/^[a-zA-Z]+/, '');
-      const expected = window.TEST_DATA.answers[k];
-      const textInp = document.getElementById(`${k}_input`);
-      const radio = document.querySelector(`input[name="${k}"]:checked`);
-      const val = radio ? radio.value.trim() : (textInp ? textInp.value.trim() : '');
-
-      let isCorrect = false;
-      if (radio) {
-        isCorrect = (val.toUpperCase() === String(expected).trim().toUpperCase());
-      } else {
-        const cleanVal = val.toLowerCase().replace(/\s+/g, ' ');
-        if (Array.isArray(expected)) {
-          isCorrect = expected.map(a => a.toLowerCase().trim()).includes(cleanVal);
-        } else {
-          isCorrect = (cleanVal === String(expected).toLowerCase().trim());
-        }
-      }
+      const res = evalMap[k] || {};
+      const val = res.userVal || '';
+      const isCorrect = !!res.isCorrect;
 
       if (isCorrect) correctCount++;
 
-      const expStr = Array.isArray(expected) ? expected.join(' / ') : expected;
+      const expStr = res.expStr || '';
       tableRows += `
         <tr style="background: ${isCorrect ? '#F0FDF4' : '#FFF5F5'}; border-bottom: 1px solid var(--border-color);">
           <td style="padding: 10px; text-align: center; font-weight: 800;">${num}</td>

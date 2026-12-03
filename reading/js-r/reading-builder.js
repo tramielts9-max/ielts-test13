@@ -49,8 +49,22 @@ window.nextSocraticStep = function(qId, step, finalAnswer) {
   }
 };
 
+window.toggleReadingSidebar = function(shouldCollapse) {
+  const col = document.querySelector('.rd-comments-col');
+  if (!col) return;
+  const collapse = typeof shouldCollapse === 'boolean' ? shouldCollapse : !col.classList.contains('is-panel-collapsed');
+  col.classList.toggle('is-panel-collapsed', collapse);
+  try {
+    localStorage.setItem('rd_sidebar_collapsed', collapse ? '1' : '0');
+  } catch (e) {}
+};
+
 // 2. CÁC HÀM SIDEBAR GHI CHÚ BÊN PHẢI
 window.activateReadingBubble = function(qId) {
+  const col = document.querySelector('.rd-comments-col');
+  if (col && col.classList.contains('is-panel-collapsed')) {
+    window.toggleReadingSidebar(false);
+  }
   document.querySelectorAll('.rd-comment-bubble').forEach(b => b.classList.remove('is-active'));
   const target = document.getElementById(`rd_bubble_${qId}`);
   if (target) {
@@ -187,13 +201,17 @@ export function buildReadingHtml(data) {
     }
 
     const gType = (group.type || '').toLowerCase();
-    const gMeta = ((group.title || '') + ' ' + (group.instructions || '')).toLowerCase();
+    const gMeta = ((group.title || '') + ' ' + (group.instructions || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
     const isTFNG = gType.includes('tfng') || gMeta.includes('true/false/not given');
     const isYNNG = gType.includes('ynng') || gMeta.includes('yes/no/not given');
 
     const isMatchingParagraphs = gType.includes('matching_info') || gType.includes('matching_paragraphs') || gMeta.includes('which paragraph') || gMeta.includes('contains the following information') || gMeta.includes('which section');
     const isMatchingEndings = gType.includes('matching_endings') || gMeta.includes('complete each sentence with the correct ending');
-    const isChooseTwo = gType.includes('mcq_two') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2') || (group.questionIds && group.questionIds.length === 2 && Array.isArray(group.options) && group.options.length >= 4 && !isMatchingEndings);
+    const firstGroupQ = (group.questionIds && group.questionIds.length > 0) ? data.questions?.[group.questionIds[0]] : null;
+    const chooseTwoOptions = (Array.isArray(group.options) && group.options.length >= 4)
+      ? group.options
+      : ((firstGroupQ && Array.isArray(firstGroupQ.options) && firstGroupQ.options.length >= 4) ? firstGroupQ.options : null);
+    const isChooseTwo = gType.includes('mcq_two') || gType.includes('mcq_multi') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2') || (group.questionIds && group.questionIds.length === 2 && Array.isArray(chooseTwoOptions) && !isMatchingEndings && !isMatchingParagraphs);
 
     if (isMatchingParagraphs) {
       // TỰ ĐỘNG XÁC ĐỊNH CHÍNH XÁC DANH SÁCH ĐOẠN (A ĐẾN G HOẶC H)
@@ -307,12 +325,12 @@ export function buildReadingHtml(data) {
         </div>
       `;
 
-    } else if (isChooseTwo && group.options) {
+    } else if (isChooseTwo && chooseTwoOptions) {
       hasChooseTwo = true;
       const groupKey = `g_${gIdx}`;
       const qIdsList = Array.isArray(group.questionIds) ? group.questionIds : [];
       qIdsList.forEach(id => allQIds.push(id));
-      const parsedOpts = parseOptionsList(group.options);
+      const parsedOpts = parseOptionsList(chooseTwoOptions);
 
       paperHtml += `
         <div class="choose-two-container" id="choose_two_${groupKey}" data-qids="${qIdsList.join(',')}">
@@ -444,17 +462,24 @@ export function buildReadingHtml(data) {
     `;
   }).join('');
 
+  let isSidebarCollapsed = false;
+  try { isSidebarCollapsed = localStorage.getItem('rd_sidebar_collapsed') === '1'; } catch (e) {}
+
   return `
     <div class="rd-exam-wrapper">
       <div class="rd-paper-col">
         ${paperHtml}
       </div>
-      <div class="rd-comments-col">
+      <div class="rd-comments-col${isSidebarCollapsed ? ' is-panel-collapsed' : ''}">
+        <button type="button" class="rd-sidebar-reopen-tab" onclick="window.toggleReadingSidebar(false)" title="Mở bảng Gợi ý Socratic & AI">
+          ◀ <span>Gợi ý & AI</span>
+        </button>
         <div class="rd-comments-header">
           <span class="rd-header-title">💡 Gợi ý Socratic & Trợ Giảng AI</span>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:4px; align-items:center;">
             <button type="button" class="btn-rd-toggle-all" onclick="window.toggleAllReadingBubbles(true)">Mở hết</button>
             <button type="button" class="btn-rd-toggle-all" onclick="window.toggleAllReadingBubbles(false)">Thu gọn</button>
+            <button type="button" class="btn-rd-collapse-panel" onclick="window.toggleReadingSidebar(true)" title="Thu gọn sang phải">▶</button>
           </div>
         </div>
         <div class="rd-bubbles-container">

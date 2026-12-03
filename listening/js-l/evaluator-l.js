@@ -25,19 +25,103 @@ export class TestEvaluatorListening {
       aiResponses: {}
     };
 
+    const groups = Array.isArray(this.testData.groups) ? this.testData.groups : [];
+    const pairedQIds = new Set();
+    const pairs = [];
+
+    groups.forEach(group => {
+      const gType = String(group.type || '').toLowerCase();
+      const gMeta = (String(group.title || '') + ' ' + String(group.instructions || ''))
+        .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+      const isChooseTwo = gType.includes('mcq_multi') || gType.includes('mcq_two') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2');
+      if (isChooseTwo && Array.isArray(group.questionIds) && group.questionIds.length >= 2) {
+        pairs.push(group.questionIds);
+        group.questionIds.forEach(id => pairedQIds.add(id));
+      }
+    });
+
+    // Fallback: pair any ungrouped questions whose answers are identical multi-letter arrays (e.g. ["C","E"])
+    const arrayGroups = {};
     for (const qKey in answers) {
-      const expected = answers[qKey];
-      const qDiv = document.getElementById(qKey);
+      if (pairedQIds.has(qKey)) continue;
+      const val = answers[qKey];
+      if (Array.isArray(val) && val.length > 1 && val.every(v => /^[A-Z]$/i.test(String(v).trim()))) {
+        const key = val.map(v => String(v).trim().toUpperCase()).sort().join(',');
+        if (!arrayGroups[key]) arrayGroups[key] = [];
+        arrayGroups[key].push(qKey);
+      }
+    }
+    Object.values(arrayGroups).forEach(qIdList => {
+      if (qIdList.length >= 2) {
+        pairs.push(qIdList);
+        qIdList.forEach(id => pairedQIds.add(id));
+      }
+    });
+
+    const evalMap = {};
+    const readUserVal = (qKey) => {
       const textInput = document.getElementById(`${qKey}_input_mirror`) || document.getElementById(`${qKey}_input`);
       const radioSelected = document.querySelector(`input[name="${qKey}"]:checked`);
       const selectEl = document.getElementById(`${qKey}_select`);
-      const thoughtEl = document.getElementById(`${qKey}_thought`);
-      const aiBox = document.getElementById(`ai_response_${qKey}`);
-
       let userVal = '';
       if (radioSelected) userVal = radioSelected.value.trim();
       else if (selectEl && selectEl.value) userVal = selectEl.value.trim();
       else if (textInput) userVal = textInput.value.trim();
+      return { textInput, radioSelected, selectEl, userVal };
+    };
+
+    pairs.forEach(qIdList => {
+      const firstExp = answers[qIdList[0]];
+      const officialList = Array.isArray(firstExp)
+        ? firstExp.map(a => String(a).trim().toUpperCase())
+        : qIdList.map(id => String(answers[id] ?? '').trim().toUpperCase()).filter(Boolean);
+      const officialCount = {};
+      officialList.forEach(ans => { officialCount[ans] = (officialCount[ans] || 0) + 1; });
+      const usedCount = {};
+      const expDisplay = Array.from(new Set(officialList)).join(' / ');
+
+      qIdList.forEach(qKey => {
+        if (!(qKey in answers)) return;
+        const { textInput, radioSelected, selectEl, userVal } = readUserVal(qKey);
+        const upperVal = userVal.toUpperCase();
+        const allowed = officialCount[upperVal] || 0;
+        const used = usedCount[upperVal] || 0;
+        let isCorrect = false;
+        if (upperVal && allowed > used) {
+          isCorrect = true;
+          usedCount[upperVal] = used + 1;
+        }
+        evalMap[qKey] = { textInput, radioSelected, selectEl, userVal, isCorrect, expStr: expDisplay || String(answers[qKey] ?? ''), officialSet: officialList };
+      });
+    });
+
+    for (const qKey in answers) {
+      const expected = answers[qKey];
+      const thoughtEl = document.getElementById(`${qKey}_thought`);
+      const aiBox = document.getElementById(`ai_response_${qKey}`);
+
+      let entry = evalMap[qKey];
+      if (!entry) {
+        const { textInput, radioSelected, selectEl, userVal } = readUserVal(qKey);
+        let isCorrect = false;
+        if (userVal && expected) {
+          const cleanUser = userVal.toLowerCase().replace(/\s+/g, ' ').trim();
+          if (Array.isArray(expected)) {
+            isCorrect = expected.map(a => String(a).toLowerCase().replace(/\s+/g, ' ').trim()).includes(cleanUser);
+          } else {
+            const cleanExp = String(expected).toLowerCase().replace(/\s+/g, ' ').trim();
+            isCorrect = cleanUser === cleanExp;
+            if (!isCorrect && radioSelected && /^[a-z]$/i.test(cleanUser)) {
+              const expLead = cleanExp.match(/^([a-z])[\.\:\)\s]/i);
+              if (expLead && expLead[1].toLowerCase() === cleanUser) isCorrect = true;
+            }
+          }
+        }
+        const expStr = Array.isArray(expected) ? expected.join(' / ') : String(expected ?? '');
+        entry = { textInput, radioSelected, selectEl, userVal, isCorrect, expStr };
+      }
+
+      const { textInput, radioSelected, selectEl, userVal, isCorrect, expStr } = entry;
 
       if (textInput) snapshot.inputs[textInput.id] = userVal;
       if (radioSelected) snapshot.radios[qKey] = userVal;
@@ -45,22 +129,9 @@ export class TestEvaluatorListening {
       if (thoughtEl) snapshot.thoughts[thoughtEl.id] = thoughtEl.value;
       if (aiBox && aiBox.innerHTML.trim() !== "") snapshot.aiResponses[aiBox.id] = aiBox.innerHTML;
 
-      let isCorrect = false;
-      if (userVal && expected) {
-        if (String(expected).trim().length === 1 && /^[A-Z]$/i.test(String(expected).trim())) {
-          isCorrect = userVal.toUpperCase() === String(expected).trim().toUpperCase();
-        } else {
-          const cleanUser = userVal.toLowerCase().replace(/\s+/g, ' ');
-          if (Array.isArray(expected)) {
-            isCorrect = expected.map(a => a.toLowerCase().trim()).includes(cleanUser);
-          } else {
-            isCorrect = cleanUser === String(expected).toLowerCase().trim();
-          }
-        }
-      }
-
       if (isCorrect) score++;
 
+      const qDiv = document.getElementById(qKey);
       if (qDiv) {
         const resDiv = qDiv.querySelector('.result');
         const expDiv = qDiv.querySelector('.explanation');
@@ -69,12 +140,32 @@ export class TestEvaluatorListening {
           qDiv.classList.add('correct-border');
           qDiv.classList.remove('incorrect-border');
         } else {
-          const expStr = Array.isArray(expected) ? expected.join(' / ') : expected;
           if (resDiv) resDiv.innerHTML = `<span class='incorrect-text' style='color:#dc2626; font-weight:700;'>✗ Sai (Đáp án: <b>${expStr}</b>)</span>`;
           qDiv.classList.add('incorrect-border');
           qDiv.classList.remove('correct-border');
         }
         if (expDiv) expDiv.style.display = 'block';
+      }
+
+      const feedbackEl = document.getElementById(`${qKey}_feedback`);
+      if (feedbackEl) {
+        feedbackEl.style.display = 'block';
+        feedbackEl.innerHTML = isCorrect
+          ? `<span style="color:#16a34a;">✓ Đúng!</span>`
+          : `<span style="color:#dc2626;">✗ Sai! Đáp án: <b>${expStr}</b></span>`;
+      }
+
+      const cardEl = document.getElementById(`${qKey}_card`);
+      if (cardEl) {
+        const upperUser = userVal.toUpperCase();
+        const upperExp = expStr.toUpperCase();
+        cardEl.querySelectorAll('.mcq-option-item').forEach(lbl => {
+          const letter = (lbl.dataset.letter || lbl.querySelector('.mcq-badge')?.innerText || '').trim().toUpperCase();
+          lbl.classList.remove('is-user-correct', 'is-user-wrong', 'is-official-key');
+          if (letter === upperUser && isCorrect) lbl.classList.add('is-user-correct');
+          else if (letter === upperUser && !isCorrect) lbl.classList.add('is-user-wrong');
+          else if (letter === upperExp && !isCorrect) lbl.classList.add('is-official-key');
+        });
       }
 
       const badge = document.getElementById(`badge_${qKey}`);

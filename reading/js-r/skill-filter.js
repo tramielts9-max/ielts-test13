@@ -16,7 +16,7 @@ function inferGroupSkillTags(group) {
     }
 
     const gType = String(group.type || '').toLowerCase();
-    const gMeta = (String(group.title || '') + ' ' + String(group.instructions || '')).toLowerCase();
+    const gMeta = (String(group.title || '') + ' ' + String(group.instructions || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
 
     if (gType.includes('tfng') || gMeta.includes('true/false/not given') || gMeta.includes('true –')) tags.push('TFNG');
     if (gType.includes('ynng') || gMeta.includes('yes/no/not given') || gMeta.includes('yes –')) tags.push('YNNG');
@@ -28,7 +28,7 @@ function inferGroupSkillTags(group) {
     if (gType.includes('table') || gMeta.includes('complete the table')) tags.push('TABLE_COMP');
     if (gType.includes('flow') || gMeta.includes('flow-chart')) tags.push('FLOW_CHART');
 
-    const isChooseTwo = gType.includes('mcq_two') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2');
+    const isChooseTwo = gType.includes('mcq_two') || gType.includes('mcq_multi') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2');
     if (isChooseTwo) {
       tags.push('MCQ_TWO');
     } else if (gType === 'mcq' || gMeta.includes('choose the correct letter')) {
