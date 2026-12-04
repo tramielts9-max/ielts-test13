@@ -602,6 +602,68 @@ export class UISmartPicker {
     return '';
   }
 
+  findSpecificNodeFromTask(task) {
+    const raw = `${task?.nodeId || ''} ${task?.label || ''}`.toLowerCase();
+    const skill = String(task?.skill || '').toLowerCase();
+    const isLis = skill === 'listening' || raw.includes('listening') || raw.includes('part ');
+
+    // 1. Khớp chính xác Cam X Test Y Passage/Part Z (VD: "Cam 20 Test 3 Passage 1")
+    const camMatch = raw.match(/cam\s*(\d+).*?test\s*(\d+)(?:.*?(?:passage|part|p)\s*(\d+))?/i)
+      || raw.match(/cam(\d+)_t(\d+)_p(\d+)/i);
+    if (camMatch) {
+      const cam = camMatch[1];
+      const test = camMatch[2];
+      const part = camMatch[3] || '1';
+      const domainTarget = isLis ? 'LISTENING' : 'READING';
+
+      const exact = MASTER_CURRICULUM_SYSTEM.find(n => {
+        if (n.domain !== domainTarget) return false;
+        const idU = String(n.id || '').toUpperCase();
+        const urlL = String(n.url || '').toLowerCase();
+        return (idU.includes(`CAM${cam}_T${test}_P${part}`) || urlL.includes(`cam${cam}-test${test}-p${part}`) || urlL.includes(`cam${cam}-lis-test${test}-p${part}`));
+      });
+      if (exact) return exact;
+
+      // Fallback theo title nếu cấu trúc ID khác
+      const byTitle = MASTER_CURRICULUM_SYSTEM.find(n => {
+        if (n.domain !== domainTarget) return false;
+        const t = String(n.title || '').toLowerCase();
+        return t.includes(`cam ${cam}`) && t.includes(`test ${test}`) && (t.includes(`passage ${part}`) || t.includes(`part ${part}`));
+      });
+      if (byTitle) return byTitle;
+    }
+
+    // 2. Khớp chính xác mã bài st-101..320
+    const stMatch = raw.match(/st[-\s]?(\d{3})/i);
+    if (stMatch) {
+      const stCode = `st-${stMatch[1]}`;
+      const foundSt = MASTER_CURRICULUM_SYSTEM.find(n =>
+        String(n.url || '').toLowerCase().includes(stCode) || String(n.title || '').toLowerCase().includes(stCode)
+      );
+      if (foundSt) return foundSt;
+    }
+
+    // 3. Khớp chính xác Unit từ vựng (VD: "Unit 5 3000 từ")
+    const unitMatch = raw.match(/(?:unit|u)\s*(\d+)/i);
+    if (unitMatch && (skill === 'vocab' || raw.includes('từ') || raw.includes('vocab'))) {
+      const uNum = unitMatch[1];
+      const packId = raw.includes('3000') ? 'vocab_3000' : raw.includes('540') ? 'vocab_540' : 'vocab_300';
+      const nodes = UISmartPicker.getNodesForPack(packId);
+      const foundUnit = nodes.find(n => {
+        const m = String(n.url || '').match(/unit=(\d+)/);
+        return (m && m[1] === uNum) || String(n.id || '').endsWith(`_${uNum.padStart(2, '0')}`);
+      });
+      if (foundUnit) return foundUnit;
+    }
+
+    return null;
+  }
+
+  hasSpecificTargetInLabel(task) {
+    const raw = `${task?.nodeId || ''} ${task?.label || ''}`.toLowerCase();
+    return /cam\s*\d+|st[-\s]?\d{3}|(?:unit|u)\s*\d+/i.test(raw);
+  }
+
   autoFillCycleSlotsIfNeeded(email, cycle) {
     if (!cycle || !Array.isArray(cycle.homework_schedule)) return false;
     const usedIds = new Set();
@@ -615,7 +677,37 @@ export class UISmartPicker {
     let changed = false;
     cycle.homework_schedule.forEach(day => {
       (day.tasks || []).forEach(task => {
+        // Trường hợp A: Bài 'assigned' (từ Zalo Extension) nhưng chưa có URL hoặc nodeId
+        if (task.taskType === 'assigned' && (!task.url || !task.nodeId)) {
+          const matched = this.findSpecificNodeFromTask(task);
+          if (matched) {
+            task.nodeId = matched.id;
+            task.url = matched.url;
+            if (!task.label) task.label = matched.title;
+            usedIds.add(matched.id);
+            changed = true;
+            return;
+          }
+        }
+
+        // Trường hợp B: Thẻ chờ 'unassigned_slot' chưa chọn bài
         if (task.taskType === 'unassigned_slot' && !task.pickedNodeId && task.autoPick !== false) {
+          // 1. Ưu tiên khớp chính xác nếu trong câu dặn có nêu đích danh Cam 20 / st-105 / Unit 5...
+          const exactMatch = this.findSpecificNodeFromTask(task);
+          if (exactMatch) {
+            task.pickedNodeId = exactMatch.id;
+            task.pickedTitle = exactMatch.title;
+            task.pickedUrl = exactMatch.url;
+            task.autoPicked = true;
+            usedIds.add(exactMatch.id);
+            changed = true;
+            return;
+          }
+
+          // Nếu có nêu đích danh bộ/đề cụ thể mà không tìm thấy thì giữ nguyên thẻ chờ để HS tự chọn, KHÔNG tự ý nhảy về Cam 17
+          if (this.hasSpecificTargetInLabel(task)) return;
+
+          // 2. Nếu dặn chung chung ("1 bài reading mới", "1 unit tiếp theo") -> tự bốc bài chưa làm liền kề
           const packId = this.resolvePackIdForTask(task);
           if (!packId) return;
           const nodes = UISmartPicker.getNodesForPack(packId);
@@ -805,14 +897,20 @@ export class UISmartPicker {
             </div>
 
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              ${task.taskType === 'unassigned_slot' && !isDone ? `
+              ${!isDone ? `
                 <button type="button" onclick="window.curriculumUI.smartPicker.openModal('${cycle.cycleId}', '${task.taskId}', '${task.skill}', '${task.preferredPack || ''}', '${(task.label || '').replace(/'/g, "\\'")}')" style="background:#F1F5F9; color:#334155; border:1.5px solid #CBD5E1; padding:7px 11px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;" title="Đổi sang bài khác">
                   🔄 Đổi bài
                 </button>
               ` : ''}
-              <a href="${resolveUrl(targetUrl)}" target="_blank" style="background:${isDone ? '#FFFFFF' : '#8B1518'}; color:${isDone ? '#15803D' : '#FFFFFF'}; border:${isDone ? '2px solid #86EFAC' : 'none'}; border-bottom:4px solid ${isDone ? '#4ADE80' : '#5E0C0E'}; text-decoration:none; padding:8px 15px; border-radius:10px; font-weight:900; font-size:13px;">
-                ${isDone ? '🔄 Làm lại &rarr;' : '🚀 Vào làm bài &rarr;'}
-              </a>
+              ${targetUrl ? `
+                <a href="${resolveUrl(targetUrl)}" target="_blank" style="background:${isDone ? '#FFFFFF' : '#8B1518'}; color:${isDone ? '#15803D' : '#FFFFFF'}; border:${isDone ? '2px solid #86EFAC' : 'none'}; border-bottom:4px solid ${isDone ? '#4ADE80' : '#5E0C0E'}; text-decoration:none; padding:8px 15px; border-radius:10px; font-weight:900; font-size:13px;">
+                  ${isDone ? '🔄 Làm lại &rarr;' : '🚀 Vào làm bài &rarr;'}
+                </a>
+              ` : `
+                <button type="button" onclick="window.curriculumUI.smartPicker.openModal('${cycle.cycleId}', '${task.taskId}', '${task.skill}', '${task.preferredPack || ''}', '${(task.label || '').replace(/'/g, "\\'")}')" style="background:#D97706; color:white; border:none; border-bottom:4px solid #B45309; padding:9px 16px; border-radius:10px; font-weight:900; font-size:13px; cursor:pointer;">
+                  🎯 Chọn bài ngay &rarr;
+                </button>
+              `}
               ${adminDeleteTaskBtn}
             </div>
           </div>

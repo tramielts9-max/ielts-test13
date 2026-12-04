@@ -166,10 +166,11 @@ ${zaloText}
 
 QUY TẮC:
 - Mỗi nhiệm vụ thuộc 1 trong 3 loại:
-  * "unassigned_slot": Khi giao chung chung kiểu "1 unit từ vựng", "1 bài reading mới", "2 bài listening" (để học sinh tự chọn vào thẻ chờ).
-  * "assigned": Khi nhắc đúng mã bài cụ thể như "st-102", "Cam 18 Test 1".
+  * "assigned": Khi nhắc ĐÍCH DANH bài cụ thể như "Cam 20 Test 3 Passage 1", "Cam 18 Test 2 Passage 3", "st-102", "Unit 5 3000 từ". (Ghi rõ "Cam X Test Y Passage Z" vào "label").
+  * "unassigned_slot": Khi giao chung chung kiểu "1 unit từ vựng", "1 bài reading mới", "2 bài listening" (để web tự bốc bài tiếp theo).
   * "custom_task": Bài tập ngoài web (viết vở, quay video, học thuộc...).
 - "skill": một trong ["vocab", "reading", "listening", "grammar", "writing", "speaking"].
+- "preferredPack": nếu là reading Cam -> "reading_cam", st-100..320 -> "reading_st100", vocab 3000 -> "vocab_3000", vocab 540 -> "vocab_540", vocab 300 -> "vocab_300", listening -> "listening_all", grammar -> "grammar_all".
 
 TRẢ VỀ DUY NHẤT JSON HỢP LỆ (KHÔNG MARKDOWN):
 {
