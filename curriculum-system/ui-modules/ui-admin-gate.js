@@ -53,10 +53,7 @@ export class UIAdminGateManager {
     }
   }
 
-  checkIsAdmin() {
-    // Khi đang đóng vai học sinh thì ẩn quyền Admin để hiển thị 100% đúng góc nhìn học sinh
-    if (this.isImpersonating()) return false;
-
+  isRealAdmin() {
     try {
       const currentEmail = (localStorage.getItem('ielts_student_email') || '').toLowerCase().trim();
       const backupEmail = (localStorage.getItem('ielts_admin_backup_email') || '').toLowerCase().trim();
@@ -66,15 +63,19 @@ export class UIAdminGateManager {
         ...(CONFIG?.ADMIN_EMAILS || []).map(e => e.toLowerCase())
       ];
 
-      const isMatch = currentEmail.includes('admin') ||
-                      backupEmail.includes('admin') ||
-                      allAdminList.includes(currentEmail) ||
-                      allAdminList.includes(backupEmail);
-
-      return isMatch;
+      return currentEmail.includes('admin') ||
+             backupEmail.includes('admin') ||
+             allAdminList.includes(currentEmail) ||
+             allAdminList.includes(backupEmail);
     } catch (e) {
       return false;
     }
+  }
+
+  checkIsAdmin() {
+    // Khi đang đóng vai học sinh thì ẩn quyền Admin để hiển thị 100% đúng góc nhìn học sinh
+    if (this.isImpersonating()) return false;
+    return this.isRealAdmin();
   }
 
   getActiveWorkingEmail() {

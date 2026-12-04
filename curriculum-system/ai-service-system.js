@@ -663,9 +663,13 @@ export async function parseVoiceSessionToSchedule(transcriptText = '', studentCo
     : 'Chưa có lịch sử gần đây';
 
   const grammarIndexText = GRAMMAR_TOPIC_INDEX.map(g => `${g.num}. ${g.key} (${g.aliases[0]})`).join(', ');
+  const nowObj = new Date();
+  const todayFormatted = `${String(nowObj.getDate()).padStart(2, '0')}/${String(nowObj.getMonth() + 1).padStart(2, '0')}/${nowObj.getFullYear()}`;
+  const weekdayVi = nowObj.toLocaleDateString('vi-VN', { weekday: 'long' });
 
   const prompt = `
 Bạn là Trợ lý điều phối học thuật Trạm IELTS. Giáo viên vừa thu âm giọng nói tổng kết buổi học và giao bài tập về nhà cuốn chiếu cho học sinh (${studentContext.studentEmail || 'học viên'}).
+HÔM NAY LÀ: ${weekdayVi}, ngày ${todayFormatted}.
 
 MỤC LỤC 18 CHỦ ĐIỂM NGỮ PHÁP THEO THỨ TỰ:
 ${grammarIndexText}
@@ -678,10 +682,19 @@ NỘI DUNG GIÁO VIÊN NÓI:
 ${cleanText}
 """
 
+QUY TẮC ĐẶT TÊN CHU KỲ & HẠN CHÓT BẮT BUỘC:
+1. "sessionTitle": KHÔNG ghi "Chu kỳ 1/2" hay "Buổi 12". BẮT BUỘC đặt tên theo khoảng ngày tính từ hôm nay hoặc ngày bắt đầu giao tới ngày cuối cùng (VD: "Từ Thứ Sáu 04/12 ➔ Thứ Bảy 05/12" hoặc "Từ Thứ Tư 02/12 ➔ Thứ Sáu 04/12").
+2. "nextSessionLabel": Ghi rõ HẠN CHÓT (giờ + thứ + ngày DD/MM) theo quy tắc:
+   - Nếu nói "sáng" (không nói giờ cụ thể) -> mặc định "12:00 trưa"
+   - Nếu nói "chiều" (không nói giờ cụ thể) -> mặc định "18:00 (6h chiều)"
+   - Nếu nói "tối", "hết ngày" hoặc không nói buổi -> mặc định "23:59 (12h đêm)"
+   - Nếu có nói giờ cụ thể (VD: "19h30", "8h sáng") -> lấy đúng giờ đó!
+   (VD: "12:00 trưa Thứ Bảy (05/12)" hoặc "23:59 Thứ Sáu (04/12)").
+
 NHIỆM VỤ: Bóc tách thành 1 JSON hợp lệ (không markdown) theo đúng cấu trúc sau:
 {
-  "sessionTitle": "Tên ngắn gọn buổi học hôm nay (VD: Buổi 12 - Chữa Reading & Giao BTVN)",
-  "nextSessionLabel": "Mốc buổi học kế tiếp (VD: Thứ 4 lúc 19:30)",
+  "sessionTitle": "Từ Thứ Sáu 04/12 ➔ Thứ Bảy 05/12",
+  "nextSessionLabel": "12:00 trưa Thứ Bảy (05/12)",
   "in_class_completed": ["Các phần đã học/sửa xong trong buổi hôm nay"],
   "homework_schedule": [
     {

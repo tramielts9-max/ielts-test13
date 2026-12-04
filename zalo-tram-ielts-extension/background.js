@@ -156,15 +156,29 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ (KHÔNG MARKDOWN):
 }
 
 async function parseZaloHomework(zaloText, studentName) {
+  const nowObj = new Date();
+  const todayFormatted = `${String(nowObj.getDate()).padStart(2, "0")}/${String(nowObj.getMonth() + 1).padStart(2, "0")}/${nowObj.getFullYear()}`;
+  const weekdayVi = nowObj.toLocaleDateString("vi-VN", { weekday: "long" });
+
   const prompt = `
 Bạn là trợ lý điều phối bài tập TRẠM IELTS. Hãy bóc tách lời dặn bài tập từ tin nhắn Zalo sau thành JSON Chu kỳ giao bài.
+HÔM NAY LÀ: ${weekdayVi}, ngày ${todayFormatted}.
 HỌC VIÊN: ${studentName}
 TIN NHẮN ZALO:
 """
 ${zaloText}
 """
 
-QUY TẮC:
+QUY TẮC ĐẶT TÊN CHU KỲ & HẠN CHÓT BẮT BUỘC:
+1. "sessionTitle": KHÔNG ghi "Bài tập sau buổi học" hay "Chu kỳ 1". BẮT BUỘC đặt tên theo khoảng ngày tính từ hôm nay hoặc ngày đầu tiên tới ngày cuối cùng (VD: "Từ Thứ Sáu 04/12 ➔ Thứ Bảy 05/12").
+2. "nextSessionLabel": Ghi rõ HẠN CHÓT (giờ + thứ + ngày DD/MM) của ngày cuối cùng theo quy tắc:
+   - Nếu nói "sáng" (không nói giờ cụ thể) -> mặc định "12:00 trưa"
+   - Nếu nói "chiều" (không nói giờ cụ thể) -> mặc định "18:00 (6h chiều)"
+   - Nếu nói "tối", "hết ngày" hoặc không nói buổi -> mặc định "23:59 (12h đêm)"
+   - Nếu có nói giờ cụ thể (VD: "19h30", "8h sáng") -> lấy đúng giờ đó!
+   (VD: "12:00 trưa Thứ Bảy (05/12)" hoặc "23:59 Thứ Sáu (04/12)").
+
+QUY TẮC PHÂN LOẠI BÀI:
 - Mỗi nhiệm vụ thuộc 1 trong 3 loại:
   * "assigned": Khi nhắc ĐÍCH DANH bài cụ thể như "Cam 20 Test 3 Passage 1", "Cam 18 Test 2 Passage 3", "st-102", "Unit 5 3000 từ". (Ghi rõ "Cam X Test Y Passage Z" vào "label").
   * "unassigned_slot": Khi giao chung chung kiểu "1 unit từ vựng", "1 bài reading mới", "2 bài listening" (để web tự bốc bài tiếp theo).
@@ -174,8 +188,8 @@ QUY TẮC:
 
 TRẢ VỀ DUY NHẤT JSON HỢP LỆ (KHÔNG MARKDOWN):
 {
-  "sessionTitle": "Bài tập sau buổi học",
-  "nextSessionLabel": "Buổi học kế tiếp",
+  "sessionTitle": "Từ Thứ Sáu 04/12 ➔ Thứ Bảy 05/12",
+  "nextSessionLabel": "12:00 trưa Thứ Bảy (05/12)",
   "in_class_completed": [],
   "homework_schedule": [
     {

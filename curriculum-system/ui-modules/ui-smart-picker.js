@@ -771,8 +771,27 @@ export class UISmartPicker {
     this.openModal(cycleId, newTaskId, 'vocab', 'vocab_300', 'Chọn bài muốn thêm vào lịch');
   }
 
+  quickEditCycleMeta(email, cycleId) {
+    const data = this.context.getSavedRoadmap(email);
+    const cycle = (data?.live_session_log || []).find(c => c.cycleId === cycleId);
+    if (!cycle) return;
+
+    const newTitle = prompt('✏️ Sửa tên chu kỳ (VD: Từ Thứ Sáu 04/12 ➔ Thứ Bảy 05/12):', cycle.sessionTitle || '');
+    if (newTitle === null) return;
+    const newDeadline = prompt('⏰ Sửa hạn chót (VD: 12:00 trưa Thứ Bảy 05/12):', cycle.nextSessionLabel || '');
+    if (newDeadline === null) return;
+
+    this.context.updateLiveSessionCycle(email, cycleId, {
+      ...cycle,
+      sessionTitle: newTitle.trim() || cycle.sessionTitle,
+      nextSessionLabel: newDeadline.trim() || cycle.nextSessionLabel
+    });
+    showToast('✅ Đã cập nhật tên & hạn chu kỳ lên Cloud!');
+    this.context.render();
+  }
+
   renderSingleCycleCard(email, cycle, urlPrefix = '', options = {}) {
-    const isAdmin = !!this.context.checkIsAdmin?.();
+    const isAdmin = !!(this.context.isRealAdmin?.() || this.context.checkIsAdmin?.());
     const showHistoryLink = !!options.showHistoryLink;
     const isMainHero = !!options.isMainHero;
     const totalCycles = options.totalCycles || 1;
@@ -941,8 +960,8 @@ export class UISmartPicker {
       <div style="background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%); border-radius: 18px; padding: 20px 24px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 0 #075985; color: white;">
         <div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <span style="background: #FEF08A; color: #854D0E; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">CHU KỲ THỰC CHIẾN #${cycle.cycleNumber}</span>
-            <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 20px;">⏰ Hạn: ${cycle.nextSessionLabel}</span>
+            <span style="background: #FEF08A; color: #854D0E; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">📅 LỊCH BÀI TẬP</span>
+            <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 20px;">⏰ Hạn chót: ${cycle.nextSessionLabel}</span>
           </div>
           <h3 style="margin: 8px 0 0 0; font-size: 22px; font-weight: 900; color: #FFFFFF;">
             🎯 ${cycle.sessionTitle}
@@ -962,8 +981,8 @@ export class UISmartPicker {
             </a>
           ` : ''}
           ${isAdmin ? `
-            <button type="button" onclick="window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}')" class="btn-3d" style="background: #DBEAFE; color: #1D4ED8 !important; border-bottom: 4px solid #93C5FD; padding: 10px 14px; font-size: 13px; cursor: pointer;">✏️ Sửa</button>
-            <button type="button" onclick="if(confirm('Xóa hoàn toàn chu kỳ [#${cycle.cycleNumber}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" class="btn-3d" style="background: #FEE2E2; color: #DC2626 !important; border-bottom: 4px solid #FCA5A5; padding: 10px 14px; font-size: 13px; cursor: pointer;">🗑️ Xóa</button>
+            <button type="button" onclick="if(window.curriculumUI.voiceScheduler?.startEditingCycle && document.getElementById('voiceSchedulerPreviewMount')){ window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}'); } else { window.curriculumUI.smartPicker.quickEditCycleMeta('${email}', '${cycle.cycleId}'); }" class="btn-3d" style="background: #DBEAFE; color: #1D4ED8 !important; border-bottom: 4px solid #93C5FD; padding: 10px 14px; font-size: 13px; cursor: pointer;">✏️ Sửa</button>
+            <button type="button" onclick="if(confirm('Xóa hoàn toàn chu kỳ [${(cycle.sessionTitle || '').replace(/'/g, "\\'")}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" class="btn-3d" style="background: #FEE2E2; color: #DC2626 !important; border-bottom: 4px solid #FCA5A5; padding: 10px 14px; font-size: 13px; cursor: pointer;">🗑️ Xóa</button>
           ` : ''}
         </div>
       </div>
@@ -982,19 +1001,19 @@ export class UISmartPicker {
     ` : `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <div>
-          <span style="background:#E0F2FE; color:#0369A1; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px;">CHU KỲ THỰC CHIẾN (#${cycle.cycleNumber})</span>
+          <span style="background:#E0F2FE; color:#0369A1; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px;">📅 LỊCH BÀI TẬP</span>
           <h3 style="margin:5px 0 0 0; font-size:18px; font-weight:900; color:#0F172A;">🎯 ${cycle.sessionTitle}</h3>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="background:#FEF3C7; color:#92400E; font-size:12px; font-weight:900; padding:5px 12px; border-radius:10px;">⏰ Hạn: ${cycle.nextSessionLabel}</span>
+          <span style="background:#FEF3C7; color:#92400E; font-size:12px; font-weight:900; padding:5px 12px; border-radius:10px;">⏰ Hạn chót: ${cycle.nextSessionLabel}</span>
           ${showHistoryLink ? `
             <a href="${urlPrefix}curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}" style="background:#FEF9C3; color:#854D0E; border:1.5px solid #FDE047; padding:5px 11px; border-radius:10px; font-weight:900; font-size:12px; text-decoration:none;">
               📜 Toàn bộ lịch sử (${totalCycles}) &rarr;
             </a>
           ` : ''}
           ${isAdmin ? `
-            <button type="button" onclick="window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}')" style="background:#DBEAFE; color:#1D4ED8; border:1px solid #93C5FD; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">✏️ Sửa chu kỳ</button>
-            <button type="button" onclick="if(confirm('Xóa hoàn toàn chu kỳ [#${cycle.cycleNumber}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🗑️ Xóa chu kỳ</button>
+            <button type="button" onclick="window.curriculumUI.smartPicker.quickEditCycleMeta('${email}', '${cycle.cycleId}')" style="background:#DBEAFE; color:#1D4ED8; border:1px solid #93C5FD; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">✏️ Sửa tên/hạn</button>
+            <button type="button" onclick="if(confirm('Xóa hoàn toàn chu kỳ [${(cycle.sessionTitle || '').replace(/'/g, "\\'")}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:#FEE2E2; color:#DC2626; border:1px solid #FECACA; padding:5px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🗑️ Xóa chu kỳ</button>
           ` : ''}
         </div>
       </div>

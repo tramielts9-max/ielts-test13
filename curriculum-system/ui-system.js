@@ -268,6 +268,10 @@ class CurriculumUISystem {
     return this.adminGateMgr.isImpersonating();
   }
 
+  isRealAdmin() {
+    return this.adminGateMgr.isRealAdmin();
+  }
+
   getOriginalAdminEmail() {
     return this.adminGateMgr.getOriginalAdminEmail();
   }
