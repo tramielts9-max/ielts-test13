@@ -99,7 +99,8 @@ export async function initReadingApp() {
       inputs: {},
       radios: {},
       thoughts: {},
-      aiResponses: {}
+      aiResponses: {},
+      notes: document.getElementById('rd_student_notes')?.value || ''
     };
     document.querySelectorAll('input.fill-input').forEach(i => state.inputs[i.id] = i.value);
     document.querySelectorAll('input[type="radio"]:checked').forEach(r => state.radios[r.name] = r.value);
@@ -140,6 +141,7 @@ export async function initReadingApp() {
     if (saved.inputs) Object.entries(saved.inputs).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
     if (saved.radios) Object.entries(saved.radios).forEach(([name, val]) => { const el = document.querySelector(`input[name="${name}"][value="${val}"]`); if (el) el.checked = true; });
     if (saved.thoughts) Object.entries(saved.thoughts).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
+    if (typeof saved.notes === 'string') { const notesEl = document.getElementById('rd_student_notes'); if (notesEl) notesEl.value = saved.notes; }
     if (saved.aiResponses) Object.entries(saved.aiResponses).forEach(([id, val]) => {
       const el = document.getElementById(id);
       if (el) { el.style.display = 'block'; el.innerHTML = val; }
@@ -197,6 +199,10 @@ function restoreReviewMode(attempt, timer, evaluator) {
       const el = document.getElementById(id);
       if (el) { el.value = val; el.disabled = true; }
     });
+  }
+  if (typeof attempt.notes === 'string') {
+    const notesEl = document.getElementById('rd_student_notes');
+    if (notesEl) { notesEl.value = attempt.notes; notesEl.disabled = true; }
   }
   if (attempt.aiResponses) {
     Object.entries(attempt.aiResponses).forEach(([id, val]) => {

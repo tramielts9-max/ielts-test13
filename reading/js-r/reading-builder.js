@@ -49,6 +49,26 @@ window.nextSocraticStep = function(qId, step, finalAnswer) {
   }
 };
 
+window.isAutoFollowEnabled = function() {
+  try {
+    return localStorage.getItem('rd_auto_follow_q') !== '0';
+  } catch (e) {
+    return true;
+  }
+};
+
+window.toggleAutoFollowQ = function() {
+  const nextVal = !window.isAutoFollowEnabled();
+  try {
+    localStorage.setItem('rd_auto_follow_q', nextVal ? '1' : '0');
+  } catch (e) {}
+  const btn = document.getElementById('btnAutoFollowQ');
+  if (btn) {
+    btn.classList.toggle('is-off', !nextVal);
+    btn.innerText = nextVal ? 'Cuộn theo câu: Bật' : 'Cuộn theo câu: Tắt';
+  }
+};
+
 window.toggleReadingSidebar = function(shouldCollapse) {
   const col = document.querySelector('.rd-comments-col');
   if (!col) return;
@@ -59,12 +79,26 @@ window.toggleReadingSidebar = function(shouldCollapse) {
   } catch (e) {}
 };
 
+window.toggleReadingNotesPanel = function(shouldCollapse) {
+  const col = document.querySelector('.rd-notes-col');
+  if (!col) return;
+  const collapse = typeof shouldCollapse === 'boolean' ? shouldCollapse : !col.classList.contains('is-panel-collapsed');
+  col.classList.toggle('is-panel-collapsed', collapse);
+  try {
+    localStorage.setItem('rd_notes_collapsed', collapse ? '1' : '0');
+  } catch (e) {}
+};
+
+window.collapseAllReadingSidebars = function() {
+  window.toggleReadingSidebar(true);
+  window.toggleReadingNotesPanel(true);
+};
+
 // 2. CÁC HÀM SIDEBAR GHI CHÚ BÊN PHẢI
 window.activateReadingBubble = function(qId) {
   const col = document.querySelector('.rd-comments-col');
-  if (col && col.classList.contains('is-panel-collapsed')) {
-    window.toggleReadingSidebar(false);
-  }
+  if (!col || col.classList.contains('is-panel-collapsed')) return;
+  if (!window.isAutoFollowEnabled()) return;
   document.querySelectorAll('.rd-comment-bubble').forEach(b => b.classList.remove('is-active'));
   const target = document.getElementById(`rd_bubble_${qId}`);
   if (target) {
@@ -463,7 +497,12 @@ export function buildReadingHtml(data) {
   }).join('');
 
   let isSidebarCollapsed = false;
-  try { isSidebarCollapsed = localStorage.getItem('rd_sidebar_collapsed') === '1'; } catch (e) {}
+  let isNotesCollapsed = false;
+  const autoFollow = window.isAutoFollowEnabled();
+  try {
+    isSidebarCollapsed = localStorage.getItem('rd_sidebar_collapsed') === '1';
+    isNotesCollapsed = localStorage.getItem('rd_notes_collapsed') === '1';
+  } catch (e) {}
 
   return `
     <div class="rd-exam-wrapper">
@@ -474,16 +513,32 @@ export function buildReadingHtml(data) {
         <button type="button" class="rd-sidebar-reopen-tab" onclick="window.toggleReadingSidebar(false)" title="Mở bảng Gợi ý Socratic & AI">
           ◀ <span>Gợi ý & AI</span>
         </button>
-        <div class="rd-comments-header">
+        <div class="rd-comments-header" style="flex-wrap:wrap; gap:6px;">
           <span class="rd-header-title">💡 Gợi ý Socratic & Trợ Giảng AI</span>
-          <div style="display:flex; gap:4px; align-items:center;">
+          <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn-rd-auto-follow${autoFollow ? '' : ' is-off'}" id="btnAutoFollowQ" onclick="window.toggleAutoFollowQ()" title="Bật/tắt tự động mở & cuộn gợi ý theo câu đang bấm">${autoFollow ? 'Cuộn theo câu: Bật' : 'Cuộn theo câu: Tắt'}</button>
             <button type="button" class="btn-rd-toggle-all" onclick="window.toggleAllReadingBubbles(true)">Mở hết</button>
             <button type="button" class="btn-rd-toggle-all" onclick="window.toggleAllReadingBubbles(false)">Thu gọn</button>
-            <button type="button" class="btn-rd-collapse-panel" onclick="window.toggleReadingSidebar(true)" title="Thu gọn sang phải">▶</button>
+            <button type="button" class="btn-rd-collapse-panel" onclick="window.toggleReadingSidebar(true)" title="Thu gọn bảng gợi ý sang phải">▶</button>
           </div>
         </div>
         <div class="rd-bubbles-container">
           ${commentsListHtml}
+        </div>
+      </div>
+      <div class="rd-notes-col${isNotesCollapsed ? ' is-panel-collapsed' : ''}">
+        <button type="button" class="rd-sidebar-reopen-tab rd-notes-reopen-tab" onclick="window.toggleReadingNotesPanel(false)" title="Mở bảng Ghi chú cá nhân">
+          ◀ <span>Ghi chú</span>
+        </button>
+        <div class="rd-notes-header">
+          <span class="rd-header-title" style="color:#0369A1;">📝 Ghi chú (Notes)</span>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button type="button" class="btn-rd-toggle-all" onclick="window.collapseAllReadingSidebars()" title="Thu gọn cả Gợi ý & Ghi chú sang phải">Thu hết ▶</button>
+            <button type="button" class="btn-rd-collapse-panel" style="color:#0369A1;" onclick="window.toggleReadingNotesPanel(true)" title="Thu gọn Ghi chú sang phải">▶</button>
+          </div>
+        </div>
+        <div class="rd-notes-body">
+          <textarea id="rd_student_notes" class="rd-notes-textarea" placeholder="Ghi chú từ vựng, ý chính đoạn văn, hoặc lưu ý khi làm bài... (Tự động lưu cùng bài làm)"></textarea>
         </div>
       </div>
     </div>

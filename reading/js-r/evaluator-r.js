@@ -110,7 +110,8 @@ export class TestEvaluatorReading {
       inputs: {},
       radios: {},
       thoughts: {},
-      aiResponses: {}
+      aiResponses: {},
+      notes: document.getElementById('rd_student_notes')?.value || ''
     };
 
     for (const qKey in answers) {
@@ -262,7 +263,8 @@ export class TestEvaluatorReading {
       inputs: {},
       radios: {},
       thoughts: snapshotThoughts,
-      aiResponses: snapshotAI
+      aiResponses: snapshotAI,
+      notes: document.getElementById('rd_student_notes')?.value || ''
     };
 
     document.querySelectorAll('input.fill-input').forEach(i => attemptSnapshot.inputs[i.id] = i.value);
