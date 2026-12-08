@@ -755,10 +755,17 @@ ${essay}
 
   let fullOutput = "";
   try {
-    await streamGeminiTask1(promptPayload, (chunk) => {
-      fullOutput += chunk;
-      resultMarkdown.innerHTML = marked.parse(fullOutput);
-    });
+    await streamGeminiTask1(
+      promptPayload,
+      (chunk) => {
+        fullOutput += chunk;
+        resultMarkdown.innerHTML = marked.parse(fullOutput);
+      },
+      () => {
+        fullOutput = "";
+        resultMarkdown.innerHTML = "";
+      }
+    );
 
     statusBar.innerHTML = `✅ Thầy đã chấm xong! (Trạng thái: <b>${modeStatus}</b>)`;
     submitBtn.disabled = false;
@@ -772,7 +779,7 @@ ${essay}
     const sName = stateManager.getUser().name || 'Học viên';
     const sEmail = stateManager.getUser().email || '';
 
-    const bandMatch = fullOutput.match(/OVERALL BAND SCORE:\s*([0-9.]+)/i) || fullOutput.match(/Band\s*([0-9.]+)/i);
+    const bandMatch = fullOutput.match(/OVERALL BAND SCORE:\s*\*?\*?\s*([0-9]+(?:\.[05])?)/i);
     const bandScore = bandMatch ? `Band ${bandMatch[1]}` : "Đã hoàn thành";
 
     const attempts = getWT1Attempts(activeExerciseKey);

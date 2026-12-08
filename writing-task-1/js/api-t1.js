@@ -18,16 +18,17 @@ const ACTIVE_MODELS = [
   'gemini-2.5-flash'
 ];
 
-export async function streamGeminiTask1(promptPayload, onChunk) {
+export async function streamGeminiTask1(promptPayload, onChunk, onReset) {
   const apiKey = getApiKey();
 
   for (const model of ACTIVE_MODELS) {
     let attempts = 0;
-    const maxAttempts = model.includes('lite') ? 3 : 1; // Bản lite retry 3 lần, bản thường gọi 1 lần
+    const maxAttempts = model.includes('lite') ? 2 : 1;
 
     while (attempts < maxAttempts) {
       try {
         attempts++;
+        if (typeof onReset === 'function') onReset();
         console.log(`Đang gọi model: ${model} (Lần thử ${attempts}/${maxAttempts})...`);
 
         const response = await fetch(
@@ -36,7 +37,11 @@ export async function streamGeminiTask1(promptPayload, onChunk) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              contents: [{ role: "user", parts: promptPayload }]
+              contents: [{ role: "user", parts: promptPayload }],
+              generationConfig: {
+                maxOutputTokens: 16384,
+                temperature: 0.4
+              }
             })
           }
         );
@@ -54,38 +59,55 @@ export async function streamGeminiTask1(promptPayload, onChunk) {
         const reader = response.body.getReader();
         const decoder = new TextDecoder("utf-8");
         let hasReceivedData = false;
+        let sseBuffer = "";
+        let lastFinishReason = "";
+
+        const processLine = (rawLine) => {
+          const line = rawLine.replace(/\r$/, "").trim();
+          if (!line.startsWith("data:")) return;
+          const rawJson = line.slice(5).trim();
+          if (!rawJson || rawJson === "[DONE]") return;
+          try {
+            const parsed = JSON.parse(rawJson);
+            const candidate = parsed.candidates?.[0];
+            if (candidate?.finishReason) lastFinishReason = candidate.finishReason;
+            const parts = candidate?.content?.parts || [];
+            for (const p of parts) {
+              if (p?.text) {
+                hasReceivedData = true;
+                onChunk(p.text);
+              }
+            }
+          } catch (err) {
+            // Bỏ qua dòng không phải JSON hợp lệ
+          }
+        };
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
 
-          const chunk = decoder.decode(value, { stream: true });
-          const lines = chunk.split("\n");
-
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const rawJson = line.replace("data: ", "").trim();
-              try {
-                const parsed = JSON.parse(rawJson);
-                const textChunk = parsed.candidates?.[0]?.content?.parts?.[0]?.text || "";
-                if (textChunk) {
-                  hasReceivedData = true;
-                  onChunk(textChunk);
-                }
-              } catch (err) {
-                // Bỏ qua heartbeat / ký tự thừa
-              }
-            }
-          }
+          sseBuffer += decoder.decode(value, { stream: true });
+          const lines = sseBuffer.split("\n");
+          sseBuffer = lines.pop() ?? "";
+          for (const line of lines) processLine(line);
         }
 
-        // Nếu đã nhận và stream dữ liệu thành công
-        if (hasReceivedData) {
-          console.log(`Thành công với model: ${model}`);
-          return model;
-        } else {
+        sseBuffer += decoder.decode();
+        if (sseBuffer.trim()) processLine(sseBuffer);
+
+        if (!hasReceivedData) {
           throw new Error("Không nhận được dữ liệu phản hồi từ model.");
         }
+        if (lastFinishReason && lastFinishReason !== "STOP") {
+          throw new Error(`Luồng phản hồi bị cắt ngang (finishReason: ${lastFinishReason})`);
+        }
+        if (!lastFinishReason) {
+          throw new Error("Kết nối SSE bị ngắt giữa chừng trước khi hoàn tất.");
+        }
+
+        console.log(`Thành công với model: ${model}`);
+        return model;
 
       } catch (error) {
         console.warn(`Lỗi ở model ${model} (Lần ${attempts}):`, error.message);
@@ -100,5 +122,5 @@ export async function streamGeminiTask1(promptPayload, onChunk) {
     console.warn(`Model ${model} thất bại hoàn toàn. Chuyển sang model tiếp theo trong danh sách...`);
   }
 
-  throw new Error("Tất cả các model Gemini khả dụng đều đang bận. Vui lòng thử lại sau ít phút.");
+  throw new Error("Tất cả các model Gemini khả dụng đều đang bận hoặc bị ngắt kết nối giữa chừng. Vui lòng thử lại.");
 }
