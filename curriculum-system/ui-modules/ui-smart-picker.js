@@ -35,7 +35,71 @@ export class UISmartPicker {
     this.zaloTranscript = '';
     this.zaloDraftCycle = null;
     this.isZaloParsing = false;
+    this.draftTarget = null;
     this.injectModalToDOM();
+  }
+
+  isGuideHidden() {
+    try {
+      return localStorage.getItem('ielts_student_guide_hidden') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  toggleStudentGuide(forceHide = null) {
+    try {
+      const nextHidden = forceHide !== null ? !!forceHide : !this.isGuideHidden();
+      if (nextHidden) localStorage.setItem('ielts_student_guide_hidden', '1');
+      else localStorage.removeItem('ielts_student_guide_hidden');
+    } catch (e) {}
+    this.context.render();
+  }
+
+  renderStudentGuideHtml() {
+    if (this.isGuideHidden()) return '';
+    return `
+      <div style="background:#EFF6FF; border:2px solid #93C5FD; border-radius:16px; padding:14px 16px; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div style="font-size:14.5px; font-weight:900; color:#1E40AF;">
+            📖 HƯỚNG DẪN QUY TRÌNH LÀM BÀI TỪNG BƯỚC (DÀNH CHO HỌC SINH)
+          </div>
+          <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide(true)" style="background:#FFFFFF; color:#475569; border:1.5px solid #CBD5E1; padding:4px 10px; border-radius:8px; font-weight:800; font-size:11.5px; cursor:pointer;">
+            ✕ Đã hiểu, tắt hướng dẫn
+          </button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
+          <div style="background:#FFFFFF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
+            <div style="font-size:12px; font-weight:900; color:#0284C7; margin-bottom:4px;">BƯỚC 1: DÁN LỜI DẶN ZALO</div>
+            <div style="font-size:12.5px; color:#334155; font-weight:600; line-height:1.45;">
+              Bấm <b>📥 Dán lời dặn Zalo</b> &rarr; copy tin nhắn dặn bài của Thầy/Cô dán vào &rarr; bấm <b>⚡ AI Bóc Tách</b>.
+            </div>
+          </div>
+
+          <div style="background:#FFFFFF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
+            <div style="font-size:12px; font-weight:900; color:#7C3AED; margin-bottom:4px;">BƯỚC 2: CHỈNH SỬA & LƯU</div>
+            <div style="font-size:12.5px; color:#334155; font-weight:600; line-height:1.45;">
+              Ở <b>Bảng Xem Trước</b>, chỉnh lại ngày, kỹ năng hoặc bấm <b>🎯 Chọn bài</b> cho khớp &rarr; bấm <b>🚀 Lưu Ra Màn Hình Chính</b>.
+            </div>
+          </div>
+
+          <div style="background:#FFFFFF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
+            <div style="font-size:12px; font-weight:900; color:#15803D; margin-bottom:4px;">BƯỚC 3: LÀM BÀI TỰ ĐỘNG TICK</div>
+            <div style="font-size:12.5px; color:#334155; font-weight:600; line-height:1.45;">
+              Bấm <b>🚀 Vào làm bài</b> trên thẻ (hoặc tự ra ngoài làm đúng bài đó). Nộp xong máy tự tick xanh <b>✓</b> và lưu vào <b>Kho Lịch Sử</b>.
+            </div>
+          </div>
+
+          <div style="background:#FFFFFF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
+            <div style="font-size:12px; font-weight:900; color:#DC2626; margin-bottom:4px;">BƯỚC 4: LÀM BÙ & KHÔI PHỤC</div>
+            <div style="font-size:12.5px; color:#334155; font-weight:600; line-height:1.45;">
+              Qua ngày mới bài chưa làm sẽ hiện <b>🔴 Làm bù</b>. Nếu lỡ bấm <b>🗑️ Xóa ngày</b>, bấm <b>♻️ Khôi phục</b> ở trên để bật lại (không mất điểm).
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   // =========================================================================
@@ -135,12 +199,16 @@ export class UISmartPicker {
 
     if (packId === 'reading_cam') {
       return dedupe(MASTER_CURRICULUM_SYSTEM.filter(n =>
-        n.domain === 'READING' && !String(n.id).startsWith('S3_SKILL_') && !String(n.id).startsWith('S3_READ_COLL_')
+        (n.domain === 'READING' && !String(n.id).startsWith('S3_SKILL_') && !String(n.id).startsWith('S3_READ_COLL_')) ||
+        (n.domain === 'MOCK_TEST' && String(n.url || '').includes('reading/'))
       ));
     }
 
     if (packId === 'listening_all') {
-      return dedupe(MASTER_CURRICULUM_SYSTEM.filter(n => n.domain === 'LISTENING'));
+      return dedupe(MASTER_CURRICULUM_SYSTEM.filter(n =>
+        n.domain === 'LISTENING' ||
+        (n.domain === 'MOCK_TEST' && String(n.url || '').includes('listening/'))
+      ));
     }
 
     if (packId === 'grammar_all') {
@@ -197,6 +265,7 @@ export class UISmartPicker {
   // 3. MỞ MODAL & ĐIỀU PHỐI RENDER 2 TẦNG
   // =========================================================================
   openModal(cycleId, taskId, skill = 'vocab', preferredPack = '', slotLabel = '') {
+    this.draftTarget = null;
     this.injectModalToDOM();
     this.activeCycleId = cycleId;
     this.activeTaskId = taskId;
@@ -206,6 +275,32 @@ export class UISmartPicker {
 
     const sub = document.getElementById('spSlotSubtitle');
     if (sub) sub.innerText = slotLabel ? `Khung chờ: "${slotLabel}"` : 'Chọn 1 bài chưa làm để khóa vào lịch học của bạn';
+
+    const searchInput = document.getElementById('spSearchInput');
+    if (searchInput) searchInput.value = '';
+    const checkEl = document.getElementById('spOnlyUnfinishedCheck');
+    if (checkEl) checkEl.checked = true;
+
+    this.loadPackItems();
+    this.renderModalContent();
+
+    const modal = document.getElementById('studentSmartPickerModal');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  openModalForDraft(dIdx, tIdx) {
+    const task = this.zaloDraftCycle?.homework_schedule?.[dIdx]?.tasks?.[tIdx];
+    if (!task) return;
+    this.injectModalToDOM();
+    this.draftTarget = { dIdx, tIdx };
+    this.activeCycleId = null;
+    this.activeTaskId = null;
+    this.activePackId = this.resolveInitialPack(task.skill || 'vocab', task.preferredPack || '');
+    this.searchQuery = '';
+    this.onlyUnfinished = true;
+
+    const sub = document.getElementById('spSlotSubtitle');
+    if (sub) sub.innerText = `Chọn bài cho bản nháp: "${task.label || 'Bài tập'}"`;
 
     const searchInput = document.getElementById('spSearchInput');
     if (searchInput) searchInput.value = '';
@@ -231,17 +326,28 @@ export class UISmartPicker {
     // Thu thập các mã bài đã được chọn ở thẻ khác trong cùng chu kỳ để tránh chọn trùng
     const alreadyInCycleIds = new Set();
     try {
-      const roadmapData = this.context.getSavedRoadmap(email);
-      const activeCycle = (roadmapData?.live_session_log || []).find(c => c.cycleId === this.activeCycleId);
-      if (activeCycle) {
-        (activeCycle.homework_schedule || []).forEach(day => {
-          (day.tasks || []).forEach(t => {
-            if (t.taskId !== this.activeTaskId) {
+      if (this.draftTarget && this.zaloDraftCycle) {
+        (this.zaloDraftCycle.homework_schedule || []).forEach((day, di) => {
+          (day.tasks || []).forEach((t, ti) => {
+            if (!(di === this.draftTarget.dIdx && ti === this.draftTarget.tIdx)) {
               if (t.pickedNodeId) alreadyInCycleIds.add(t.pickedNodeId);
               if (t.nodeId) alreadyInCycleIds.add(t.nodeId);
             }
           });
         });
+      } else {
+        const roadmapData = this.context.getSavedRoadmap(email);
+        const activeCycle = (roadmapData?.live_session_log || []).find(c => c.cycleId === this.activeCycleId);
+        if (activeCycle) {
+          (activeCycle.homework_schedule || []).forEach(day => {
+            (day.tasks || []).forEach(t => {
+              if (t.taskId !== this.activeTaskId) {
+                if (t.pickedNodeId) alreadyInCycleIds.add(t.pickedNodeId);
+                if (t.nodeId) alreadyInCycleIds.add(t.nodeId);
+              }
+            });
+          });
+        }
       }
     } catch (e) {}
 
@@ -288,6 +394,27 @@ export class UISmartPicker {
   pickNodeAndLock(nodeId) {
     const found = this.cachedPackItems.find(it => it.node.id === nodeId);
     if (!found || found.isDone || found.isInCycle) return;
+
+    if (this.draftTarget && this.zaloDraftCycle) {
+      const { dIdx, tIdx } = this.draftTarget;
+      const targetTask = this.zaloDraftCycle?.homework_schedule?.[dIdx]?.tasks?.[tIdx];
+      if (targetTask) {
+        targetTask.taskType = 'assigned';
+        targetTask.nodeId = found.node.id;
+        targetTask.url = found.node.url;
+        targetTask.label = found.node.title;
+        targetTask.pickedNodeId = found.node.id;
+        targetTask.pickedTitle = found.node.title;
+        targetTask.pickedUrl = found.node.url;
+        targetTask.skill = LiveSessionStore.inferSkillFromNode(found.node, targetTask.skill);
+        targetTask.autoPick = false;
+        showToast(`✅ Đã gắn bài "${found.node.title}" vào bảng xem trước!`);
+        this.draftTarget = null;
+        this.closeModal();
+        this.refreshZaloPreviewMount();
+      }
+      return;
+    }
 
     const email = this.context.getActiveWorkingEmail();
     const ok = this.context.lockLiveSlotSelection(email, this.activeCycleId, this.activeTaskId, found.node);
@@ -436,10 +563,10 @@ export class UISmartPicker {
         masterNodes: MASTER_CURRICULUM_SYSTEM
       });
 
-      this.zaloDraftCycle = {
+      this.zaloDraftCycle = this.expandMultiPartTasksInCycle({
         ...parsed,
         voiceTranscript: text
-      };
+      }, text);
       const mount = document.getElementById('studentZaloPreviewMount');
       if (mount) mount.innerHTML = this.renderStudentZaloPreviewHtml();
     } catch (e) {
@@ -506,6 +633,63 @@ export class UISmartPicker {
     this.refreshZaloPreviewMount();
   }
 
+  expandMultiPartTasksInCycle(cycle, originalText = '') {
+    if (!cycle || !Array.isArray(cycle.homework_schedule)) return cycle;
+    const origLower = String(originalText || '').toLowerCase();
+
+    cycle.homework_schedule.forEach(day => {
+      if (!Array.isArray(day.tasks)) return;
+      const expanded = [];
+
+      day.tasks.forEach(t => {
+        const lbl = String(t?.label || '');
+        const lblLower = lbl.toLowerCase();
+        // Phát hiện mẫu: Cam X Test Y ... (Passage|Part|P) 1 và 2 / 1, 2, 3 / 1-3
+        const camTestMatch = lblLower.match(/cam\s*(\d+).*?test\s*(\d+)/i);
+        const multiPartSection = lblLower.match(/(?:passage|part|p)\s*(\d+(?:\s*(?:,|và|&|-|đến|tới)\s*(?:passage|part|p)?\s*\d+)+)/i);
+
+        if (camTestMatch && multiPartSection) {
+          const cam = camTestMatch[1];
+          const test = camTestMatch[2];
+          const rawNums = multiPartSection[1].match(/\d+/g) || [];
+          let nums = Array.from(new Set(rawNums.map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= 4)));
+
+          // Nếu có dạng "1-3" hoặc "1 đến 3" với đúng 2 đầu mút -> bung dải số
+          if (nums.length === 2 && /(\-|đến|tới)/.test(multiPartSection[1]) && nums[1] > nums[0]) {
+            const ranged = [];
+            for (let k = nums[0]; k <= nums[1]; k++) ranged.push(k);
+            nums = ranged;
+          }
+
+          if (nums.length >= 2) {
+            const isListening = (t.skill === 'listening') || (origLower.includes('part') && !origLower.includes('passage') && !origLower.includes('reading'));
+            const unitWord = isListening ? 'Part' : 'Passage';
+            const skillTarget = isListening ? 'listening' : 'reading';
+
+            nums.forEach(num => {
+              expanded.push({
+                ...t,
+                taskType: 'unassigned_slot',
+                skill: skillTarget,
+                nodeId: '',
+                url: '',
+                pickedNodeId: '',
+                pickedTitle: '',
+                pickedUrl: '',
+                label: `Làm Cam ${cam} Test ${test} ${unitWord} ${num}`
+              });
+            });
+            return;
+          }
+        }
+        expanded.push(t);
+      });
+
+      day.tasks = expanded;
+    });
+    return cycle;
+  }
+
   addZaloDraftTask(dIdx) {
     const day = this.zaloDraftCycle?.homework_schedule?.[dIdx];
     if (!day) return;
@@ -513,10 +697,17 @@ export class UISmartPicker {
     day.tasks.push({
       taskType: 'unassigned_slot',
       skill: 'vocab',
-      label: 'Bài tập tự thêm (bấm chọn bài sau khi lưu)',
-      preferredPack: 'vocab_300'
+      label: 'Bài tập tự thêm (bấm 🎯 Chọn bài ngay)',
+      preferredPack: 'vocab_300',
+      autoPick: false
     });
     this.refreshZaloPreviewMount();
+  }
+
+  updateZaloDraftTaskSkill(dIdx, tIdx, val) {
+    const task = this.zaloDraftCycle?.homework_schedule?.[dIdx]?.tasks?.[tIdx];
+    if (!task) return;
+    task.skill = val;
   }
 
   updateZaloDraftTaskLabel(dIdx, tIdx, val) {
@@ -557,21 +748,28 @@ export class UISmartPicker {
               </div>
               <div style="display:flex; flex-direction:column; gap:5px;">
                 ${(day.tasks || []).map((t, tIdx) => {
-                  const typeBadge = t.taskType === 'unassigned_slot'
-                    ? '<span style="background:#FEF3C7; color:#B45309; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">🧩 Thẻ chờ tự chọn</span>'
+                  const isAssigned = !!(t.nodeId || t.pickedNodeId);
+                  const typeBadge = isAssigned
+                    ? `<span style="background:#DCFCE7; color:#15803D; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">🔒 ${t.nodeId || t.pickedNodeId}</span>`
                     : t.taskType === 'range_group'
                       ? `<span style="background:#DBEAFE; color:#1D4ED8; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">📦 Chuỗi (${(t.items || []).length} bài)</span>`
-                      : t.taskType === 'assigned'
-                        ? '<span style="background:#DCFCE7; color:#15803D; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">🎯 Bài chỉ định</span>'
-                        : '<span style="background:#F3E8FF; color:#7E22CE; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">✍️ Bài ngoài web</span>';
+                      : t.taskType === 'custom_task'
+                        ? '<span style="background:#F3E8FF; color:#7E22CE; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">✍️ Bài ngoài web</span>'
+                        : '<span style="background:#FEF3C7; color:#B45309; padding:2px 6px; border-radius:5px; font-size:11px; font-weight:900;">🧩 Thẻ chờ</span>';
+                  const curSkill = String(t.skill || 'vocab').toLowerCase();
                   return `
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#FFFFFF; padding:6px 10px; border-radius:8px; border:1px solid #E2E8F0; font-size:12.5px; font-weight:700;">
-                      <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:200px; flex-wrap:wrap;">
+                      <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:220px; flex-wrap:wrap;">
                         ${typeBadge}
-                        <span style="text-transform:uppercase; font-size:11px; font-weight:900; color:#0369A1;">${t.skill || 'vocab'}</span>
+                        <select onchange="window.curriculumUI.smartPicker.updateZaloDraftTaskSkill(${dIdx}, ${tIdx}, this.value)" style="font-size:11px; font-weight:900; color:#0369A1; background:#F0F9FF; border:1px solid #BAE6FD; border-radius:6px; padding:3px 5px; text-transform:uppercase;">
+                          ${['vocab','reading','listening','grammar','writing','speaking'].map(sk => `<option value="${sk}" ${curSkill === sk ? 'selected' : ''}>${sk.toUpperCase()}</option>`).join('')}
+                        </select>
                         <input type="text" value="${(t.label || '').replace(/"/g, '&quot;')}" onchange="window.curriculumUI.smartPicker.updateZaloDraftTaskLabel(${dIdx}, ${tIdx}, this.value)" style="flex:1; min-width:140px; border:1px solid #E2E8F0; border-radius:6px; padding:3px 7px; font-size:12.5px; font-weight:700; color:#1E293B;">
                       </div>
-                      <button type="button" onclick="window.curriculumUI.smartPicker.removeZaloDraftTask(${dIdx}, ${tIdx})" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:6px; padding:3px 7px; font-weight:900; font-size:11.5px; cursor:pointer;">✕</button>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <button type="button" onclick="window.curriculumUI.smartPicker.openModalForDraft(${dIdx}, ${tIdx})" style="background:#D97706; color:white; border:none; border-radius:6px; padding:4px 9px; font-weight:800; font-size:11.5px; cursor:pointer;">${isAssigned ? '🔄 Đổi bài' : '🎯 Chọn bài'}</button>
+                        <button type="button" onclick="window.curriculumUI.smartPicker.removeZaloDraftTask(${dIdx}, ${tIdx})" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:6px; padding:4px 8px; font-weight:900; font-size:11.5px; cursor:pointer;">✕</button>
+                      </div>
                     </div>
                   `;
                 }).join('') || '<div style="font-size:12px; color:#64748B; padding:4px;">Ngày này chưa có bài tập.</div>'}
@@ -842,13 +1040,24 @@ export class UISmartPicker {
     const skill = String(task?.skill || '').toLowerCase();
     const isLis = skill === 'listening' || raw.includes('listening') || raw.includes('part ');
 
-    // 1. Khớp chính xác Cam X Test Y Passage/Part Z (VD: "Cam 20 Test 3 Passage 1")
+    // 1. Khớp chính xác Cam X Test Y Passage/Part Z (hoặc Full Test nếu không ghi Passage/Part hoặc có chữ full/hết)
     const camMatch = raw.match(/cam\s*(\d+).*?test\s*(\d+)(?:.*?(?:passage|part|p)\s*(\d+))?/i)
       || raw.match(/cam(\d+)_t(\d+)_p(\d+)/i);
     if (camMatch) {
       const cam = camMatch[1];
       const test = camMatch[2];
-      const part = camMatch[3] || '1';
+      const explicitPart = camMatch[3];
+      const wantsFull = !explicitPart || /\b(full|hết|cả đề|trọn bộ)\b/i.test(raw);
+
+      if (wantsFull) {
+        const fullSlug = isLis ? `cam${cam}-lis-test${test}-full` : `cam${cam}-test${test}-full`;
+        const fullNode = MASTER_CURRICULUM_SYSTEM.find(n =>
+          String(n.url || '').toLowerCase().includes(fullSlug)
+        );
+        if (fullNode) return fullNode;
+      }
+
+      const part = explicitPart || '1';
       const domainTarget = isLis ? 'LISTENING' : 'READING';
 
       const exact = MASTER_CURRICULUM_SYSTEM.find(n => {
@@ -1256,6 +1465,9 @@ export class UISmartPicker {
         </div>
 
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide()" class="btn-3d" style="background: ${this.isGuideHidden() ? '#E0F2FE' : '#FEF9C3'}; color: #0F172A !important; border-bottom: 4px solid rgba(0,0,0,0.18); font-size: 13px; padding: 10px 14px; cursor: pointer;">
+            📖 ${this.isGuideHidden() ? 'Hướng dẫn' : 'Ẩn hướng dẫn'}
+          </button>
           <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" class="btn-3d" style="background: #FFFFFF; color: #0369A1 !important; border-bottom: 4px solid rgba(0,0,0,0.18); font-size: 13.5px; padding: 10px 16px; cursor: pointer;">
             📥 ${this.zaloPasteOpen ? 'Đóng ô dán Zalo' : 'Dán lời dặn Zalo'}
           </button>
@@ -1271,6 +1483,7 @@ export class UISmartPicker {
         </div>
       </div>
 
+      ${isMainHero ? this.renderStudentGuideHtml() : ''}
       ${this.zaloPasteOpen ? this.renderStudentZaloBoxHtml(true) : ''}
 
       <div class="cs-progress-container" style="margin-bottom: 16px;">
@@ -1331,10 +1544,18 @@ export class UISmartPicker {
       return `
         <div style="background:#FFFFFF; border:2.5px solid #BAE6FD; border-bottom:5px solid #7DD3FC; border-radius:22px; padding:20px 22px; margin-bottom:24px;">
           <div style="background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%); border-radius: 18px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 4px 0 #075985; color: white;">
-            <span style="background: #FEF08A; color: #854D0E; font-size: 11.5px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">LỘ TRÌNH THỰC CHIẾN THEO BUỔI</span>
-            <h3 style="margin: 8px 0 0 0; font-size: 20px; font-weight: 900; color: #FFFFFF;">🎯 Chưa có chu kỳ bài tập mới</h3>
-            <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.95; font-weight: 700;">Dán lời dặn của Thầy/Cô từ Zalo vào ô bên dưới để hệ thống tự tạo các thẻ bài tập cho bạn!</p>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+              <div>
+                <span style="background: #FEF08A; color: #854D0E; font-size: 11.5px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">LỘ TRÌNH THỰC CHIẾN THEO BUỔI</span>
+                <h3 style="margin: 8px 0 0 0; font-size: 20px; font-weight: 900; color: #FFFFFF;">🎯 Chưa có chu kỳ bài tập mới</h3>
+                <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.95; font-weight: 700;">Dán lời dặn của Thầy/Cô từ Zalo vào ô bên dưới để hệ thống tự tạo các thẻ bài tập cho bạn!</p>
+              </div>
+              <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide()" class="btn-3d" style="background: ${this.isGuideHidden() ? '#E0F2FE' : '#FEF9C3'}; color: #0F172A !important; border-bottom: 4px solid rgba(0,0,0,0.18); font-size: 13px; padding: 8px 14px; cursor: pointer;">
+                📖 ${this.isGuideHidden() ? 'Hướng dẫn' : 'Ẩn hướng dẫn'}
+              </button>
+            </div>
           </div>
+          ${this.renderStudentGuideHtml()}
           ${this.renderStudentZaloBoxHtml(false)}
         </div>
       `;
