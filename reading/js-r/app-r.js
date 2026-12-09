@@ -62,6 +62,8 @@ export async function initReadingApp() {
   if (emailInput && user.email) emailInput.value = user.email;
 
   const evaluator = new TestEvaluatorReading(window.TEST_DATA);
+  window.readingEvaluator = evaluator;
+  window.readingTimer = timer;
 
   window.checkAnswers = async () => {
     const studentName = nameInput ? nameInput.value.trim() : "";
@@ -69,14 +71,14 @@ export async function initReadingApp() {
 
     if (!studentName || !studentEmail) {
       showToast("⚠️ Vui lòng điền Họ tên và Email trước khi nộp bài!");
-      return;
+      return null;
     }
 
     stateManager.saveUser(studentName, studentEmail);
     timer.stop();
 
     const evaluation = evaluator.evaluate();
-    const scoreStr = `${evaluation.score}/${evaluation.total}`;
+    const scoreStr = `${evaluation.score}/${evaluation.total} • Band ${evaluation.bandScore}`;
     
     const scoreBadge = document.getElementById('scoreBadge');
     const scoreText = document.getElementById('scoreText');
@@ -88,6 +90,7 @@ export async function initReadingApp() {
 
     collectAndSaveState(true, scoreStr);
     await evaluator.submitToCloud(evaluation, studentName, studentEmail, timer.formatTime(timer.seconds));
+    return evaluation;
   };
 
   function collectAndSaveState(isSubmitted = false, scoreStr = '') {
@@ -110,6 +113,7 @@ export async function initReadingApp() {
     });
     stateManager.saveTestProgress(state);
   }
+  window.collectAndSaveReadingState = collectAndSaveState;
 
   document.addEventListener('input', () => collectAndSaveState());
   document.addEventListener('change', () => collectAndSaveState());
@@ -138,8 +142,28 @@ export async function initReadingApp() {
   const saved = stateManager.getSavedProgress();
   if (saved) {
     if (saved.seconds) timer.setTime(saved.seconds);
-    if (saved.inputs) Object.entries(saved.inputs).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
-    if (saved.radios) Object.entries(saved.radios).forEach(([name, val]) => { const el = document.querySelector(`input[name="${name}"][value="${val}"]`); if (el) el.checked = true; });
+    if (saved.inputs) {
+      Object.entries(saved.inputs).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+        if (String(val || '').trim() !== '') {
+          const qId = id.replace(/_input$/, '');
+          document.getElementById(`badge_${qId}`)?.classList.add('status-answered');
+        }
+      });
+    }
+    if (saved.radios) {
+      Object.entries(saved.radios).forEach(([name, val]) => {
+        const el = document.querySelector(`input[name="${name}"][value="${val}"]`);
+        if (el) {
+          el.checked = true;
+          const parentLabel = el.closest('.choice-btn-label') || el.closest('.mcq-option-item');
+          if (parentLabel) parentLabel.classList.add('active', 'selected');
+          document.getElementById(`badge_${name}`)?.classList.add('status-answered');
+        }
+      });
+    }
+    if (window.restoreAllChooseTwoVisuals) window.restoreAllChooseTwoVisuals();
     if (saved.thoughts) Object.entries(saved.thoughts).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
     if (typeof saved.notes === 'string') { const notesEl = document.getElementById('rd_student_notes'); if (notesEl) notesEl.value = saved.notes; }
     if (saved.aiResponses) Object.entries(saved.aiResponses).forEach(([id, val]) => {
@@ -148,13 +172,13 @@ export async function initReadingApp() {
     });
 
     if (saved.isSubmitted) {
-      evaluator.evaluate();
+      const evalRes = evaluator.evaluate();
       document.body.classList.add('submitted-mode');
       document.getElementById('passageBox')?.classList.add('submitted');
       const scoreBadge = document.getElementById('scoreBadge');
       const scoreText = document.getElementById('scoreText');
       if (scoreBadge) scoreBadge.style.display = 'block';
-      if (scoreText) scoreText.innerText = saved.scoreText;
+      if (scoreText) scoreText.innerText = `${evalRes.score}/${evalRes.total} • Band ${evalRes.bandScore}`;
       evaluator.renderPostSubmissionControls();
     }
   }
@@ -222,4 +246,5 @@ function restoreReviewMode(attempt, timer, evaluator) {
 
   document.querySelector('.btn-submit')?.remove();
   document.getElementById('btnBottomSubmit')?.remove();
+  document.getElementById('btnFullSubmit')?.remove();
 }

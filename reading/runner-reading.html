@@ -82,10 +82,16 @@
     }
     .btn-submit-bar {
       background: #22C55E; color: #FFFFFF; border: none; border-bottom: 4.5px solid #15803D;
-      padding: 9px 20px; border-radius: 14px; font-weight: 900; cursor: pointer; white-space: nowrap; font-size: 14px;
+      padding: 9px 18px; border-radius: 14px; font-weight: 900; cursor: pointer; white-space: nowrap; font-size: 13.5px;
       text-transform: uppercase; letter-spacing: 0.3px; transition: all 0.08s ease;
     }
     .btn-submit-bar:active { transform: translateY(2px); border-bottom-width: 2px; }
+    .btn-full-submit-bar {
+      background: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%); color: #FFFFFF; border: none; border-bottom: 4.5px solid #1E1B4B;
+      padding: 9px 16px; border-radius: 14px; font-weight: 900; cursor: pointer; white-space: nowrap; font-size: 13.5px;
+      text-transform: uppercase; letter-spacing: 0.3px; transition: all 0.08s ease;
+    }
+    .btn-full-submit-bar:active { transform: translateY(2px); border-bottom-width: 2px; }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px);
@@ -157,7 +163,8 @@
   <div class="passages-container" id="passagesNavContainer"></div>
   <div style="display: flex; align-items: center; gap: 8px;">
     <button type="button" class="btn-sheet-toggle" id="btnOpenSheet" title="Xem bảng đáp án">Bảng đáp án 📋</button>
-    <button type="button" class="btn-submit-bar" id="btnBottomSubmit" onclick="window.checkAnswers()">Nộp bài & Chấm điểm &rarr;</button>
+    <button type="button" class="btn-submit-bar" id="btnBottomSubmit" onclick="window.checkAnswers()">Nộp Passage này</button>
+    <button type="button" class="btn-full-submit-bar" id="btnFullSubmit" onclick="window.submitFullReadingTest && window.submitFullReadingTest()" title="Chấm tổng hợp cả 3 Passages và quy đổi IELTS Band Score">Nộp tổng 3 Passages →</button>
   </div>
 </div>
 

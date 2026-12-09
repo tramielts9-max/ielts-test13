@@ -1,96 +1,31 @@
 /**
  * reading/js-r/evaluator-r.js - Bộ máy chấm điểm chuyên biệt cho IELTS Reading
- * (BẢN FULL ĐẦY ĐỦ 100% NGUYÊN GỐC + HỖ TRỢ BẢNG MA TRẬN)
+ * Sử dụng nguồn chấm điểm & quy đổi Band Score chuẩn duy nhất từ js/shared/ielts-grading.js
  */
 import { CONFIG } from '../../js/config.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 import { syncAttemptToCloud } from '../../js/shared/cloud-sync.js';
 import { stateManager } from '../../js/state.js';
+import {
+  evaluateTestAnswers,
+  calculateReadingBandScore,
+  deriveCompleteAnswers
+} from '../../js/shared/ielts-grading.js';
 
 export function evaluateReadingAnswersMap(testData) {
-  const answers = (testData && testData.answers) || {};
-  const groups = Array.isArray(testData?.groups) ? testData.groups : [];
-  const results = {};
-
-  // 1. Identify Choose TWO / MCQ Multiple groups
-  const pairedQIds = new Set();
-  const pairs = [];
-  groups.forEach(group => {
-    const gType = String(group.type || '').toLowerCase();
-    const gMeta = (String(group.title || '') + ' ' + String(group.instructions || ''))
-      .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
-    const isChooseTwo = gType.includes('mcq_two') || gType.includes('mcq_multi') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2');
-    if (isChooseTwo && Array.isArray(group.questionIds) && group.questionIds.length >= 2) {
-      pairs.push(group.questionIds);
-      group.questionIds.forEach(id => pairedQIds.add(id));
-    }
-  });
-
   const readUserInput = (qKey) => {
     const textInput = document.getElementById(`${qKey}_input`);
     const radioSelected = document.querySelector(`input[name="${qKey}"]:checked`);
     const userVal = radioSelected ? radioSelected.value.trim() : (textInput ? textInput.value.trim() : '');
-    return { textInput, radioSelected, userVal };
+    return {
+      textInput,
+      radioSelected,
+      userVal,
+      isChoice: !!radioSelected
+    };
   };
 
-  // 2. Grade Choose TWO pairs order-independently without double-counting
-  pairs.forEach(qIdList => {
-    const firstExp = answers[qIdList[0]];
-    const officialList = Array.isArray(firstExp)
-      ? firstExp.map(a => String(a).trim().toUpperCase())
-      : qIdList.map(id => String(answers[id] ?? '').trim().toUpperCase()).filter(Boolean);
-    const officialCount = {};
-    officialList.forEach(ans => { officialCount[ans] = (officialCount[ans] || 0) + 1; });
-    const usedCount = {};
-    const expDisplay = Array.from(new Set(officialList)).join(' / ');
-
-    qIdList.forEach(qKey => {
-      if (!(qKey in answers)) return;
-      const { textInput, radioSelected, userVal } = readUserInput(qKey);
-      const upperVal = userVal.toUpperCase();
-      const allowed = officialCount[upperVal] || 0;
-      const used = usedCount[upperVal] || 0;
-      let isCorrect = false;
-      if (upperVal && allowed > used) {
-        isCorrect = true;
-        usedCount[upperVal] = used + 1;
-      }
-      results[qKey] = {
-        expected: answers[qKey],
-        expStr: expDisplay || String(answers[qKey] ?? ''),
-        userVal,
-        textInput,
-        radioSelected,
-        isCorrect
-      };
-    });
-  });
-
-  // 3. Grade remaining independent questions
-  for (const qKey in answers) {
-    if (pairedQIds.has(qKey)) continue;
-    const expected = answers[qKey];
-    const { textInput, radioSelected, userVal } = readUserInput(qKey);
-    const cleanVal = userVal.toLowerCase().replace(/\s+/g, ' ').trim();
-
-    let isCorrect = false;
-    if (Array.isArray(expected)) {
-      isCorrect = expected.map(a => String(a).toLowerCase().replace(/\s+/g, ' ').trim()).includes(cleanVal);
-    } else {
-      const cleanExp = String(expected ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
-      isCorrect = (cleanVal !== '' && cleanVal === cleanExp);
-      if (!isCorrect && radioSelected && /^[a-z]$/i.test(cleanVal)) {
-        const expLead = cleanExp.match(/^([a-z])[\.\:\)\s]/i);
-        if (expLead && expLead[1].toLowerCase() === cleanVal) {
-          isCorrect = true;
-        }
-      }
-    }
-
-    const expStr = Array.isArray(expected) ? expected.join(' / ') : String(expected ?? '');
-    results[qKey] = { expected, expStr, userVal, textInput, radioSelected, isCorrect };
-  }
-
+  const { results } = evaluateTestAnswers(testData || {}, readUserInput);
   return results;
 }
 
@@ -99,11 +34,21 @@ export class TestEvaluatorReading {
     this.testData = testData || window.TEST_DATA || { answers: {} };
   }
 
+  lockAnswerControls() {
+    document.querySelectorAll('#questionBox input.fill-input').forEach(el => {
+      if (el.type !== 'hidden') el.disabled = true;
+    });
+    document.querySelectorAll('#questionBox input[type="radio"], #questionBox input[type="checkbox"]').forEach(el => {
+      el.disabled = true;
+    });
+  }
+
   evaluate() {
-    const answers = this.testData.answers;
-    const evalMap = evaluateReadingAnswersMap(this.testData);
+    const answers = deriveCompleteAnswers(this.testData);
+    const evalMap = evaluateReadingAnswersMap({ ...this.testData, answers });
     let score = 0;
-    const total = Object.keys(answers).length;
+    const qKeys = Object.keys(answers);
+    const total = qKeys.length;
     const details = [];
 
     const snapshot = {
@@ -114,9 +59,10 @@ export class TestEvaluatorReading {
       notes: document.getElementById('rd_student_notes')?.value || ''
     };
 
-    for (const qKey in answers) {
+    for (const qKey of qKeys) {
       const res = evalMap[qKey];
-      const { userVal, textInput, radioSelected, isCorrect, expStr } = res;
+      if (!res) continue;
+      const { userVal, textInput, radioSelected, isCorrect, expStr, duplicateChoice } = res;
       const qDiv = document.getElementById(qKey);
       const thoughtEl = document.getElementById(`${qKey}_thought`);
       const aiBox = document.getElementById(`ai_response_${qKey}`);
@@ -124,27 +70,31 @@ export class TestEvaluatorReading {
       if (textInput) snapshot.inputs[textInput.id] = userVal;
       if (radioSelected) snapshot.radios[qKey] = userVal;
       if (thoughtEl) snapshot.thoughts[thoughtEl.id] = thoughtEl.value;
-      if (aiBox && aiBox.innerHTML.trim() !== "") snapshot.aiResponses[aiBox.id] = aiBox.innerHTML;
+      if (aiBox && aiBox.innerHTML.trim() !== '') snapshot.aiResponses[aiBox.id] = aiBox.innerHTML;
 
       if (isCorrect) score++;
 
-      // GÁN CLASS CHUẨN ĐÚNG/SAI CŨ (GIỮ NGUYÊN GỐC 100%)
-      if (qDiv) {
-        const resDiv = qDiv.querySelector('.result') || document.getElementById(`${qKey}_result`);
-        const expDiv = qDiv.querySelector('.explanation');
-        if (isCorrect) {
-          if (resDiv) resDiv.innerHTML = "<span class='correct-text' style='color:#16a34a; font-weight:700;'>✓ Đúng</span>";
+      const resDiv = (qDiv && qDiv.querySelector('.result')) || document.getElementById(`${qKey}_result`);
+      const expDiv = qDiv ? qDiv.querySelector('.explanation') : null;
+
+      if (isCorrect) {
+        if (resDiv) resDiv.innerHTML = "<span class='correct-text' style='color:#16a34a; font-weight:700;'>✓ Đúng</span>";
+        if (qDiv) {
           qDiv.classList.add('correct-border');
           qDiv.classList.remove('incorrect-border');
-        } else {
-          if (resDiv) resDiv.innerHTML = `<span class='incorrect-text' style='color:#dc2626; font-weight:700;'>✗ Sai (Đáp án: <b>${expStr}</b>)</span>`;
+        }
+      } else {
+        const wrongMsg = duplicateChoice
+          ? `✗ Sai do chọn trùng đáp án ${userVal} (Đáp án: <b>${expStr}</b>)`
+          : `✗ Sai (Đáp án: <b>${expStr}</b>)`;
+        if (resDiv) resDiv.innerHTML = `<span class='incorrect-text' style='color:#dc2626; font-weight:700;'>${wrongMsg}</span>`;
+        if (qDiv) {
           qDiv.classList.add('incorrect-border');
           qDiv.classList.remove('correct-border');
         }
-        if (expDiv) expDiv.style.display = 'block';
       }
+      if (expDiv) expDiv.style.display = 'block';
 
-      // XỬ LÝ NẾU LÀ HÀNG TRONG BẢNG MA TRẬN
       const matrixRow = document.getElementById(`${qKey}_row`);
       if (matrixRow) {
         matrixRow.style.backgroundColor = isCorrect ? '#F0FDF4' : '#FFF5F5';
@@ -152,19 +102,22 @@ export class TestEvaluatorReading {
 
       const badge = document.getElementById(`badge_${qKey}`);
       if (badge) {
-        badge.classList.remove('status-answered');
-        badge.classList.toggle('status-correct', isCorrect);
-        badge.classList.toggle('status-incorrect', !isCorrect);
+        badge.classList.remove('status-answered', 'status-correct', 'status-incorrect');
+        badge.classList.add(isCorrect ? 'status-correct' : 'status-incorrect');
       }
 
       details.push(`${qKey.toUpperCase()}: ${userVal || 'Trống'} (${isCorrect ? 'ĐÚNG' : 'SAI'}) | Nghĩ: ${thoughtEl?.value || 'N/A'}`);
     }
 
-    return { score, total, details: details.join('\n'), snapshot };
+    this.lockAnswerControls();
+
+    const bandScore = calculateReadingBandScore(score, total);
+    return { score, total, bandScore, evalMap, details: details.join('\n'), snapshot };
   }
 
   async submitToCloud(resultData, studentName, studentEmail, timeSpent) {
-    const scoreStr = `${resultData.score}/${resultData.total}`;
+    const bandSuffix = resultData.bandScore ? ` (Band ${resultData.bandScore})` : '';
+    const scoreStr = `${resultData.score}/${resultData.total}${bandSuffix}`;
     const fullPageUrl = 'reading/' + (window.location.pathname.split('/').pop() || 'runner-reading.html') + window.location.search;
 
     const payload = {
@@ -177,7 +130,7 @@ export class TestEvaluatorReading {
     };
 
     const attemptSnapshot = {
-      id: "attempt_" + Date.now(),
+      id: 'attempt_' + Date.now(),
       timestamp: stateManager.getCurrentFormattedTimestamp(),
       ...payload,
       pageUrl: fullPageUrl,
@@ -189,21 +142,61 @@ export class TestEvaluatorReading {
 
     if (CONFIG.AI_AND_SHEET_URL) {
       fetch(CONFIG.AI_AND_SHEET_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({ action: "submit_score", ...payload })
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ action: 'submit_score', ...payload })
       }).catch(() => {});
     }
 
     if (CONFIG.DRIVE_STORAGE_URL) {
       fetch(CONFIG.DRIVE_STORAGE_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({ action: "save_attempt", attempt: attemptSnapshot })
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ action: 'save_attempt', attempt: attemptSnapshot })
       }).catch(() => {});
     }
 
     this.renderPostSubmissionControls();
+  }
+
+  async submitFullTestToCloud(fullResult, studentName, studentEmail, timeSpent) {
+    const scoreStr = `${fullResult.totalScore}/${fullResult.totalQuestions} (Band ${fullResult.bandScore})`;
+    const fullPageUrl = 'reading/' + (window.location.pathname.split('/').pop() || 'runner-reading.html') + window.location.search;
+
+    const payload = {
+      testTitle: fullResult.testTitle,
+      studentName,
+      studentEmail,
+      score: scoreStr,
+      timeSpent,
+      details: fullResult.details
+    };
+
+    const attemptSnapshot = {
+      id: 'attempt_full_' + Date.now(),
+      timestamp: stateManager.getCurrentFormattedTimestamp(),
+      ...payload,
+      pageUrl: fullPageUrl,
+      moduleType: 'reading'
+    };
+
+    stateManager.saveAttempt(attemptSnapshot);
+
+    if (CONFIG.AI_AND_SHEET_URL) {
+      fetch(CONFIG.AI_AND_SHEET_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ action: 'submit_score', ...payload })
+      }).catch(() => {});
+    }
+
+    if (CONFIG.DRIVE_STORAGE_URL) {
+      fetch(CONFIG.DRIVE_STORAGE_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ action: 'save_attempt', attempt: attemptSnapshot })
+      }).catch(() => {});
+    }
   }
 
   renderPostSubmissionControls() {
@@ -213,7 +206,7 @@ export class TestEvaluatorReading {
 
     const postBox = document.createElement('div');
     postBox.id = 'btnPostSaveContainer';
-    postBox.style.cssText = "margin-top: 25px; padding: 16px; background: var(--bg-subcard); border: 1.5px solid var(--border-color); border-radius: 8px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;";
+    postBox.style.cssText = 'margin-top: 25px; padding: 16px; background: var(--bg-subcard); border: 1.5px solid var(--border-color); border-radius: 8px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;';
     postBox.innerHTML = `
       <button type="button" id="btnPostSave" style="background: #16a34a; color: white; border: none; padding: 10px 18px; font-weight: 700; font-size: 14px; border-radius: 6px; cursor: pointer;">
         💾 Lưu vào lịch sử (Bản Sau sửa)
@@ -226,7 +219,7 @@ export class TestEvaluatorReading {
 
     document.getElementById('btnPostSave')?.addEventListener('click', () => this.savePostReviewUpdate());
     document.getElementById('btnResetTest')?.addEventListener('click', () => {
-      if (confirm("⚠️ Em có chắc muốn xóa hết đáp án để làm lại bài này không?")) {
+      if (confirm('⚠️ Em có chắc muốn xóa hết đáp án để làm lại bài này không?')) {
         stateManager.clearProgress();
         window.location.href = window.location.pathname + window.location.search;
       }
@@ -236,7 +229,7 @@ export class TestEvaluatorReading {
   savePostReviewUpdate() {
     const user = stateManager.getUser();
     if (!user.email) {
-      showToast("⚠️ Không tìm thấy email học viên!");
+      showToast('⚠️ Không tìm thấy email học viên!');
       return;
     }
 
@@ -251,9 +244,9 @@ export class TestEvaluatorReading {
     const fullPageUrl = 'reading/' + (window.location.pathname.split('/').pop() || 'runner-reading.html') + window.location.search;
 
     const attemptSnapshot = {
-      id: "attempt_" + Date.now(),
-      timestamp: stateManager.getCurrentFormattedTimestamp() + " (Sau sửa)",
-      testTitle: (this.testData.title || document.title) + " (Sau sửa)",
+      id: 'attempt_' + Date.now(),
+      timestamp: stateManager.getCurrentFormattedTimestamp() + ' (Sau sửa)',
+      testTitle: (this.testData.title || document.title) + ' (Sau sửa)',
       pageUrl: fullPageUrl,
       moduleType: 'reading',
       studentName: user.name,
@@ -271,10 +264,8 @@ export class TestEvaluatorReading {
     document.querySelectorAll('input[type="radio"]:checked').forEach(r => attemptSnapshot.radios[r.name] = r.value);
 
     stateManager.saveAttempt(attemptSnapshot);
-
-    // Gửi lên Google Drive qua module dùng chung
     syncAttemptToCloud(attemptSnapshot).catch(() => {});
 
-    showToast("✅ Đã cập nhật thành công Mạch suy nghĩ và Chat AI mới nhất lên Lịch sử!");
+    showToast('✅ Đã cập nhật thành công Mạch suy nghĩ và Chat AI mới nhất lên Lịch sử!');
   }
 }

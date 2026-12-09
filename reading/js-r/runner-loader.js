@@ -9,6 +9,12 @@ import { initReadingApp } from './app-r.js';
 import { evaluateReadingAnswersMap } from './evaluator-r.js';
 import { applySkillFilter } from './skill-filter.js';
 import { showToast } from '../../js/shared/ui-toast.js';
+import { stateManager } from '../../js/state.js';
+import {
+  deriveCompleteAnswers,
+  evaluateTestAnswers,
+  calculateReadingBandScore
+} from '../../js/shared/ielts-grading.js';
 
 function escapeHtml(str) {
   try {
@@ -190,17 +196,19 @@ export async function initReadingRunner() {
     questionBox.innerHTML = warnBanner + buildReadingHtml(data);
   }
 
-  const derivedAnswers = data.answers || (
-    data.questions
-      ? Object.fromEntries(Object.entries(data.questions).map(([k, v]) => [k, v?.finalAnswer ?? '']))
-      : {}
-  );
+  const derivedAnswers = deriveCompleteAnswers(data);
 
   window.TEST_DATA = {
     title: data.title || 'IELTS Reading Test',
     answers: derivedAnswers,
-    groups: data.groups || []
+    groups: data.groups || [],
+    questions: data.questions || {}
   };
+
+  if (filterRes.isSkillMode) {
+    const fullBtn = document.getElementById('btnFullSubmit');
+    if (fullBtn) fullBtn.style.display = 'none';
+  }
 
   const qKeys = Object.keys(window.TEST_DATA.answers || {});
   const passagesContainer = document.getElementById('passagesNavContainer');
@@ -272,7 +280,7 @@ export async function initReadingRunner() {
         } else {
           const targetUrl = buildSiblingUrl(window.location.href, fileName, currentPassageNum, p);
           passagesHtml += `
-            <div class="passage-group-tab inactive-tab" onclick="window.location.href='${targetUrl}'">
+            <div class="passage-group-tab inactive-tab" onclick="if(window.collectAndSaveReadingState) window.collectAndSaveReadingState(); window.location.href='${targetUrl}'">
               <b>Passage ${p}</b> (${escapeHtml(inactiveHint)})
             </div>
           `;
@@ -350,10 +358,11 @@ export async function initReadingRunner() {
 
   const originalCheckAnswers = window.checkAnswers;
   window.checkAnswers = async function() {
-    if (typeof originalCheckAnswers === 'function') await originalCheckAnswers();
-    if (!modalBody || !modalBackdrop) return;
+    let evalResult = null;
+    if (typeof originalCheckAnswers === 'function') evalResult = await originalCheckAnswers();
+    if (!evalResult || !modalBody || !modalBackdrop) return;
 
-    const evalMap = evaluateReadingAnswersMap(window.TEST_DATA);
+    const evalMap = evalResult.evalMap || evaluateReadingAnswersMap(window.TEST_DATA);
     let correctCount = 0;
     let tableRows = '';
 
@@ -371,33 +380,265 @@ export async function initReadingRunner() {
           <td style="padding: 10px; text-align: center; font-weight: 800;">${num}</td>
           <td style="padding: 10px; font-weight: 700; color: ${isCorrect ? '#166534' : '#991B1B'};">${val ? escapeHtml(val) : '—'}</td>
           <td style="padding: 10px; font-weight: 800; color: #166534;">${escapeHtml(expStr)}</td>
+          <td style="padding: 10px; text-align: center; font-weight: 900; color: ${isCorrect ? '#16A34A' : '#DC2626'};">${isCorrect ? '✓' : '✗'}</td>
         </tr>
       `;
     });
 
     const total = qKeys.length;
+    const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+    const bandScore = calculateReadingBandScore(correctCount, total);
     const timeSpent = document.getElementById('timerDisplay')?.innerText || '00:00';
 
     modalBody.innerHTML = `
-      <div style="text-align: center; margin-bottom: 18px;">
-        <h2 style="color: #8B1518; font-size: 24px; font-weight:900; margin: 0 0 6px 0;">🎉 KẾT QUẢ BÀI LÀM</h2>
-        <div style="font-size: 22px; font-weight: 900; color: #261F1D;">${correctCount} / ${total} câu đúng</div>
-        <div style="font-size: 14px; font-weight: 700; color: var(--text-muted); margin-top: 4px;">Thời gian hoàn thành: <b>${escapeHtml(timeSpent)}</b></div>
+      <div style="text-align: center; margin-bottom: 16px;">
+        <h2 style="color: #8B1518; font-size: 22px; font-weight:900; margin: 0 0 8px 0;">🎉 KẾT QUẢ PASSAGE ${currentPassageNum}</h2>
+        <div style="display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
+          <div style="background:#F0FDF4; border:2px solid #86EFAC; padding:8px 16px; border-radius:14px;">
+            <div style="font-size:11.5px; font-weight:800; color:#166534;">SỐ CÂU ĐÚNG</div>
+            <div style="font-size:22px; font-weight:900; color:#15803D;">${correctCount} / ${total} <span style="font-size:14px;">(${pct}%)</span></div>
+          </div>
+          <div style="background:#FEF3C7; border:2px solid #FCD34D; padding:8px 16px; border-radius:14px;">
+            <div style="font-size:11.5px; font-weight:800; color:#92400E;">BAND QUY ĐỔI (ƯỚC TÍNH)</div>
+            <div style="font-size:22px; font-weight:900; color:#B45309;">Band ${bandScore}</div>
+          </div>
+        </div>
+        <div style="font-size: 13.5px; font-weight: 700; color: var(--text-muted);">Thời gian hoàn thành: <b>${escapeHtml(timeSpent)}</b></div>
       </div>
 
-      <div style="max-height: 52vh; overflow-y: auto; border: 2px solid var(--border-color); border-radius: 14px;">
+      <div style="max-height: 46vh; overflow-y: auto; border: 2px solid var(--border-color); border-radius: 14px;">
         <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
           <thead>
             <tr style="background: #FAF7F2; border-bottom: 2px solid var(--border-color);">
-              <th style="padding: 10px; text-align: center;">#</th>
+              <th style="padding: 10px; text-align: center; width:46px;">#</th>
               <th style="padding: 10px; text-align: left;">Đáp án của em</th>
               <th style="padding: 10px; text-align: left;">Đáp án chuẩn</th>
+              <th style="padding: 10px; text-align: center; width:46px;">KQ</th>
             </tr>
           </thead>
           <tbody>${tableRows}</tbody>
         </table>
       </div>
+      ${!filterRes.isSkillMode ? `
+        <div style="margin-top:14px; text-align:center;">
+          <button type="button" onclick="window.submitFullReadingTest()" style="background:linear-gradient(135deg,#4F46E5,#3730A3); color:#fff; border:none; border-bottom:4px solid #1E1B4B; padding:10px 20px; border-radius:12px; font-weight:900; font-size:13.5px; cursor:pointer;">
+            🏆 Nộp tổng & Tính Band Score cả 3 Passages →
+          </button>
+        </div>
+      ` : ''}
     `;
     modalBackdrop.style.display = 'flex';
+  };
+
+  async function fetchPassageJsonByTestId(targetTestId) {
+    const { urls: candUrls } = buildCandidateUrls(targetTestId);
+    for (const u of candUrls) {
+      try {
+        const res = await fetch(`${u}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) return await res.json();
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  window.submitFullReadingTest = async function() {
+    if (filterRes.isSkillMode) {
+      if (window.checkAnswers) await window.checkAnswers();
+      return;
+    }
+
+    const nameInput = document.getElementById('studentNameInput');
+    const emailInput = document.getElementById('studentEmailInput');
+    const studentName = nameInput ? nameInput.value.trim() : '';
+    const studentEmail = emailInput ? emailInput.value.trim().toLowerCase() : '';
+
+    if (!studentName || !studentEmail) {
+      showToast('⚠️ Vui lòng điền Họ tên và Email trước khi nộp tổng!');
+      return;
+    }
+
+    stateManager.saveUser(studentName, studentEmail);
+    if (window.collectAndSaveReadingState) window.collectAndSaveReadingState();
+    if (window.readingTimer) window.readingTimer.stop();
+
+    if (modalBody && modalBackdrop) {
+      modalBody.innerHTML = `<div style="text-align:center; padding:30px; font-weight:800; color:#4F46E5;">⏳ Đang tổng hợp và chấm điểm cả 3 Passages...</div>`;
+      modalBackdrop.style.display = 'flex';
+    }
+
+    // Chấm & khóa Passage hiện tại ngay trên giao diện
+    let currentEval = null;
+    if (window.readingEvaluator) {
+      currentEval = window.readingEvaluator.evaluate();
+      document.body.classList.add('submitted-mode');
+      document.getElementById('passageBox')?.classList.add('submitted');
+      const curScoreStr = `${currentEval.score}/${currentEval.total} • Band ${currentEval.bandScore}`;
+      const scoreBadge = document.getElementById('scoreBadge');
+      const scoreText = document.getElementById('scoreText');
+      if (scoreBadge) scoreBadge.style.display = 'block';
+      if (scoreText) scoreText.innerText = curScoreStr;
+      if (window.collectAndSaveReadingState) window.collectAndSaveReadingState(true, curScoreStr);
+      window.readingEvaluator.renderPostSubmissionControls();
+    }
+
+    const passageSummaries = [];
+    let grandCorrect = 0;
+    let grandTotal = 0;
+    const allDetailLines = [];
+
+    for (let p = 1; p <= 3; p++) {
+      const siblingHref = p === currentPassageNum
+        ? window.location.href
+        : buildSiblingUrl(window.location.href, fileName, currentPassageNum, p);
+      let siblingTestId = testId;
+      try {
+        siblingTestId = new URL(siblingHref, window.location.origin).searchParams.get('test') || testId;
+      } catch (e) {}
+
+      const pData = p === currentPassageNum ? data : await fetchPassageJsonByTestId(siblingTestId);
+      if (!pData) continue;
+
+      const stateKey = 'ielts_state_' + siblingTestId.replace(/\.json$/i, '');
+      let savedP = null;
+      try {
+        const rawS = localStorage.getItem(stateKey);
+        if (rawS) savedP = JSON.parse(rawS);
+      } catch (e) {}
+
+      let evalRes;
+      if (p === currentPassageNum && currentEval) {
+        evalRes = {
+          results: currentEval.evalMap,
+          score: currentEval.score,
+          total: currentEval.total,
+          qKeys: Object.keys(currentEval.evalMap || {})
+        };
+      } else {
+        evalRes = evaluateTestAnswers(pData, (qKey) => {
+          const rVal = savedP?.radios?.[qKey];
+          const iVal = savedP?.inputs?.[`${qKey}_input`];
+          const userVal = rVal !== undefined && rVal !== '' ? String(rVal).trim() : String(iVal ?? '').trim();
+          return { userVal, isChoice: rVal !== undefined && rVal !== '' };
+        });
+        // Đánh dấu passage kia là đã nộp để khi học sinh bấm qua xem lại sẽ hiện kết quả luôn
+        if (savedP && !savedP.isSubmitted) {
+          try {
+            savedP.isSubmitted = true;
+            savedP.scoreText = `${evalRes.score}/${evalRes.total} • Band ${calculateReadingBandScore(evalRes.score, evalRes.total)}`;
+            localStorage.setItem(stateKey, JSON.stringify(savedP));
+          } catch (e) {}
+        }
+      }
+
+      grandCorrect += evalRes.score;
+      grandTotal += evalRes.total;
+      passageSummaries.push({
+        passageNum: p,
+        title: pData.title || `Passage ${p}`,
+        href: siblingHref,
+        score: evalRes.score,
+        total: evalRes.total,
+        qKeys: evalRes.qKeys,
+        results: evalRes.results
+      });
+      allDetailLines.push(`--- PASSAGE ${p} (${evalRes.score}/${evalRes.total}) ---`);
+      evalRes.qKeys.forEach(k => {
+        const r = evalRes.results[k];
+        allDetailLines.push(`${k.toUpperCase()}: ${r?.userVal || 'Trống'} (${r?.isCorrect ? 'ĐÚNG' : 'SAI'})`);
+      });
+    }
+
+    const overallBand = calculateReadingBandScore(grandCorrect, grandTotal || 40);
+    const overallPct = grandTotal > 0 ? Math.round((grandCorrect / grandTotal) * 100) : 0;
+    const timeSpent = document.getElementById('timerDisplay')?.innerText || '00:00';
+    const baseTitle = (data.title || 'IELTS Reading Full Test').replace(/\s*[-–—]\s*Passage\s*\d+.*$/i, '').trim() + ' (Full 3 Passages)';
+
+    if (window.readingEvaluator) {
+      await window.readingEvaluator.submitFullTestToCloud(
+        {
+          testTitle: baseTitle,
+          totalScore: grandCorrect,
+          totalQuestions: grandTotal,
+          bandScore: overallBand,
+          details: allDetailLines.join('\n')
+        },
+        studentName,
+        studentEmail,
+        timeSpent
+      );
+    }
+
+    if (modalBody && modalBackdrop) {
+      const cardsHtml = passageSummaries.map(ps => {
+        const psPct = ps.total > 0 ? Math.round((ps.score / ps.total) * 100) : 0;
+        const isCur = ps.passageNum === currentPassageNum;
+        return `
+          <div style="flex:1; min-width:150px; background:${isCur ? '#FEF2F2' : '#FAF7F2'}; border:2px solid ${isCur ? '#F8B4B7' : 'var(--border-color)'}; border-radius:14px; padding:10px 12px; text-align:center;">
+            <div style="font-size:12px; font-weight:900; color:#8B1518;">PASSAGE ${ps.passageNum}</div>
+            <div style="font-size:19px; font-weight:900; color:#1E293B; margin:4px 0;">${ps.score} / ${ps.total}</div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">${psPct}% chính xác</div>
+            ${isCur
+              ? `<span style="font-size:11px; font-weight:800; color:#16A34A;">Đang xem</span>`
+              : `<button type="button" onclick="window.location.href='${ps.href}'" style="background:#FFFFFF; color:#8B1518; border:1.5px solid #F8B4B7; border-radius:8px; padding:3px 10px; font-size:11.5px; font-weight:800; cursor:pointer;">Xem lại →</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      let allRowsHtml = '';
+      passageSummaries.forEach(ps => {
+        allRowsHtml += `
+          <tr style="background:#F1F5F9;">
+            <td colspan="4" style="padding:7px 12px; font-weight:900; font-size:12.5px; color:#334155;">
+              Passage ${ps.passageNum} — Đúng ${ps.score}/${ps.total} câu
+            </td>
+          </tr>
+        `;
+        ps.qKeys.forEach(k => {
+          const num = k.replace(/^[a-zA-Z]+/, '');
+          const r = ps.results[k] || {};
+          const isCorrect = !!r.isCorrect;
+          allRowsHtml += `
+            <tr style="background:${isCorrect ? '#F0FDF4' : '#FFF5F5'}; border-bottom:1px solid var(--border-color);">
+              <td style="padding:8px; text-align:center; font-weight:800;">${num}</td>
+              <td style="padding:8px; font-weight:700; color:${isCorrect ? '#166534' : '#991B1B'};">${r.userVal ? escapeHtml(r.userVal) : '—'}</td>
+              <td style="padding:8px; font-weight:800; color:#166534;">${escapeHtml(r.expStr || '')}</td>
+              <td style="padding:8px; text-align:center; font-weight:900; color:${isCorrect ? '#16A34A' : '#DC2626'};">${isCorrect ? '✓' : '✗'}</td>
+            </tr>
+          `;
+        });
+      });
+
+      modalBody.innerHTML = `
+        <div style="text-align:center; margin-bottom:16px;">
+          <h2 style="color:#4F46E5; font-size:21px; font-weight:900; margin:0 0 10px 0;">🏆 TỔNG KẾT IELTS READING (CẢ ĐỀ)</h2>
+          <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom:12px;">
+            <div style="background:linear-gradient(135deg,#FEF3C7,#FDE68A); border:2px solid #F59E0B; padding:10px 22px; border-radius:16px;">
+              <div style="font-size:11.5px; font-weight:900; color:#92400E;">ACADEMIC READING BAND</div>
+              <div style="font-size:30px; font-weight:900; color:#B45309; line-height:1.1;">${overallBand}</div>
+            </div>
+            <div style="background:#F0FDF4; border:2px solid #86EFAC; padding:10px 22px; border-radius:16px;">
+              <div style="font-size:11.5px; font-weight:900; color:#166534;">TỔNG SỐ CÂU ĐÚNG</div>
+              <div style="font-size:28px; font-weight:900; color:#15803D; line-height:1.1;">${grandCorrect} / ${grandTotal} <span style="font-size:14px;">(${overallPct}%)</span></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">${cardsHtml}</div>
+        </div>
+        <div style="max-height:38vh; overflow-y:auto; border:2px solid var(--border-color); border-radius:14px;">
+          <table style="width:100%; border-collapse:collapse; font-size:13.5px;">
+            <thead>
+              <tr style="background:#FAF7F2; border-bottom:2px solid var(--border-color);">
+                <th style="padding:8px; text-align:center; width:46px;">#</th>
+                <th style="padding:8px; text-align:left;">Đáp án của em</th>
+                <th style="padding:8px; text-align:left;">Đáp án chuẩn</th>
+                <th style="padding:8px; text-align:center; width:46px;">KQ</th>
+              </tr>
+            </thead>
+            <tbody>${allRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+      modalBackdrop.style.display = 'flex';
+    }
   };
 }

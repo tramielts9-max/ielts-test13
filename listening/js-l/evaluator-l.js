@@ -1,135 +1,149 @@
 /**
  * listening/js-l/evaluator-l.js - Bộ máy chấm điểm chuyên biệt cho IELTS Listening
+ * Nguồn chấm điểm duy nhất (hỗ trợ Gap-fill, MCQ, Map, Choose TWO & Kéo thả Matching/Flowchart)
  */
 import { CONFIG } from '../../js/config.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 import { syncAttemptToCloud } from '../../js/shared/cloud-sync.js';
 import { stateManager } from '../../js/state.js';
+import {
+  evaluateTestAnswers,
+  calculateListeningBandScore,
+  deriveCompleteAnswers
+} from '../../js/shared/ielts-grading.js';
+
+function getStoredListeningBaseAnswers() {
+  if (!window.CURRENT_BASE_TEST) return {};
+  try {
+    return JSON.parse(localStorage.getItem(`ielts_ans_${window.CURRENT_BASE_TEST}`) || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+export function evaluateListeningAnswersMap(testData) {
+  const storedBase = getStoredListeningBaseAnswers();
+
+  const readUserVal = (qKey) => {
+    const textInput = document.getElementById(`${qKey}_input_mirror`) || document.getElementById(`${qKey}_input`);
+    const radioSelected = document.querySelector(`input[name="${qKey}"]:checked`);
+    const selectEl = document.getElementById(`${qKey}_select`);
+    const dropzoneEl = document.getElementById(`dropzone_${qKey}`);
+
+    let userVal = '';
+    let isChoice = false;
+    if (radioSelected) {
+      userVal = radioSelected.value.trim();
+      isChoice = true;
+    } else if (selectEl && selectEl.value) {
+      userVal = selectEl.value.trim();
+      isChoice = true;
+    } else if (dropzoneEl) {
+      userVal = String(dropzoneEl.dataset.answer ?? storedBase[qKey] ?? '').trim();
+      isChoice = true;
+    } else if (textInput) {
+      userVal = textInput.value.trim();
+    }
+
+    return { textInput, radioSelected, selectEl, dropzoneEl, userVal, isChoice };
+  };
+
+  return evaluateTestAnswers(testData || {}, readUserVal);
+}
 
 export class TestEvaluatorListening {
   constructor(testData) {
     this.testData = testData || window.TEST_DATA || { answers: {} };
   }
 
+  lockAnswerControls() {
+    document.querySelectorAll('#questionBox input.fill-input').forEach(el => {
+      if (el.type !== 'hidden') el.disabled = true;
+    });
+    document.querySelectorAll('#questionBox input[type="radio"], #questionBox input[type="checkbox"], #questionBox select.fill-input').forEach(el => {
+      el.disabled = true;
+    });
+    document.querySelectorAll('#questionBox .dropzone-box').forEach(dz => {
+      dz.dataset.locked = '1';
+      dz.querySelectorAll('button').forEach(b => { b.style.display = 'none'; });
+    });
+    document.querySelectorAll('#questionBox .matching-drag-card').forEach(card => {
+      card.setAttribute('draggable', 'false');
+      card.style.opacity = '0.7';
+      card.style.cursor = 'default';
+    });
+  }
+
   evaluate() {
-    const answers = this.testData.answers;
-    let score = 0;
-    const total = Object.keys(answers).length;
+    const answers = deriveCompleteAnswers(this.testData);
+    const questionsMap = this.testData.questions || {};
+    const { results: evalMap, score, total, qKeys } = evaluateListeningAnswersMap({ ...this.testData, answers });
     const details = [];
 
     const snapshot = {
       inputs: {},
       radios: {},
       selects: {},
+      dropzones: {},
       thoughts: {},
       aiResponses: {}
     };
 
-    const groups = Array.isArray(this.testData.groups) ? this.testData.groups : [];
-    const pairedQIds = new Set();
-    const pairs = [];
-
-    groups.forEach(group => {
-      const gType = String(group.type || '').toLowerCase();
-      const gMeta = (String(group.title || '') + ' ' + String(group.instructions || ''))
-        .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
-      const isChooseTwo = gType.includes('mcq_multi') || gType.includes('mcq_two') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2');
-      if (isChooseTwo && Array.isArray(group.questionIds) && group.questionIds.length >= 2) {
-        pairs.push(group.questionIds);
-        group.questionIds.forEach(id => pairedQIds.add(id));
-      }
-    });
-
-    // Fallback: pair any ungrouped questions whose answers are identical multi-letter arrays (e.g. ["C","E"])
-    const arrayGroups = {};
-    for (const qKey in answers) {
-      if (pairedQIds.has(qKey)) continue;
-      const val = answers[qKey];
-      if (Array.isArray(val) && val.length > 1 && val.every(v => /^[A-Z]$/i.test(String(v).trim()))) {
-        const key = val.map(v => String(v).trim().toUpperCase()).sort().join(',');
-        if (!arrayGroups[key]) arrayGroups[key] = [];
-        arrayGroups[key].push(qKey);
-      }
-    }
-    Object.values(arrayGroups).forEach(qIdList => {
-      if (qIdList.length >= 2) {
-        pairs.push(qIdList);
-        qIdList.forEach(id => pairedQIds.add(id));
-      }
-    });
-
-    const evalMap = {};
-    const readUserVal = (qKey) => {
-      const textInput = document.getElementById(`${qKey}_input_mirror`) || document.getElementById(`${qKey}_input`);
-      const radioSelected = document.querySelector(`input[name="${qKey}"]:checked`);
-      const selectEl = document.getElementById(`${qKey}_select`);
-      let userVal = '';
-      if (radioSelected) userVal = radioSelected.value.trim();
-      else if (selectEl && selectEl.value) userVal = selectEl.value.trim();
-      else if (textInput) userVal = textInput.value.trim();
-      return { textInput, radioSelected, selectEl, userVal };
-    };
-
-    pairs.forEach(qIdList => {
-      const firstExp = answers[qIdList[0]];
-      const officialList = Array.isArray(firstExp)
-        ? firstExp.map(a => String(a).trim().toUpperCase())
-        : qIdList.map(id => String(answers[id] ?? '').trim().toUpperCase()).filter(Boolean);
-      const officialCount = {};
-      officialList.forEach(ans => { officialCount[ans] = (officialCount[ans] || 0) + 1; });
-      const usedCount = {};
-      const expDisplay = Array.from(new Set(officialList)).join(' / ');
-
-      qIdList.forEach(qKey => {
-        if (!(qKey in answers)) return;
-        const { textInput, radioSelected, selectEl, userVal } = readUserVal(qKey);
-        const upperVal = userVal.toUpperCase();
-        const allowed = officialCount[upperVal] || 0;
-        const used = usedCount[upperVal] || 0;
-        let isCorrect = false;
-        if (upperVal && allowed > used) {
-          isCorrect = true;
-          usedCount[upperVal] = used + 1;
-        }
-        evalMap[qKey] = { textInput, radioSelected, selectEl, userVal, isCorrect, expStr: expDisplay || String(answers[qKey] ?? ''), officialSet: officialList };
-      });
-    });
-
-    for (const qKey in answers) {
-      const expected = answers[qKey];
+    for (const qKey of qKeys) {
+      const entry = evalMap[qKey];
+      if (!entry) continue;
+      const { textInput, radioSelected, selectEl, dropzoneEl, userVal, isCorrect, expStr, isChooseTwo, duplicateChoice } = entry;
       const thoughtEl = document.getElementById(`${qKey}_thought`);
       const aiBox = document.getElementById(`ai_response_${qKey}`);
-
-      let entry = evalMap[qKey];
-      if (!entry) {
-        const { textInput, radioSelected, selectEl, userVal } = readUserVal(qKey);
-        let isCorrect = false;
-        if (userVal && expected) {
-          const cleanUser = userVal.toLowerCase().replace(/\s+/g, ' ').trim();
-          if (Array.isArray(expected)) {
-            isCorrect = expected.map(a => String(a).toLowerCase().replace(/\s+/g, ' ').trim()).includes(cleanUser);
-          } else {
-            const cleanExp = String(expected).toLowerCase().replace(/\s+/g, ' ').trim();
-            isCorrect = cleanUser === cleanExp;
-            if (!isCorrect && radioSelected && /^[a-z]$/i.test(cleanUser)) {
-              const expLead = cleanExp.match(/^([a-z])[\.\:\)\s]/i);
-              if (expLead && expLead[1].toLowerCase() === cleanUser) isCorrect = true;
-            }
-          }
-        }
-        const expStr = Array.isArray(expected) ? expected.join(' / ') : String(expected ?? '');
-        entry = { textInput, radioSelected, selectEl, userVal, isCorrect, expStr };
-      }
-
-      const { textInput, radioSelected, selectEl, userVal, isCorrect, expStr } = entry;
 
       if (textInput) snapshot.inputs[textInput.id] = userVal;
       if (radioSelected) snapshot.radios[qKey] = userVal;
       if (selectEl) snapshot.selects[selectEl.id] = userVal;
+      if (dropzoneEl) snapshot.dropzones[qKey] = userVal;
       if (thoughtEl) snapshot.thoughts[thoughtEl.id] = thoughtEl.value;
-      if (aiBox && aiBox.innerHTML.trim() !== "") snapshot.aiResponses[aiBox.id] = aiBox.innerHTML;
+      if (aiBox && aiBox.innerHTML.trim() !== '') snapshot.aiResponses[aiBox.id] = aiBox.innerHTML;
 
-      if (isCorrect) score++;
+      // 1. Tô màu ô nhập liệu Gap-fill
+      if (textInput && textInput.type !== 'hidden') {
+        textInput.style.borderColor = isCorrect ? '#22C55E' : '#EF4444';
+        textInput.style.backgroundColor = isCorrect ? '#F0FDF4' : '#FFF5F5';
+      }
+
+      // 2. Tô màu ô kéo thả Dropzone
+      if (dropzoneEl) {
+        dropzoneEl.classList.remove('is-correct', 'is-wrong');
+        dropzoneEl.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+      }
+
+      // 3. Tô màu hàng bảng Map Labelling
+      const mapRow = document.getElementById(`${qKey}_row`);
+      if (mapRow) {
+        mapRow.style.backgroundColor = isCorrect ? '#F0FDF4' : '#FFF5F5';
+      }
+
+      // 4. Tô màu đáp án MCQ
+      const cardEl = document.getElementById(`${qKey}_card`);
+      if (cardEl) {
+        const upperUser = userVal.toUpperCase();
+        const officialLetters = expStr.split(/[\/,]/).map(s => s.trim().toUpperCase()).filter(Boolean);
+        cardEl.querySelectorAll('.mcq-option-item').forEach(lbl => {
+          const letter = (lbl.dataset.letter || lbl.querySelector('.mcq-badge')?.innerText || '').trim().toUpperCase();
+          lbl.classList.remove('is-user-correct', 'is-user-wrong', 'is-official-key');
+          if (letter === upperUser && isCorrect) lbl.classList.add('is-user-correct');
+          else if (letter === upperUser && !isCorrect) lbl.classList.add('is-user-wrong');
+          if (!isCorrect && officialLetters.includes(letter)) lbl.classList.add('is-official-key');
+        });
+      }
+
+      // 5. Hiển thị feedback & giải thích chi tiết
+      let feedbackMsg = '';
+      if (isCorrect) {
+        feedbackMsg = isChooseTwo ? `✓ Đúng! (Nhóm đáp án: ${expStr})` : '✓ Đúng!';
+      } else if (duplicateChoice) {
+        feedbackMsg = `✗ Sai do chọn trùng đáp án ${userVal} với câu khác trong nhóm! (Đáp án: <b>${expStr}</b>)`;
+      } else {
+        feedbackMsg = `✗ Sai! Đáp án: <b>${expStr}</b>`;
+      }
 
       const qDiv = document.getElementById(qKey);
       if (qDiv) {
@@ -140,7 +154,7 @@ export class TestEvaluatorListening {
           qDiv.classList.add('correct-border');
           qDiv.classList.remove('incorrect-border');
         } else {
-          if (resDiv) resDiv.innerHTML = `<span class='incorrect-text' style='color:#dc2626; font-weight:700;'>✗ Sai (Đáp án: <b>${expStr}</b>)</span>`;
+          if (resDiv) resDiv.innerHTML = `<span class='incorrect-text' style='color:#dc2626; font-weight:700;'>${feedbackMsg}</span>`;
           qDiv.classList.add('incorrect-border');
           qDiv.classList.remove('correct-border');
         }
@@ -149,39 +163,44 @@ export class TestEvaluatorListening {
 
       const feedbackEl = document.getElementById(`${qKey}_feedback`);
       if (feedbackEl) {
+        const qMeta = questionsMap[qKey] || {};
+        let explainHtml = '';
+        if (qMeta.explanation && Array.isArray(qMeta.explanation.steps) && qMeta.explanation.steps.length > 0) {
+          explainHtml = `
+            <div class="q-explanation-box">
+              <b style="color:#0369A1; font-size:12.5px; display:block; margin-bottom:3px;">💡 Giải thích chi tiết:</b>
+              ${qMeta.explanation.steps.map(s => `<div style="margin-bottom:2px;">${s}</div>`).join('')}
+            </div>
+          `;
+        }
         feedbackEl.style.display = 'block';
-        feedbackEl.innerHTML = isCorrect
-          ? `<span style="color:#16a34a;">✓ Đúng!</span>`
-          : `<span style="color:#dc2626;">✗ Sai! Đáp án: <b>${expStr}</b></span>`;
+        feedbackEl.innerHTML = `
+          <div style="font-weight:900; font-size:13px; color:${isCorrect ? '#166534' : '#DC2626'}; margin-bottom:3px;">
+            ${feedbackMsg}
+          </div>
+          ${explainHtml}
+        `;
       }
 
-      const cardEl = document.getElementById(`${qKey}_card`);
-      if (cardEl) {
-        const upperUser = userVal.toUpperCase();
-        const upperExp = expStr.toUpperCase();
-        cardEl.querySelectorAll('.mcq-option-item').forEach(lbl => {
-          const letter = (lbl.dataset.letter || lbl.querySelector('.mcq-badge')?.innerText || '').trim().toUpperCase();
-          lbl.classList.remove('is-user-correct', 'is-user-wrong', 'is-official-key');
-          if (letter === upperUser && isCorrect) lbl.classList.add('is-user-correct');
-          else if (letter === upperUser && !isCorrect) lbl.classList.add('is-user-wrong');
-          else if (letter === upperExp && !isCorrect) lbl.classList.add('is-official-key');
-        });
-      }
-
+      // 6. Đồng bộ 100% thanh danh sách câu hỏi ở đáy
       const badge = document.getElementById(`badge_${qKey}`);
       if (badge) {
-        badge.classList.toggle('status-correct', isCorrect);
-        badge.classList.toggle('status-incorrect', !isCorrect);
+        badge.classList.remove('status-answered', 'status-correct', 'status-incorrect');
+        badge.classList.add(isCorrect ? 'status-correct' : 'status-incorrect');
       }
 
       details.push(`${qKey.toUpperCase()}: ${userVal || 'Trống'} (${isCorrect ? 'ĐÚNG' : 'SAI'})`);
     }
 
-    return { score, total, details: details.join('\n'), snapshot };
+    this.lockAnswerControls();
+
+    const bandScore = calculateListeningBandScore(score, total);
+    return { score, total, bandScore, evalMap, details: details.join('\n'), snapshot };
   }
 
   async submitToCloud(resultData, studentName, studentEmail, timeSpent) {
-    const scoreStr = `${resultData.score}/${resultData.total}`;
+    const bandSuffix = resultData.bandScore ? ` (Band ${resultData.bandScore})` : '';
+    const scoreStr = `${resultData.score}/${resultData.total}${bandSuffix}`;
     const fullPageUrl = 'listening/' + (window.location.pathname.split('/').pop() || 'runner-listening.html') + window.location.search;
 
     const payload = {
@@ -193,40 +212,80 @@ export class TestEvaluatorListening {
       details: resultData.details
     };
 
-    const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} - ${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
-
     const attemptSnapshot = {
-      id: "attempt_" + Date.now(),
-      timestamp: timeStr,
+      id: 'attempt_' + Date.now(),
+      timestamp: stateManager.getCurrentFormattedTimestamp(),
       ...payload,
       pageUrl: fullPageUrl,
+      moduleType: 'listening',
       ...resultData.snapshot
     };
 
     try {
       stateManager.saveAttempt(attemptSnapshot);
     } catch (e) {
-      console.warn("Không thể lưu cache lịch sử tại máy:", e);
+      console.warn('Không thể lưu cache lịch sử tại máy:', e);
     }
 
     if (CONFIG.AI_AND_SHEET_URL) {
       fetch(CONFIG.AI_AND_SHEET_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({ action: "submit_score", ...payload })
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ action: 'submit_score', ...payload })
       }).catch(() => {});
     }
 
     if (CONFIG.DRIVE_STORAGE_URL) {
       fetch(CONFIG.DRIVE_STORAGE_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({ action: "save_attempt", attempt: attemptSnapshot })
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ action: 'save_attempt', attempt: attemptSnapshot })
       }).catch(() => {});
     }
 
     this.renderPostSubmissionControls();
+  }
+
+  async submitFullTestToCloud(fullResult, studentName, studentEmail, timeSpent) {
+    const scoreStr = `${fullResult.totalScore}/${fullResult.totalQuestions} (Band ${fullResult.bandScore})`;
+    const fullPageUrl = 'listening/' + (window.location.pathname.split('/').pop() || 'runner-listening.html') + window.location.search;
+
+    const payload = {
+      testTitle: fullResult.testTitle,
+      studentName,
+      studentEmail,
+      score: scoreStr,
+      timeSpent,
+      details: fullResult.details
+    };
+
+    const attemptSnapshot = {
+      id: 'attempt_full_' + Date.now(),
+      timestamp: stateManager.getCurrentFormattedTimestamp(),
+      ...payload,
+      pageUrl: fullPageUrl,
+      moduleType: 'listening'
+    };
+
+    try {
+      stateManager.saveAttempt(attemptSnapshot);
+    } catch (e) {}
+
+    if (CONFIG.AI_AND_SHEET_URL) {
+      fetch(CONFIG.AI_AND_SHEET_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ action: 'submit_score', ...payload })
+      }).catch(() => {});
+    }
+
+    if (CONFIG.DRIVE_STORAGE_URL) {
+      fetch(CONFIG.DRIVE_STORAGE_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ action: 'save_attempt', attempt: attemptSnapshot })
+      }).catch(() => {});
+    }
   }
 
   renderPostSubmissionControls() {
@@ -236,7 +295,7 @@ export class TestEvaluatorListening {
 
     const postBox = document.createElement('div');
     postBox.id = 'btnPostSaveContainer';
-    postBox.style.cssText = "margin-top: 25px; padding: 16px; background: var(--bg-subcard); border: 1.5px solid var(--border-color); border-radius: 8px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;";
+    postBox.style.cssText = 'margin-top: 25px; padding: 16px; background: var(--bg-subcard); border: 1.5px solid var(--border-color); border-radius: 8px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;';
     postBox.innerHTML = `
       <button type="button" id="btnPostSave" style="background: #16a34a; color: white; border: none; padding: 10px 18px; font-weight: 700; font-size: 14px; border-radius: 6px; cursor: pointer;">
         💾 Lưu vào lịch sử (Bản Sau sửa)
@@ -249,8 +308,16 @@ export class TestEvaluatorListening {
 
     document.getElementById('btnPostSave')?.addEventListener('click', () => this.savePostReviewUpdate());
     document.getElementById('btnResetTest')?.addEventListener('click', () => {
-      if (confirm("⚠️ Em có chắc muốn xóa hết đáp án để làm lại bài này không?")) {
+      if (confirm('⚠️ Em có chắc muốn xóa hết đáp án để làm lại bài này không?')) {
         stateManager.clearProgress();
+        if (window.CURRENT_BASE_TEST) {
+          try {
+            const storeKey = `ielts_ans_${window.CURRENT_BASE_TEST}`;
+            const cur = JSON.parse(localStorage.getItem(storeKey) || '{}');
+            Object.keys(this.testData?.answers || {}).forEach(k => delete cur[k]);
+            localStorage.setItem(storeKey, JSON.stringify(cur));
+          } catch (e) {}
+        }
         window.location.href = window.location.pathname + window.location.search;
       }
     });
@@ -263,20 +330,19 @@ export class TestEvaluatorListening {
     const snapshotThoughts = {};
     const snapshotAI = {};
 
-    document.querySelectorAll('.thought-box textarea').forEach(t => snapshotThoughts[t.id] = t.value);
+    document.querySelectorAll('.thought-box textarea, .inline-thought-box textarea').forEach(t => snapshotThoughts[t.id] = t.value);
     document.querySelectorAll('.ai-response').forEach(a => {
       if (a.innerHTML.trim() !== '') snapshotAI[a.id] = a.innerHTML;
     });
 
-    const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} - ${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
     const fullPageUrl = 'listening/' + (window.location.pathname.split('/').pop() || 'runner-listening.html') + window.location.search;
 
     const attemptSnapshot = {
-      id: "attempt_" + Date.now(),
-      timestamp: timeStr + " (Sau sửa)",
-      testTitle: (this.testData.title || document.title) + " (Sau sửa)",
+      id: 'attempt_' + Date.now(),
+      timestamp: stateManager.getCurrentFormattedTimestamp() + ' (Sau sửa)',
+      testTitle: (this.testData.title || document.title) + ' (Sau sửa)',
       pageUrl: fullPageUrl,
+      moduleType: 'listening',
       studentName: user.name,
       studentEmail: user.email,
       score: document.getElementById('scoreText')?.innerText || '',
@@ -294,11 +360,9 @@ export class TestEvaluatorListening {
 
     try {
       stateManager.saveAttempt(attemptSnapshot);
-    } catch(e) {}
+    } catch (e) {}
 
-    // Gửi lên Google Drive qua module dùng chung
     syncAttemptToCloud(attemptSnapshot).catch(() => {});
-
-    showToast("✅ Đã cập nhật thành công bài sửa vào Lịch sử!");
+    showToast('✅ Đã cập nhật thành công Mạch suy nghĩ và Chat AI mới nhất lên Lịch sử!');
   }
 }

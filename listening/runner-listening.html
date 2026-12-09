@@ -489,6 +489,7 @@
 
   window.syncUserAnswer = function(qId, val) {
     if (val === undefined || val === null) return;
+    if (document.body.classList.contains('submitted-mode') || document.body.classList.contains('submitted')) return;
     var cleanVal = String(val).trim();
 
     if (window.CURRENT_BASE_TEST) {
@@ -515,6 +516,14 @@
         else parentLabel.classList.remove('selected');
       }
     });
+
+    var badgeBtn = document.getElementById(`badge_${qId}`);
+    if (badgeBtn && !badgeBtn.classList.contains('status-correct') && !badgeBtn.classList.contains('status-incorrect')) {
+      if (cleanVal !== '') badgeBtn.classList.add('status-answered');
+      else badgeBtn.classList.remove('status-answered');
+    }
+
+    if (window.collectAndSaveListeningState) window.collectAndSaveListeningState();
   };
 
   function formatTime(sec) {
@@ -573,34 +582,56 @@
     }
   };
 
-  window.placeAnswerIntoDropzone = function(qId, key, text) {
-    window.syncUserAnswer(qId, key);
+  window.placeAnswerIntoDropzone = function(qId, key, text, skipSave) {
     const dz = document.getElementById(`dropzone_${qId}`);
+    if (!skipSave && (document.body.classList.contains('submitted-mode') || dz?.dataset.locked === '1')) return;
     if (dz) {
+      dz.dataset.answer = String(key || '').trim();
       dz.classList.add('filled');
       dz.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
           <div style="display:flex; align-items:center; gap:6px;">
             <span style="font-weight:900; background:#E0F2FE; color:#0284C7; padding:1px 6px; border-radius:5px; font-size:12px;">${key}</span>
-            <span style="font-weight:800; color:#0369A1; font-size:12.5px;">${text}</span>
+            <span style="font-weight:800; color:#0369A1; font-size:12.5px;">${text || ''}</span>
           </div>
           <button type="button" onclick="window.clearDropAnswer('${qId}', event)" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:50%; width:18px; height:18px; font-weight:900; cursor:pointer; font-size:12px;">&times;</button>
         </div>
       `;
     }
+    if (!skipSave) {
+      window.syncUserAnswer(qId, key);
+    }
+  };
+
+  window.restoreDropzoneAnswer = function(qId, key) {
+    if (!key) return;
+    let optText = '';
+    try {
+      const groups = window.TEST_DATA?.groups || [];
+      for (const g of groups) {
+        if (Array.isArray(g.questionIds) && g.questionIds.includes(qId) && Array.isArray(g.options)) {
+          const found = g.options.find(o => String(o.key || '').trim().toUpperCase() === String(key).trim().toUpperCase());
+          if (found) { optText = found.text || ''; break; }
+        }
+      }
+    } catch (e) {}
+    window.placeAnswerIntoDropzone(qId, key, optText, true);
   };
 
   window.clearDropAnswer = function(qId, e) {
     if (e) e.stopPropagation();
-    window.syncUserAnswer(qId, '');
     const dz = document.getElementById(`dropzone_${qId}`);
+    if (document.body.classList.contains('submitted-mode') || dz?.dataset.locked === '1') return;
     if (dz) {
+      delete dz.dataset.answer;
       dz.classList.remove('filled');
       dz.innerHTML = `<span style="color:#94A3B8; font-style:italic; font-size:12px;">Kéo thả vào đây</span>`;
     }
+    window.syncUserAnswer(qId, '');
   };
 
   window.toggleChooseTwoOption = function(groupKey, optKey, maxAllowed = 2) {
+    if (document.body.classList.contains('submitted-mode') || document.body.classList.contains('submitted')) return;
     const container = document.getElementById(`ls_choose_two_${groupKey}`);
     if (!container) return;
     const checkedBoxes = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'));
@@ -939,9 +970,9 @@
   };
 
   /* =========================================================================
-     BỘ MÁY CHẤM BÀI ĐẦY ĐỦ 100% (GIỮ NGUYÊN TOÀN BỘ LOGIC CŨ)
+     MỞ GIAO DIỆN SPLIT-VIEW TRANSCRIPT SAU KHI CHẤM (DÙNG KẾT QUẢ TỪ EVALUATOR-L)
      ========================================================================= */
-  window.enableSplitViewAfterSubmit = function() {
+  window.enableSplitViewAfterSubmit = function(evalResult) {
     document.body.classList.add('submitted');
     const passageBox = document.getElementById('passageBox');
     const dragResizer = document.getElementById('dragResizer');
@@ -958,205 +989,24 @@
       mainContainer.style.setProperty('height', 'calc(100vh - 130px)', 'important');
     }
 
-    if (!window.TEST_DATA || !window.TEST_DATA.answers) return;
-
-    let totalScore = 0;
-    const questionsMap = window.TEST_DATA.questions || {};
-    const answersMap = window.TEST_DATA.answers;
-    const allQKeys = Object.keys(answersMap);
-
-    // 1. Phân nhóm các câu hỏi "Choose TWO"
-    const pairedGroups = {};
-    allQKeys.forEach(k => {
-      const val = answersMap[k];
-      if (Array.isArray(val) && val.length > 1) {
-        const sortedKey = [...val].sort().join(',');
-        if (!pairedGroups[sortedKey]) pairedGroups[sortedKey] = [];
-        pairedGroups[sortedKey].push(k);
-      }
-    });
-
-    const evaluatedPairs = new Set();
-    const qResults = {};
-
-    let storedAnswers = {};
-    if (window.CURRENT_BASE_TEST) {
-      try {
-        storedAnswers = JSON.parse(localStorage.getItem(`ielts_ans_${window.CURRENT_BASE_TEST}`) || '{}');
-      } catch(e) {}
-    }
-
-    // 2. Chấm các cặp câu "Choose TWO letters"
-    Object.entries(pairedGroups).forEach(([groupKey, qIdList]) => {
-      const officialSet = groupKey.split(',');
-      const usedCorrectAnswers = new Set();
-
-      qIdList.forEach(qId => {
-        evaluatedPairs.add(qId);
-        const radioChecked = document.querySelector(`input[name="${qId}"]:checked`);
-        const userChoice = (radioChecked ? radioChecked.value : (storedAnswers[qId] || '')).trim().toUpperCase();
-
-        if (userChoice && officialSet.includes(userChoice) && !usedCorrectAnswers.has(userChoice)) {
-          usedCorrectAnswers.add(userChoice);
-          qResults[qId] = {
-            isCorrect: true,
-            userAns: userChoice,
-            expectedAns: officialSet.join(' / '),
-            feedbackText: `✓ Đúng! (Đáp án trong nhóm: ${officialSet.join(', ')})`
-          };
-          totalScore++;
-        } else if (usedCorrectAnswers.has(userChoice)) {
-          qResults[qId] = {
-            isCorrect: false,
-            userAns: userChoice,
-            expectedAns: officialSet.join(' / '),
-            feedbackText: `✗ Sai do chọn trùng đáp án ${userChoice} với câu khác trong nhóm!`
-          };
-        } else {
-          qResults[qId] = {
-            isCorrect: false,
-            userAns: userChoice || 'Chưa làm',
-            expectedAns: officialSet.join(' / '),
-            feedbackText: `✗ Sai! Đáp án thuộc nhóm: <b>${officialSet.join(' / ')}</b>`
-          };
-        }
-      });
-    });
-
-    // 3. Chấm các câu hỏi độc lập
-    allQKeys.forEach(qId => {
-      if (evaluatedPairs.has(qId)) return;
-
-      const official = answersMap[qId];
-
-      // A. Điền từ (Gap-fill)
-      const inp = document.getElementById(`${qId}_input`);
-      if (inp) {
-        const userVal = inp.value.trim().toLowerCase();
-        let isCorrect = Array.isArray(official) ? official.some(a => a.toLowerCase() === userVal) : (String(official).trim().toLowerCase() === userVal);
-        const expStr = Array.isArray(official) ? official.join(' / ') : official;
-        if (isCorrect) {
-          totalScore++;
-          qResults[qId] = { isCorrect: true, userAns: userVal, expectedAns: expStr, feedbackText: `✓ Đúng!` };
-        } else {
-          qResults[qId] = { isCorrect: false, userAns: userVal || 'Chưa làm', expectedAns: expStr, feedbackText: `✗ Sai! Đáp án: <b>${expStr}</b>` };
-        }
-        return;
-      }
-
-      // B. Kéo thả (Matching / Flowchart)
-      const dropzone = document.getElementById(`dropzone_${qId}`);
-      if (dropzone) {
-        const userChoice = (storedAnswers[qId] || '').trim().toUpperCase();
-        const expStr = String(official).trim().toUpperCase();
-        let isCorrect = userChoice === expStr;
-        if (isCorrect) {
-          totalScore++;
-          qResults[qId] = { isCorrect: true, userAns: userChoice, expectedAns: expStr, feedbackText: `✓ Đúng!` };
-        } else {
-          qResults[qId] = { isCorrect: false, userAns: userChoice || 'Chưa làm', expectedAns: expStr, feedbackText: `✗ Sai! Đáp án đúng: <b>${expStr}</b>` };
-        }
-        return;
-      }
-
-      // C. Trắc nghiệm & Map Radio
-      const radioChecked = document.querySelector(`input[name="${qId}"]:checked`);
-      const userChoice = (radioChecked ? radioChecked.value : (storedAnswers[qId] || '')).trim().toUpperCase();
-      const expStr = String(official).trim().toUpperCase();
-      let isCorrect = userChoice === expStr;
-
-      if (isCorrect) {
-        totalScore++;
-        qResults[qId] = { isCorrect: true, userAns: userChoice, expectedAns: expStr, feedbackText: `✓ Đúng!` };
-      } else {
-        qResults[qId] = { isCorrect: false, userAns: userChoice || 'Chưa làm', expectedAns: expStr, feedbackText: `✗ Sai! Đáp án: <b>${expStr}</b>` };
-      }
-    });
-
-    // 4. HIỂN THỊ VIỀN ĐÚNG/SAI
-    allQKeys.forEach(qId => {
-      const res = qResults[qId];
-      if (!res) return;
-
-      const qMeta = questionsMap[qId] || {};
-      const expStr = res.expectedAns;
-      const feedbackEl = document.getElementById(`${qId}_feedback`);
-
-      const inp = document.getElementById(`${qId}_input`);
-      if (inp) {
-        inp.style.borderColor = res.isCorrect ? '#22C55E' : '#EF4444';
-        inp.style.backgroundColor = res.isCorrect ? '#F0FDF4' : '#FFF5F5';
-      }
-
-      const dropzone = document.getElementById(`dropzone_${qId}`);
-      if (dropzone) {
-        dropzone.classList.remove('is-correct', 'is-wrong');
-        dropzone.classList.add(res.isCorrect ? 'is-correct' : 'is-wrong');
-      }
-
-      const cardEl = document.getElementById(`${qId}_card`);
-      if (cardEl) {
-        const optionLabels = cardEl.querySelectorAll('.mcq-option-item');
-        optionLabels.forEach(lbl => {
-          const letter = (lbl.dataset.letter || lbl.querySelector('.mcq-badge')?.innerText || '').trim().toUpperCase();
-          lbl.classList.remove('is-user-correct', 'is-user-wrong', 'is-official-key');
-
-          if (letter === res.userAns && res.isCorrect) lbl.classList.add('is-user-correct');
-          else if (letter === res.userAns && !res.isCorrect) lbl.classList.add('is-user-wrong');
-          
-          if (expStr.split(/[\/,]/).map(s => s.trim().toUpperCase()).includes(letter)) {
-            lbl.classList.add('is-official-key');
-          }
-        });
-      }
-
-      const mapRow = document.getElementById(`${qId}_row`);
-      if (mapRow) {
-        mapRow.style.backgroundColor = res.isCorrect ? '#F0FDF4' : '#FFF5F5';
-      }
-
-      if (feedbackEl) {
-        feedbackEl.style.display = 'block';
-        let explainHtml = '';
-        if (qMeta.explanation && qMeta.explanation.steps) {
-          explainHtml = `
-            <div class="q-explanation-box">
-              <b style="color:#0369A1; font-size:12.5px; display:block; margin-bottom:3px;">💡 Giải thích chi tiết:</b>
-              ${qMeta.explanation.steps.map(s => `<div style="margin-bottom:2px;">${s}</div>`).join('')}
-            </div>
-          `;
-        }
-        feedbackEl.innerHTML = `
-          <div style="font-weight:900; font-size:13px; color:${res.isCorrect ? '#166534' : '#DC2626'}; margin-bottom:3px;">
-            ${res.feedbackText}
-          </div>
-          ${explainHtml}
-        `;
-      }
-
-      const badgeBtn = document.getElementById(`badge_${qId}`);
-      if (badgeBtn) {
-        badgeBtn.classList.remove('status-correct', 'status-incorrect');
-        badgeBtn.classList.add(res.isCorrect ? 'status-correct' : 'status-incorrect');
-      }
-    });
-
-    const scoreText = document.getElementById('scoreText');
-    const scoreBadge = document.getElementById('scoreBadge');
-    if (scoreText) scoreText.innerText = `${totalScore}/${allQKeys.length}`;
-    if (scoreBadge) scoreBadge.style.display = 'block';
+    const scoreSummary = evalResult
+      ? `${evalResult.score}/${evalResult.total} CÂU ĐÚNG${evalResult.bandScore ? ` (Band ước tính: ${evalResult.bandScore})` : ''}`
+      : (document.getElementById('scoreText')?.innerText || '');
 
     const questionBox = document.getElementById('questionBox');
-    if (questionBox && !document.getElementById('submitSuccessBanner')) {
-      const banner = document.createElement('div');
-      banner.id = 'submitSuccessBanner';
-      banner.style.cssText = 'background:#F0FDF4; border:2px solid #86EFAC; border-bottom:4px solid #22C55E; border-radius:14px; padding:14px 18px; margin-bottom:18px; color:#166534; font-size:14px; font-weight:800;';
+    if (questionBox) {
+      let banner = document.getElementById('submitSuccessBanner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'submitSuccessBanner';
+        banner.style.cssText = 'background:#F0FDF4; border:2px solid #86EFAC; border-bottom:4px solid #22C55E; border-radius:14px; padding:14px 18px; margin-bottom:18px; color:#166534; font-size:14px; font-weight:800;';
+        questionBox.insertBefore(banner, questionBox.firstChild);
+        questionBox.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       banner.innerHTML = `
-        <div style="font-size:16px; margin-bottom:4px;">🎉 ĐÃ CHẤM XONG! KẾT QUẢ ĐẠT ĐƯỢC: ${totalScore}/${allQKeys.length} CÂU ĐÚNG</div>
+        <div style="font-size:16px; margin-bottom:4px;">🎉 ĐÃ CHẤM XONG! KẾT QUẢ: ${scoreSummary}</div>
         <span>Transcript đối chiếu đã mở ở cột bên trái. Em có thể giữ chuột vào thanh ◄► để kéo rộng màn hình xem lại nhé!</span>
       `;
-      questionBox.insertBefore(banner, questionBox.firstChild);
-      questionBox.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -1179,9 +1029,44 @@
   import { initListeningApp } from './js-l/app-l.js';
   import { initListeningNavigation } from './js-l/listening-nav.js';
   import { showToast } from '../js/shared/ui-toast.js';
+  import { stateManager } from '../js/state.js';
+  import {
+    deriveCompleteAnswers,
+    evaluateTestAnswers,
+    calculateListeningBandScore
+  } from '../js/shared/ielts-grading.js';
 
   const params = new URLSearchParams(window.location.search);
   let testId = params.get('test');
+
+  function escapeHtmlL(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function fetchListeningPartJson(targetTestId) {
+    const raw = String(targetTestId || '').replace(/\.json$/i, '');
+    const fileName = raw.includes('/') ? raw.split('/').pop() : raw;
+    const folderName = fileName.replace(/-p\d+.*$/i, '');
+    const urlsToTry = [
+      `data-l/${folderName}/${fileName}.json`,
+      `data-l/${fileName}.json`,
+      `${fileName}.json`,
+      `data-l/${raw}.json`,
+      `${raw}.json`,
+      `../data/${folderName}/${fileName}.json`
+    ];
+    for (const url of urlsToTry) {
+      try {
+        const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) return await res.json();
+      } catch (e) {}
+    }
+    return null;
+  }
 
   if (!testId) {
     showToast("⚠️ Không tìm thấy mã đề thi!");
@@ -1193,32 +1078,16 @@
       const folderName = fileName.replace(/-p\d+.*$/i, '');
 
       window.CURRENT_BASE_TEST = folderName;
-      const isPart4 = fileName.toLowerCase().endsWith('-p4') || fileName.toLowerCase().includes('-p4');
+      const matchPartNum = fileName.match(/-p(\d+)/i);
+      const currentPartNum = matchPartNum ? parseInt(matchPartNum[1], 10) : 1;
+      const isPart4 = currentPartNum === 4;
 
-      const urlsToTry = [
-        `data-l/${folderName}/${fileName}.json`,
-        `data-l/${fileName}.json`,
-        `${fileName}.json`,
-        `data-l/${raw}.json`,
-        `${raw}.json`,
-        `../data/${folderName}/${fileName}.json`
-      ];
-
-      let data = null;
-      for (const url of urlsToTry) {
-        try {
-          const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
-          if (res.ok) {
-            data = await res.json();
-            break;
-          }
-        } catch (e) {}
-      }
+      const data = await fetchListeningPartJson(testId);
 
       if (!data) {
         document.getElementById('mainContainer').innerHTML = `
           <div style="padding: 40px; text-align: center; width: 100%; background:#FFFFFF; border-radius:20px; border:2px solid var(--border-color);">
-            <h3 style="color: #DC2626; font-size:18px;">❌ Không tìm thấy file đề: <code>${fileName}.json</code></h3>
+            <h3 style="color: #DC2626; font-size:18px;">❌ Không tìm thấy file đề: <code>${escapeHtmlL(fileName)}.json</code></h3>
             <p style="color: var(--text-muted); font-size:14px;">Hãy kiểm tra lại xem file đã được đặt vào thư mục <code>listening/data-l/</code> chưa.</p>
             <a href="listening.html" style="color:#0284C7; font-weight:800;">← Quay về danh mục nghe</a>
           </div>
@@ -1256,21 +1125,226 @@
         title: data.title, 
         questions: data.questions || {},
         groups: data.groups || [],
-        answers: data.answers || (data.questions ? Object.fromEntries(Object.entries(data.questions).map(([k, v]) => [k, v.finalAnswer])) : {})
+        answers: deriveCompleteAnswers(data)
       };
 
+      // Khởi tạo thanh điều hướng đáy TRƯỚC initListeningApp để khi restore trạng thái đã nộp, badge ở đáy được tô màu chuẩn 100%
+      initListeningNavigation();
       await initListeningApp();
       window.restoreSavedUserData();
       if (window.restoreAllChooseTwoVisuals) window.restoreAllChooseTwoVisuals();
       setupAiObserver();
 
-      const realCheckAnswers = window.checkAnswers;
-      window.checkAnswers = function() {
-        if (typeof realCheckAnswers === 'function') realCheckAnswers();
-        if (window.enableSplitViewAfterSubmit) window.enableSplitViewAfterSubmit();
+      // ĐỊNH NGHĨA HÀM NỘP TỔNG CẢ 4 PARTS (40 CÂU) + BAND SCORE CHÍNH XÁC
+      window.submitFullListeningTest = async function() {
+        const nameInput = document.getElementById('studentNameInput');
+        const emailInput = document.getElementById('studentEmailInput');
+        const studentName = nameInput ? nameInput.value.trim() : '';
+        const studentEmail = emailInput ? emailInput.value.trim().toLowerCase() : '';
+
+        if (!studentName || !studentEmail) {
+          showToast('⚠️ Vui lòng điền Họ tên và Email trước khi nộp tổng!');
+          return;
+        }
+
+        stateManager.saveUser(studentName, studentEmail);
+        if (window.collectAndSaveListeningState) window.collectAndSaveListeningState();
+        if (window.listeningTimer) window.listeningTimer.stop();
+
+        const fullModal = document.getElementById('fullScoreModal');
+        const fullModalBody = document.getElementById('fullScoreModalBody');
+        if (fullModal && fullModalBody) {
+          fullModalBody.innerHTML = `<div style="text-align:center; padding:30px; font-weight:800; color:#4F46E5;">⏳ Đang tổng hợp và chấm điểm cả 4 Parts (40 câu)...</div>`;
+          fullModal.classList.add('is-active');
+        }
+
+        // Chấm & khóa Part hiện tại ngay trên giao diện
+        let currentEval = null;
+        if (window.listeningEvaluator) {
+          currentEval = window.listeningEvaluator.evaluate();
+          document.body.classList.add('submitted-mode');
+          const curScoreStr = `${currentEval.score}/${currentEval.total} • Band ${currentEval.bandScore}`;
+          const scoreBadge = document.getElementById('scoreBadge');
+          const scoreText = document.getElementById('scoreText');
+          if (scoreBadge) scoreBadge.style.display = 'block';
+          if (scoreText) scoreText.innerText = curScoreStr;
+          if (window.enableSplitViewAfterSubmit) window.enableSplitViewAfterSubmit(currentEval);
+          if (window.collectAndSaveListeningState) window.collectAndSaveListeningState(true, curScoreStr);
+          window.listeningEvaluator.renderPostSubmissionControls();
+        }
+
+        let baseAnswers = {};
+        try {
+          baseAnswers = JSON.parse(localStorage.getItem(`ielts_ans_${folderName}`) || '{}');
+        } catch (e) {}
+
+        const partSummaries = [];
+        let grandCorrect = 0;
+        let grandTotal = 0;
+        const allDetailLines = [];
+
+        for (let p = 1; p <= 4; p++) {
+          const siblingHref = p === currentPartNum
+            ? window.location.href
+            : window.location.href.replace(new RegExp(`-p${currentPartNum}`, 'i'), `-p${p}`);
+          let siblingTestId = testId;
+          try {
+            siblingTestId = new URL(siblingHref, window.location.origin).searchParams.get('test') || testId;
+          } catch (e) {}
+
+          const pData = p === currentPartNum ? data : await fetchListeningPartJson(siblingTestId);
+          if (!pData) continue;
+
+          const stateKey = 'ielts_state_' + siblingTestId.replace(/\.json$/i, '');
+          let savedP = null;
+          try {
+            const rawS = localStorage.getItem(stateKey);
+            if (rawS) savedP = JSON.parse(rawS);
+          } catch (e) {}
+
+          let evalRes;
+          if (p === currentPartNum && currentEval) {
+            evalRes = {
+              results: currentEval.evalMap,
+              score: currentEval.score,
+              total: currentEval.total,
+              qKeys: Object.keys(currentEval.evalMap || {})
+            };
+          } else {
+            evalRes = evaluateTestAnswers(pData, (qKey) => {
+              const rVal = savedP?.radios?.[qKey];
+              const sVal = savedP?.selects?.[`${qKey}_select`];
+              const dVal = savedP?.dropzones?.[qKey];
+              const iVal = savedP?.inputs?.[`${qKey}_input_mirror`] ?? savedP?.inputs?.[`${qKey}_input`];
+              const bVal = baseAnswers[qKey];
+              let userVal = '';
+              let isChoice = false;
+              if (rVal !== undefined && rVal !== '') { userVal = String(rVal).trim(); isChoice = true; }
+              else if (sVal !== undefined && sVal !== '') { userVal = String(sVal).trim(); isChoice = true; }
+              else if (dVal !== undefined && dVal !== '') { userVal = String(dVal).trim(); isChoice = true; }
+              else if (iVal !== undefined && iVal !== '') { userVal = String(iVal).trim(); }
+              else if (bVal !== undefined && bVal !== '') { userVal = String(bVal).trim(); }
+              return { userVal, isChoice };
+            });
+
+            if (savedP && !savedP.isSubmitted) {
+              try {
+                savedP.isSubmitted = true;
+                savedP.scoreText = `${evalRes.score}/${evalRes.total} • Band ${calculateListeningBandScore(evalRes.score, evalRes.total)}`;
+                localStorage.setItem(stateKey, JSON.stringify(savedP));
+              } catch (e) {}
+            }
+          }
+
+          grandCorrect += evalRes.score;
+          grandTotal += evalRes.total;
+          partSummaries.push({
+            partNum: p,
+            href: siblingHref,
+            score: evalRes.score,
+            total: evalRes.total,
+            qKeys: evalRes.qKeys,
+            results: evalRes.results
+          });
+          allDetailLines.push(`--- PART ${p} (${evalRes.score}/${evalRes.total}) ---`);
+          evalRes.qKeys.forEach(k => {
+            const r = evalRes.results[k];
+            allDetailLines.push(`${k.toUpperCase()}: ${r?.userVal || 'Trống'} (${r?.isCorrect ? 'ĐÚNG' : 'SAI'})`);
+          });
+        }
+
+        const overallBand = calculateListeningBandScore(grandCorrect, grandTotal || 40);
+        const overallPct = grandTotal > 0 ? Math.round((grandCorrect / grandTotal) * 100) : 0;
+        const timeSpent = document.getElementById('timerDisplay')?.innerText || '00:00';
+        const baseTitle = (data.title || 'IELTS Listening Full Test').replace(/\s*[-–—]\s*Part\s*\d+.*$/i, '').trim() + ' (Full 4 Parts)';
+
+        if (window.listeningEvaluator) {
+          await window.listeningEvaluator.submitFullTestToCloud(
+            {
+              testTitle: baseTitle,
+              totalScore: grandCorrect,
+              totalQuestions: grandTotal,
+              bandScore: overallBand,
+              details: allDetailLines.join('\n')
+            },
+            studentName,
+            studentEmail,
+            timeSpent
+          );
+        }
+
+        if (fullModal && fullModalBody) {
+          const cardsHtml = partSummaries.map(ps => {
+            const psPct = ps.total > 0 ? Math.round((ps.score / ps.total) * 100) : 0;
+            const isCur = ps.partNum === currentPartNum;
+            return `
+              <div style="flex:1; min-width:120px; background:${isCur ? '#F0F9FF' : '#FAF7F2'}; border:2px solid ${isCur ? '#7DD3FC' : 'var(--border-color)'}; border-radius:14px; padding:10px; text-align:center;">
+                <div style="font-size:12px; font-weight:900; color:#0284C7;">PART ${ps.partNum}</div>
+                <div style="font-size:19px; font-weight:900; color:#1E293B; margin:4px 0;">${ps.score} / ${ps.total}</div>
+                <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">${psPct}%</div>
+                ${isCur
+                  ? `<span style="font-size:11px; font-weight:800; color:#16A34A;">Đang xem</span>`
+                  : `<button type="button" onclick="window.location.href='${ps.href}'" style="background:#FFFFFF; color:#0284C7; border:1.5px solid #BAE6FD; border-radius:8px; padding:3px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">Xem lại →</button>`
+                }
+              </div>
+            `;
+          }).join('');
+
+          let allRowsHtml = '';
+          partSummaries.forEach(ps => {
+            allRowsHtml += `
+              <tr style="background:#F1F5F9;">
+                <td colspan="4" style="padding:7px 12px; font-weight:900; font-size:12.5px; color:#334155;">
+                  Part ${ps.partNum} — Đúng ${ps.score}/${ps.total} câu
+                </td>
+              </tr>
+            `;
+            ps.qKeys.forEach(k => {
+              const num = k.replace(/^[a-zA-Z]+/, '');
+              const r = ps.results[k] || {};
+              const ok = !!r.isCorrect;
+              allRowsHtml += `
+                <tr style="background:${ok ? '#F0FDF4' : '#FFF5F5'}; border-bottom:1px solid var(--border-color);">
+                  <td style="padding:8px; text-align:center; font-weight:800;">${num}</td>
+                  <td style="padding:8px; font-weight:700; color:${ok ? '#166534' : '#991B1B'};">${r.userVal ? escapeHtmlL(r.userVal) : '—'}</td>
+                  <td style="padding:8px; font-weight:800; color:#166534;">${escapeHtmlL(r.expStr || '')}</td>
+                  <td style="padding:8px; text-align:center; font-weight:900; color:${ok ? '#16A34A' : '#DC2626'};">${ok ? '✓' : '✗'}</td>
+                </tr>
+              `;
+            });
+          });
+
+          fullModalBody.innerHTML = `
+            <div style="text-align:center; margin-bottom:14px;">
+              <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom:12px;">
+                <div style="background:linear-gradient(135deg,#FEF3C7,#FDE68A); border:2px solid #F59E0B; padding:10px 22px; border-radius:16px;">
+                  <div style="font-size:11.5px; font-weight:900; color:#92400E;">LISTENING BAND SCORE</div>
+                  <div style="font-size:30px; font-weight:900; color:#B45309; line-height:1.1;">${overallBand}</div>
+                </div>
+                <div style="background:#F0FDF4; border:2px solid #86EFAC; padding:10px 22px; border-radius:16px;">
+                  <div style="font-size:11.5px; font-weight:900; color:#166534;">TỔNG SỐ CÂU ĐÚNG</div>
+                  <div style="font-size:28px; font-weight:900; color:#15803D; line-height:1.1;">${grandCorrect} / ${grandTotal} <span style="font-size:14px;">(${overallPct}%)</span></div>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">${cardsHtml}</div>
+            </div>
+            <div style="max-height:42vh; overflow-y:auto; border:2px solid var(--border-color); border-radius:14px;">
+              <table style="width:100%; border-collapse:collapse; font-size:13.5px;">
+                <thead>
+                  <tr style="background:#FAF7F2; border-bottom:2px solid var(--border-color);">
+                    <th style="padding:8px; text-align:center; width:46px;">#</th>
+                    <th style="padding:8px; text-align:left;">Đáp án của em</th>
+                    <th style="padding:8px; text-align:left;">Đáp án chuẩn</th>
+                    <th style="padding:8px; text-align:center; width:46px;">KQ</th>
+                  </tr>
+                </thead>
+                <tbody>${allRowsHtml}</tbody>
+              </table>
+            </div>
+          `;
+          fullModal.classList.add('is-active');
+        }
       };
-      
-      initListeningNavigation();
     }
 
     loadTest();

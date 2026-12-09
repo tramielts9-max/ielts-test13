@@ -1,26 +1,9 @@
 /**
  * listening/js-l/listening-nav.js - Thanh điều hướng đáy & Modal Answer Sheet IELTS Listening
  */
+import { calculateListeningBandScore } from '../../js/shared/ielts-grading.js';
 
-export function calculateListeningBandScore(score, total = 40) {
-  const scaledScore = total <= 10 ? Math.round((score / total) * 40) : score;
-
-  if (scaledScore >= 39) return "9.0";
-  if (scaledScore >= 37) return "8.5";
-  if (scaledScore >= 35) return "8.0";
-  if (scaledScore >= 32) return "7.5";
-  if (scaledScore >= 30) return "7.0";
-  if (scaledScore >= 26) return "6.5";
-  if (scaledScore >= 23) return "6.0";
-  if (scaledScore >= 18) return "5.5";
-  if (scaledScore >= 16) return "5.0";
-  if (scaledScore >= 13) return "4.5";
-  if (scaledScore >= 10) return "4.0";
-  if (scaledScore >= 8)  return "3.5";
-  if (scaledScore >= 6)  return "3.0";
-  if (scaledScore >= 4)  return "2.5";
-  return "1.0";
-}
+export { calculateListeningBandScore };
 
 export function initListeningNavigation() {
   if (document.getElementById('listeningBottomBar')) return;
@@ -53,7 +36,7 @@ export function initListeningNavigation() {
     } else {
       const targetUrl = window.location.href.replace(new RegExp(`-p${currentPartNum}`, 'i'), `-p${p}`);
       partsHtml += `
-        <div class="part-nav-group inactive-part" onclick="window.location.href='${targetUrl}'">
+        <div class="part-nav-group inactive-part" onclick="if(window.collectAndSaveListeningState) window.collectAndSaveListeningState(); window.location.href='${targetUrl}'">
           <b>Part ${p}:</b> <i>10 questions</i>
         </div>
       `;
@@ -70,12 +53,15 @@ export function initListeningNavigation() {
       ${partsHtml}
     </div>
 
-    <div style="display: flex; align-items: center; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 8px;">
       <button type="button" class="btn-sheet-toggle" id="btnOpenSheet" title="Xem bảng đáp án">
         📋 Answer Sheet
       </button>
       <button type="button" class="btn-submit-bar" id="btnBottomSubmit">
-        Nộp bài ✈
+        Nộp Part này
+      </button>
+      <button type="button" class="btn-full-submit-bar" id="btnFullSubmitListening" title="Chấm tổng hợp cả 4 Parts (40 câu) và quy đổi IELTS Band Score" style="background:linear-gradient(135deg,#4F46E5 0%,#3730A3 100%); color:#fff; border:none; border-bottom:4px solid #1E1B4B; padding:8px 14px; border-radius:12px; font-weight:900; font-size:13px; cursor:pointer; white-space:nowrap;">
+        Nộp tổng 4 Parts →
       </button>
     </div>
   `;
@@ -86,8 +72,8 @@ export function initListeningNavigation() {
   modalWrapper.id = 'lisModalBackdrop';
   modalWrapper.className = 'modal-backdrop';
   modalWrapper.innerHTML = `
-    <div class="modal-content-card">
-      <button type="button" class="modal-close-btn" id="btnCloseModal">✕</button>
+    <div class="modal-content-card" style="background:#FFFFFF; width:100%; max-width:660px; max-height:88vh; border-radius:22px; border:2.5px solid var(--border-color); border-bottom:6px solid var(--border-shadow); padding:24px; position:relative; overflow-y:auto;">
+      <button type="button" class="modal-close-btn" id="btnCloseModal" style="position:absolute; top:14px; right:18px; background:transparent; border:none; font-size:22px; cursor:pointer; color:var(--text-muted); font-weight:900;">✕</button>
       <div id="modalDynamicBody"></div>
     </div>
   `;
@@ -98,11 +84,11 @@ export function initListeningNavigation() {
     if (index < 0 || index >= qKeys.length) return;
     activeQIndex = index;
     const targetId = qKeys[index];
-    const el = document.getElementById(targetId) || document.getElementById(`${targetId}_input_mirror`) || document.getElementById(`${targetId}_input`);
+    const el = document.getElementById(targetId) || document.getElementById(`${targetId}_card`) || document.getElementById(`${targetId}_row`) || document.getElementById(`${targetId}_input_mirror`) || document.getElementById(`${targetId}_input`);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const inputEl = document.getElementById(`${targetId}_input_mirror`) || document.getElementById(`${targetId}_input`);
-      if (inputEl) setTimeout(() => inputEl.focus(), 300);
+      if (inputEl && inputEl.type !== 'hidden') setTimeout(() => inputEl.focus(), 300);
     }
   }
 
@@ -127,6 +113,10 @@ export function initListeningNavigation() {
   document.getElementById('btnBottomSubmit')?.addEventListener('click', () => {
     if (window.checkAnswers) window.checkAnswers();
   });
+
+  document.getElementById('btnFullSubmitListening')?.addEventListener('click', () => {
+    if (window.submitFullListeningTest) window.submitFullListeningTest();
+  });
 }
 
 function openAnswerSheetModal(qKeys) {
@@ -140,7 +130,11 @@ function openAnswerSheetModal(qKeys) {
     const textInput = document.getElementById(`${k}_input_mirror`) || document.getElementById(`${k}_input`);
     const radio = document.querySelector(`input[name="${k}"]:checked`);
     const select = document.getElementById(`${k}_select`);
-    const val = textInput ? textInput.value.trim() : (radio ? radio.value : (select ? select.value : ''));
+    const dropzone = document.getElementById(`dropzone_${k}`);
+    const val = radio ? radio.value.trim()
+      : (select && select.value ? select.value.trim()
+      : (dropzone && dropzone.dataset.answer ? dropzone.dataset.answer.trim()
+      : (textInput ? textInput.value.trim() : '')));
 
     rowsHtml += `
       <tr style="border-bottom: 1px solid #f1f5f9;">

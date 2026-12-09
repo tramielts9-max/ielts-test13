@@ -4,6 +4,7 @@
  */
 
 import { showToast } from '../../js/shared/ui-toast.js';
+import { isGroupChooseTwo } from '../../js/shared/ielts-grading.js';
 
 // 1. CÁC HÀM SOCRATIC GỐC (GIỮ NGUYÊN 100% KHÔNG CẮT BỚT)
 window.toggleSocratic = function(qId) {
@@ -129,6 +130,7 @@ window.saveReadingThought = function(qId, val) {
 // 3. ĐỒNG BỘ ĐÁP ÁN (HỖ TRỢ CẢ SINGLE, MATRIX VÀ CHECKBOX)
 window.syncUserAnswer = function(qId, val) {
   if (val === undefined || val === null) return;
+  if (document.body.classList.contains('submitted-mode')) return;
   var cleanVal = String(val).trim();
 
   var textInputs = document.querySelectorAll(`input[id="${qId}_input"]`);
@@ -151,7 +153,7 @@ window.syncUserAnswer = function(qId, val) {
   });
 
   var badgeBtn = document.getElementById(`badge_${qId}`);
-  if (badgeBtn) {
+  if (badgeBtn && !badgeBtn.classList.contains('status-correct') && !badgeBtn.classList.contains('status-incorrect')) {
     if (cleanVal !== "") badgeBtn.classList.add('status-answered');
     else badgeBtn.classList.remove('status-answered');
   }
@@ -159,6 +161,7 @@ window.syncUserAnswer = function(qId, val) {
 
 // 4. XỬ LÝ CHỌN ĐÚNG 2 ĐÁP ÁN TRONG DẠNG "CHOOSE TWO"
 window.toggleChooseTwoOption = function(groupKey, optKey, maxAllowed = 2) {
+  if (document.body.classList.contains('submitted-mode')) return;
   const container = document.getElementById(`choose_two_${groupKey}`);
   if (!container) return;
 
@@ -245,7 +248,7 @@ export function buildReadingHtml(data) {
     const chooseTwoOptions = (Array.isArray(group.options) && group.options.length >= 4)
       ? group.options
       : ((firstGroupQ && Array.isArray(firstGroupQ.options) && firstGroupQ.options.length >= 4) ? firstGroupQ.options : null);
-    const isChooseTwo = gType.includes('mcq_two') || gType.includes('mcq_multi') || gType.includes('choose_two') || gMeta.includes('choose two') || gMeta.includes('choose 2') || (group.questionIds && group.questionIds.length === 2 && Array.isArray(chooseTwoOptions) && !isMatchingEndings && !isMatchingParagraphs);
+    const isChooseTwo = isGroupChooseTwo(group, data.questions);
 
     if (isMatchingParagraphs) {
       // TỰ ĐỘNG XÁC ĐỊNH CHÍNH XÁC DANH SÁCH ĐOẠN (A ĐẾN G HOẶC H)
@@ -298,6 +301,10 @@ export function buildReadingHtml(data) {
                     <td>
                       <b>${q?.num || qId}.</b> ${q?.text || ''}
                       <button type="button" class="btn-comment-anchor" onclick="window.activateReadingBubble('${qId}')">Ghi chú & AI</button>
+                      <div id="${qId}" style="margin-top:4px;">
+                        <div class="result" id="${qId}_result"></div>
+                        ${renderExplanationHtml(qId, q || {})}
+                      </div>
                     </td>
                     ${paras.map(p => `
                       <td style="text-align:center;">
