@@ -315,7 +315,10 @@
       const assignedUrls = new Set();
       const pendingTasks = [];
       const doneUrls = new Set(
-        (latestAttempts || []).map(a => LiveSessionStore.normalizeUrlForMatch(a.pageUrl || '')).filter(Boolean)
+        (latestAttempts || [])
+          .filter(a => LiveSessionStore.isAttemptInCycle(a, cycle))
+          .map(a => LiveSessionStore.normalizeUrlForMatch(a.pageUrl || ''))
+          .filter(Boolean)
       );
 
       (cycle.homework_schedule || []).forEach((day, dIdx) => {

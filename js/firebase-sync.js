@@ -18,7 +18,8 @@ import {
   query,
   orderBy,
   limit,
-  writeBatch
+  writeBatch,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
@@ -66,11 +67,31 @@ export function toLocalDateKey(input = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+export function parseAttemptEpoch(attempt = {}) {
+  if (attempt?.epochTime && Number(attempt.epochTime) > 1500000000000) {
+    return Number(attempt.epochTime);
+  }
+  const ts = String(attempt?.timestamp || attempt?.date || "").trim();
+  // Định dạng "16:10 - 09/12/2026" hoặc "09/12/2026 16:10" hoặc "09/12/2026"
+  const dmy = ts.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dmy) {
+    const hm = ts.match(/(\d{1,2}):(\d{2})/);
+    const hh = hm ? parseInt(hm[1], 10) : 12;
+    const mm = hm ? parseInt(hm[2], 10) : 0;
+    const d = new Date(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10), hh, mm, 0);
+    if (!Number.isNaN(d.getTime())) return d.getTime();
+  }
+  const iso = Date.parse(ts);
+  if (!Number.isNaN(iso)) return iso;
+  // Fallback từ id dạng attempt_1733731200000
+  const idMatch = String(attempt?.id || "").match(/(\d{13})/);
+  if (idMatch) return Number(idMatch[1]);
+  return 0;
+}
+
 export function extractDateKeyFromAttempt(attempt = {}) {
-  if (attempt.dateKey && /^\d{4}-\d{2}-\d{2}$/.test(attempt.dateKey)) return attempt.dateKey;
-  if (attempt.epochTime) return toLocalDateKey(new Date(Number(attempt.epochTime)));
   const ts = String(attempt.timestamp || attempt.date || "");
-  // Định dạng DD/MM/YYYY
+  // Ưu tiên 1: Chuỗi ngày hiển thị DD/MM/YYYY hoặc YYYY-MM-DD
   const dmy = ts.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (dmy) {
     return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
@@ -79,7 +100,10 @@ export function extractDateKeyFromAttempt(attempt = {}) {
   if (ymd) {
     return `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
   }
-  return toLocalDateKey(new Date());
+  if (attempt.dateKey && /^\d{4}-\d{2}-\d{2}$/.test(attempt.dateKey)) return attempt.dateKey;
+  const ep = parseAttemptEpoch(attempt);
+  if (ep > 0) return toLocalDateKey(new Date(ep));
+  return "";
 }
 
 /**
@@ -92,6 +116,7 @@ function sanitizeForFirestore(obj) {
 export const FirebaseSync = {
   cleanEmail: cleanStudentEmail,
   toLocalDateKey,
+  parseAttemptEpoch,
   extractDateKeyFromAttempt,
 
   notifyLocalTabs(type, email, payload = null) {
@@ -177,15 +202,19 @@ export const FirebaseSync = {
     if (!db || !clean || clean === "guest") return false;
     try {
       const attId = String(attemptData?.id || `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
-      const dateKey = extractDateKeyFromAttempt(attemptData);
-      const record = sanitizeForFirestore({
-        ...attemptData,
-        id: attId,
-        studentEmail: clean,
-        dateKey,
-        epochTime: Number(attemptData?.epochTime || Date.now()),
-        syncedAt: new Date().toISOString()
-      });
+      const ep = parseAttemptEpoch(attemptData) || Date.now();
+      const dateKey = extractDateKeyFromAttempt({ ...attemptData, epochTime: ep }) || toLocalDateKey(new Date(ep));
+      const record = {
+        ...sanitizeForFirestore({
+          ...attemptData,
+          id: attId,
+          studentEmail: clean,
+          dateKey,
+          epochTime: ep,
+          syncedAt: new Date().toISOString()
+        }),
+        serverTime: serverTimestamp()
+      };
       await setDoc(doc(db, "students", clean, "attempts", attId), record, { merge: true });
       this.notifyLocalTabs("attempt_saved", clean, record);
       return true;
@@ -286,7 +315,8 @@ export const FirebaseSync = {
         const batch = writeBatch(db);
         chunk.forEach((att, idx) => {
           const attId = String(att?.id || `drive_${Date.now()}_${idx}`);
-          const dateKey = extractDateKeyFromAttempt(att);
+          const ep = parseAttemptEpoch(att) || (Date.now() - 86400000 - idx * 1000);
+          const dateKey = extractDateKeyFromAttempt(att) || toLocalDateKey(new Date(ep));
           const attRef = doc(db, "students", clean, "attempts", attId);
           batch.set(
             attRef,
@@ -295,7 +325,7 @@ export const FirebaseSync = {
               id: attId,
               studentEmail: clean,
               dateKey,
-              epochTime: Number(att?.epochTime || Date.now() - idx * 1000),
+              epochTime: ep,
               migratedFromDrive: true
             }),
             { merge: true }

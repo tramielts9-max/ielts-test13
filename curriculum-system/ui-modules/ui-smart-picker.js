@@ -34,9 +34,40 @@ export class UISmartPicker {
     this.zaloPasteOpen = false;
     this.zaloTranscript = '';
     this.zaloDraftCycle = null;
+    this.zaloAssignedAtLocal = '';
     this.isZaloParsing = false;
     this.draftTarget = null;
     this.injectModalToDOM();
+    this.startLiveClock();
+  }
+
+  getDefaultLocalDateTimeStr(d = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  formatLiveClockNow(d = new Date()) {
+    const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+    const pad = (n) => String(n).padStart(2, '0');
+    return `🕒 ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} • ${days[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  startLiveClock() {
+    if (typeof window === 'undefined' || this._clockTimer) return;
+    this._clockTimer = setInterval(() => {
+      const text = this.formatLiveClockNow(new Date());
+      document.querySelectorAll('.cs-live-clock-text').forEach((el) => {
+        el.innerText = text;
+      });
+    }, 1000);
+  }
+
+  renderLiveClockPillHtml() {
+    return `
+      <span class="cs-live-clock-text" style="display:inline-flex; align-items:center; gap:5px; background:#0F172A; color:#F8FAFC; font-family:monospace, system-ui; font-size:12px; font-weight:800; padding:5px 11px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.25); letter-spacing:0.2px;">
+        ${this.formatLiveClockNow(new Date())}
+      </span>
+    `;
   }
 
   isGuideHidden() {
@@ -59,44 +90,25 @@ export class UISmartPicker {
   renderStudentGuideHtml() {
     if (this.isGuideHidden()) return '';
     return `
-      <div style="background:#EFF6FF; border:2px solid #93C5FD; border-radius:16px; padding:14px 16px; margin-bottom:16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <div style="font-size:14.5px; font-weight:900; color:#1E40AF;">
-            📖 HƯỚNG DẪN QUY TRÌNH LÀM BÀI TỪNG BƯỚC (DÀNH CHO HỌC SINH)
-          </div>
-          <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide(true)" style="background:#FFFFFF; color:#475569; border:1.5px solid #CBD5E1; padding:4px 10px; border-radius:8px; font-weight:800; font-size:11.5px; cursor:pointer;">
-            ✕ Đã hiểu, tắt hướng dẫn
-          </button>
+      <div style="background:#EFF6FF; border:1.5px solid #93C5FD; border-radius:14px; padding:10px 14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <div style="font-size:13px; font-weight:900; color:#1E40AF;">📖 HƯỚNG DẪN NHANH (3 BƯỚC)</div>
+          <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide(true)" style="background:#FFFFFF; color:#475569; border:1px solid #CBD5E1; padding:3px 9px; border-radius:7px; font-weight:800; font-size:11px; cursor:pointer;">✕ Tắt hướng dẫn</button>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
-          <div style="background:#FFFFFF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
-            <div style="font-size:12px; font-weight:900; color:#0284C7; margin-bottom:4px;">BƯỚC 1: DÁN LỜI DẶN ZALO</div>
-            <div style="font-size:12.5px; color:#334155; font-weight:600; line-height:1.45;">
-              Bấm <b>📥 Dán lời dặn Zalo</b> &rarr; copy tin nhắn dặn bài của Thầy/Cô dán vào &rarr; bấm <b>⚡ AI Bóc Tách</b>.
-            </div>
-          </div>
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12.5px; font-weight:700; color:#1E293B; margin-bottom:8px;">
+          <span style="background:#FFFFFF; border:1px solid #BFDBFE; padding:4px 9px; border-radius:8px;"><b>1️⃣</b> Bấm <b>📥 Dán lời dặn Zalo</b> + chọn đúng <b>🕒 Giờ thầy nhắn</b></span>
+          <span style="color:#0284C7; font-weight:900;">&rarr;</span>
+          <span style="background:#FFFFFF; border:1px solid #BFDBFE; padding:4px 9px; border-radius:8px;"><b>2️⃣</b> Sửa ngày / bấm <b>🎯 Chọn bài</b> rồi <b>Lưu</b></span>
+          <span style="color:#0284C7; font-weight:900;">&rarr;</span>
+          <span style="background:#FFFFFF; border:1px solid #BFDBFE; padding:4px 9px; border-radius:8px;"><b>3️⃣</b> Làm bài (nộp xong máy tự tick <b>✓</b>)</span>
+        </div>
 
-          <div style="background:#FFFFFF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
-            <div style="font-size:12px; font-weight:900; color:#7C3AED; margin-bottom:4px;">BƯỚC 2: CHỈNH SỬA & LƯU</div>
-            <div style="font-size:12.5px; color:#334155; font-weight:600; line-height:1.45;">
-              Ở <b>Bảng Xem Trước</b>, chỉnh lại ngày, kỹ năng hoặc bấm <b>🎯 Chọn bài</b> cho khớp &rarr; bấm <b>🚀 Lưu Ra Màn Hình Chính</b>.
-            </div>
-          </div>
-
-          <div style="background:#FFFFFF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
-            <div style="font-size:12px; font-weight:900; color:#15803D; margin-bottom:4px;">BƯỚC 3: LÀM BÀI TỰ ĐỘNG TICK</div>
-            <div style="font-size:12.5px; color:#334155; font-weight:600; line-height:1.45;">
-              Bấm <b>🚀 Vào làm bài</b> trên thẻ (hoặc tự ra ngoài làm đúng bài đó). Nộp xong máy tự tick xanh <b>✓</b> và lưu vào <b>Kho Lịch Sử</b>.
-            </div>
-          </div>
-
-          <div style="background:#FFFFFF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
-            <div style="font-size:12px; font-weight:900; color:#DC2626; margin-bottom:4px;">BƯỚC 4: LÀM BÙ & KHÔI PHỤC</div>
-            <div style="font-size:12.5px; color:#334155; font-weight:600; line-height:1.45;">
-              Qua ngày mới bài chưa làm sẽ hiện <b>🔴 Làm bù</b>. Nếu lỡ bấm <b>🗑️ Xóa ngày</b>, bấm <b>♻️ Khôi phục</b> ở trên để bật lại (không mất điểm).
-            </div>
-          </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:11.5px; font-weight:800;">
+          <span style="background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:6px;">🟢 Xanh: Đã xong (sau giờ giao)</span>
+          <span style="background:#FEF3C7; color:#B45309; padding:2px 8px; border-radius:6px;">🟡 Vàng: Chưa chọn bài</span>
+          <span style="background:#FEE2E2; color:#DC2626; padding:2px 8px; border-radius:6px;">🔴 Đỏ: Quá hạn cần làm bù</span>
+          <span style="background:#E0F2FE; color:#0369A1; padding:2px 8px; border-radius:6px;">♻️ Lỡ xóa ngày? Bấm Khôi phục (không mất điểm)</span>
         </div>
       </div>
     `;
@@ -583,11 +595,26 @@ export class UISmartPicker {
   confirmStudentZaloCycle() {
     if (!this.zaloDraftCycle) return;
     const email = this.context.getActiveWorkingEmail();
-    this.context.appendLiveSessionCycle(email, this.zaloDraftCycle);
+    const timeVal = document.getElementById('studentZaloAssignedAtInput')?.value || this.zaloAssignedAtLocal;
+    let assignedAtIso = new Date().toISOString();
+    let assignedAtEpoch = Date.now();
+    if (timeVal) {
+      const parsed = new Date(timeVal);
+      if (!Number.isNaN(parsed.getTime())) {
+        assignedAtIso = parsed.toISOString();
+        assignedAtEpoch = parsed.getTime();
+      }
+    }
+    this.context.appendLiveSessionCycle(email, {
+      ...this.zaloDraftCycle,
+      assignedAt: assignedAtIso,
+      assignedAtEpoch
+    });
     this.zaloDraftCycle = null;
     this.zaloTranscript = '';
+    this.zaloAssignedAtLocal = '';
     this.zaloPasteOpen = false;
-    showToast('✅ Đã tạo chu kỳ bài tập mới từ Zalo! Hãy bấm "🎯 Chọn bài ngay" ở các thẻ chờ nhé!');
+    showToast('✅ Đã tạo chu kỳ bài tập mới từ Zalo! Các bài làm sau mốc giờ thầy nhắn sẽ tự động tick xanh!');
     this.context.render();
   }
 
@@ -786,16 +813,23 @@ export class UISmartPicker {
   }
 
   renderStudentZaloBoxHtml(hasCycle = true) {
+    const defaultTimeVal = this.zaloAssignedAtLocal || this.getDefaultLocalDateTimeStr(new Date());
     return `
       <div style="background:#F0F9FF; border:2px solid #7DD3FC; border-radius:16px; padding:14px 16px; margin-bottom:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
           <div>
             <b style="font-size:14.5px; color:#0369A1;">📥 NHẬN BÀI TẬP TỪ LỜI DẶN ZALO CỦA THẦY/CÔ</b>
-            <div style="font-size:12px; color:#475569; font-weight:700;">Copy tin nhắn Thầy/Cô dặn trên Zalo rồi dán vào đây, hệ thống sẽ tự tạo các thẻ chờ để bạn tự gắn bài và làm.</div>
+            <div style="font-size:12px; color:#475569; font-weight:700;">Copy tin nhắn Thầy/Cô dặn trên Zalo rồi dán vào đây, chọn đúng giờ thầy nhắn để máy tự động check bài mới.</div>
           </div>
           ${hasCycle ? `
             <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background:#FFFFFF; color:#64748B; border:1.5px solid #CBD5E1; padding:5px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">✕ Đóng</button>
           ` : ''}
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; background:#FFFFFF; border:1.5px solid #BAE6FD; border-radius:10px; padding:7px 10px;">
+          <label for="studentZaloAssignedAtInput" style="font-size:12.5px; font-weight:900; color:#0369A1;">🕒 Thời điểm Thầy/Cô nhắn Zalo:</label>
+          <input type="datetime-local" id="studentZaloAssignedAtInput" value="${defaultTimeVal}" onchange="window.curriculumUI.smartPicker.zaloAssignedAtLocal = this.value" style="border:1.5px solid #7DD3FC; border-radius:8px; padding:4px 8px; font-size:12.5px; font-weight:800; color:#0F172A; background:#F8FAFC;">
+          <span style="font-size:11.5px; color:#64748B; font-weight:700;">(Chỉ tính bài làm từ mốc giờ này trở đi — tránh nhận nhầm bài cũ)</span>
         </div>
 
         <textarea id="studentZaloTranscriptInput" oninput="window.curriculumUI.smartPicker.zaloTranscript = this.value" placeholder="Dán nguyên văn lời dặn trên Zalo vào đây (VD: Tối thứ 2 làm 1 unit từ vựng 3000 từ tiếp theo và bài st-102. Thứ 4 làm 1 đề Reading mới...)" style="width:100%; box-sizing:border-box; min-height:74px; padding:10px 12px; border:2px solid #BAE6FD; border-radius:10px; font-family:inherit; font-size:13px; font-weight:600; outline:none; background:#FFFFFF;">${this.zaloTranscript || ''}</textarea>
@@ -816,9 +850,69 @@ export class UISmartPicker {
   // =========================================================================
   // 5. RENDER CHU KỲ HIỆN TẠI & TOÀN BỘ LỊCH SỬ THỰC CHIẾN
   // =========================================================================
+  resolveCycleTaskCompletion(node, email, cycle, cachedAttempts = null) {
+    const baseComp = this.context.roadmapRenderer?.resolveNodeCompletionInfo(node, email) || { isCompleted: false };
+    const attempts = Array.isArray(cachedAttempts) ? cachedAttempts : this.getStudentAttemptsList(email);
+    const normUrl = LiveSessionStore.normalizeUrlForMatch(node?.url || '');
+    const nodeIdU = String(node?.id || '').toUpperCase().trim();
+
+    const matchingAttempts = attempts.filter(att => {
+      const attUrl = LiveSessionStore.normalizeUrlForMatch(att?.pageUrl || att?.testUrl || '');
+      if (normUrl && attUrl && (attUrl === normUrl || attUrl.endsWith(normUrl) || normUrl.endsWith(attUrl))) {
+        return true;
+      }
+      const attNodeId = String(att?.nodeId || '').toUpperCase().trim();
+      if (nodeIdU && attNodeId && nodeIdU === attNodeId) return true;
+      return false;
+    });
+
+    const cutoff = LiveSessionStore.getCycleCutoffEpoch(cycle);
+    const inCycleAttempts = matchingAttempts.filter(att => {
+      if (!cutoff) return true;
+      return LiveSessionStore.resolveAttemptEpoch(att) >= cutoff;
+    });
+    const oldAttempts = matchingAttempts.filter(att => {
+      if (!cutoff) return false;
+      const ep = LiveSessionStore.resolveAttemptEpoch(att);
+      return ep > 0 && ep < cutoff;
+    });
+
+    if (inCycleAttempts.length > 0) {
+      return {
+        isCompleted: true,
+        latestAttempt: inCycleAttempts[0],
+        firstAttempt: inCycleAttempts[inCycleAttempts.length - 1],
+        previousAttempt: oldAttempts[0] || null
+      };
+    }
+
+    // Nếu không tìm thấy trong list attempts theo URL nhưng baseComp có attempt -> kiểm tra epoch của baseComp
+    if (baseComp?.isCompleted && (baseComp.latestAttempt || baseComp.firstAttempt)) {
+      const att = baseComp.latestAttempt || baseComp.firstAttempt;
+      const ep = LiveSessionStore.resolveAttemptEpoch(att);
+      if (!cutoff || ep >= cutoff) {
+        return { ...baseComp, previousAttempt: null };
+      }
+      return {
+        isCompleted: false,
+        latestAttempt: null,
+        firstAttempt: null,
+        previousAttempt: att
+      };
+    }
+
+    return {
+      isCompleted: false,
+      latestAttempt: null,
+      firstAttempt: null,
+      previousAttempt: oldAttempts[0] || null
+    };
+  }
+
   computeCycleStats(cycle, email) {
     let total = 0;
     let done = 0;
+    const attempts = this.getStudentAttemptsList(email);
     (cycle?.homework_schedule || []).forEach(day => {
       if (day?.isHidden) return;
       (day.tasks || []).forEach(task => {
@@ -826,7 +920,7 @@ export class UISmartPicker {
         if (task.taskType === 'range_group' && Array.isArray(task.items)) {
           let subDone = 0;
           task.items.forEach(sub => {
-            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: sub.nodeId, url: sub.url }, email);
+            const comp = this.resolveCycleTaskCompletion({ id: sub.nodeId, url: sub.url }, email, cycle, attempts);
             if (comp?.isCompleted) subDone++;
           });
           if (task.items.length > 0 && subDone === task.items.length) done++;
@@ -836,7 +930,7 @@ export class UISmartPicker {
           const targetId = task.taskType === 'assigned' ? task.nodeId : task.pickedNodeId;
           const targetUrl = task.taskType === 'assigned' ? task.url : task.pickedUrl;
           if (targetId || targetUrl) {
-            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: targetId, url: targetUrl }, email);
+            const comp = this.resolveCycleTaskCompletion({ id: targetId, url: targetUrl }, email, cycle, attempts);
             if (comp?.isCompleted) done++;
           }
         }
@@ -884,6 +978,7 @@ export class UISmartPicker {
     const todayKey = LiveSessionStore.getTodayDateKey();
     const resolveUrl = (u) => (!u ? '#' : (u.startsWith('http') || u.startsWith('../')) ? u : urlPrefix + u);
     const pendingList = [];
+    const attempts = this.getStudentAttemptsList(email);
 
     (cycle?.homework_schedule || []).forEach((day, dIdx) => {
       if (day?.isHidden) return;
@@ -891,7 +986,7 @@ export class UISmartPicker {
       (day.tasks || []).forEach(task => {
         if (task.taskType === 'range_group' && Array.isArray(task.items)) {
           task.items.forEach(sub => {
-            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: sub.nodeId, url: sub.url }, email);
+            const comp = this.resolveCycleTaskCompletion({ id: sub.nodeId, url: sub.url }, email, cycle, attempts);
             if (!comp?.isCompleted) {
               pendingList.push({ dayLabel: day.dayLabel, title: sub.title || task.label, url: sub.url, isOverdue, skill: task.skill });
             }
@@ -905,7 +1000,7 @@ export class UISmartPicker {
           const targetUrl = task.taskType === 'assigned' ? task.url : task.pickedUrl;
           const displayTitle = task.taskType === 'assigned' ? task.label : (task.pickedTitle || task.label);
           const comp = (targetId || targetUrl)
-            ? this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: targetId, url: targetUrl }, email)
+            ? this.resolveCycleTaskCompletion({ id: targetId, url: targetUrl }, email, cycle, attempts)
             : { isCompleted: false };
           if (!comp?.isCompleted) {
             pendingList.push({ dayLabel: day.dayLabel, title: displayTitle, url: targetUrl, isOverdue, skill: task.skill, taskId: task.taskId, preferredPack: task.preferredPack, rawLabel: task.label });
@@ -967,10 +1062,20 @@ export class UISmartPicker {
     });
 
     const todayAttempts = attempts.filter(a => {
-      const k = a.dateKey || '';
-      if (k === todayKey) return true;
-      if (a.epochTime) {
-        const d = new Date(Number(a.epochTime));
+      const ts = String(a?.timestamp || a?.date || '');
+      const dmy = ts.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (dmy) {
+        const dk = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+        return dk === todayKey;
+      }
+      const ymd = ts.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (ymd) {
+        const dk = `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
+        return dk === todayKey;
+      }
+      const ep = LiveSessionStore.resolveAttemptEpoch(a);
+      if (ep > 0) {
+        const d = new Date(ep);
         const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         return dk === todayKey;
       }
@@ -1248,6 +1353,7 @@ export class UISmartPicker {
     };
 
     const todayKey = LiveSessionStore.getTodayDateKey();
+    const cachedAttempts = this.getStudentAttemptsList(email);
     const allDays = cycle.homework_schedule || [];
     const activeDayIndices = allDays.map((d, idx) => (!d?.isHidden ? idx : -1)).filter(idx => idx !== -1);
     const latestActiveDayIndex = activeDayIndices.length > 0 ? activeDayIndices[activeDayIndices.length - 1] : -1;
@@ -1269,9 +1375,10 @@ export class UISmartPicker {
         if (task.taskType === 'range_group' && Array.isArray(task.items)) {
           let doneSub = 0;
           const subRows = task.items.map(sub => {
-            const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: sub.nodeId, url: sub.url }, email) || { isCompleted: false };
+            const comp = this.resolveCycleTaskCompletion({ id: sub.nodeId, url: sub.url }, email, cycle, cachedAttempts);
             if (comp.isCompleted) doneSub++;
             const scoreStr = comp.latestAttempt?.score || comp.firstAttempt?.score || '';
+            const oldScoreStr = comp.previousAttempt?.score || '';
             const subOverdue = isOverdueDay && !comp.isCompleted;
             return `
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 10px; border-radius:9px; border:1px solid ${comp.isCompleted ? '#86EFAC' : (subOverdue ? '#FCA5A5' : '#E2E8F0')}; background:${comp.isCompleted ? '#F0FDF4' : (subOverdue ? '#FEF2F2' : '#FFFFFF')};">
@@ -1282,6 +1389,7 @@ export class UISmartPicker {
                   <div style="font-size:13px; font-weight:700; color:${comp.isCompleted ? '#166534' : (subOverdue ? '#991B1B' : '#1E293B')}; margin-top:2px;">
                     ${comp.isCompleted ? '✓ ' : ''}${sub.title}${scoreStr ? ` <b style="color:#15803D;">(${scoreStr})</b>` : ''}
                   </div>
+                  ${!comp.isCompleted && comp.previousAttempt ? `<div style="font-size:11px; color:#64748B; font-weight:700; margin-top:2px;">📌 Trước đây từng làm: <b>${oldScoreStr || 'Đã làm'}</b> (${comp.previousAttempt.timestamp || ''}) — Lần này chưa làm lại</div>` : ''}
                 </div>
                 <a href="${resolveUrl(sub.url)}" target="_blank" style="background:${comp.isCompleted ? '#FFFFFF' : (subOverdue ? '#DC2626' : '#8B1518')}; color:${comp.isCompleted ? '#15803D' : '#FFFFFF'}; border:${comp.isCompleted ? '1.5px solid #86EFAC' : 'none'}; text-decoration:none; padding:6px 12px; border-radius:8px; font-weight:800; font-size:12px;">
                   ${comp.isCompleted ? '🔄 Làm lại' : (subOverdue ? '🔴 Làm bù' : '🚀 Làm bài')}
@@ -1356,10 +1464,10 @@ export class UISmartPicker {
         const targetId = task.taskType === 'assigned' ? task.nodeId : task.pickedNodeId;
         const targetUrl = task.taskType === 'assigned' ? task.url : task.pickedUrl;
         const displayTitle = task.taskType === 'assigned' ? task.label : (task.pickedTitle || task.label);
-        const comp = this.context.roadmapRenderer?.resolveNodeCompletionInfo({ id: targetId, url: targetUrl }, email) || { isCompleted: false };
+        const comp = this.resolveCycleTaskCompletion({ id: targetId, url: targetUrl }, email, cycle, cachedAttempts);
         const isDone = !!comp.isCompleted;
         const isTaskOverdue = isOverdueDay && !isDone;
-        const score = comp.latestAttempt?.score || comp.firstAttempt?.score || task.lastScore || '';
+        const score = comp.latestAttempt?.score || comp.firstAttempt?.score || '';
 
         return `
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 14px; border-radius:12px; border:2px solid ${isDone ? '#86EFAC' : (isTaskOverdue ? '#EF4444' : '#CBD5E1')}; background:${isDone ? '#F0FDF4' : (isTaskOverdue ? '#FEF2F2' : '#FFFFFF')};">
@@ -1373,7 +1481,8 @@ export class UISmartPicker {
               <div style="font-size:14.5px; font-weight:800; color:${isDone ? '#166534' : (isTaskOverdue ? '#991B1B' : '#1E293B')}; margin-top:4px;">
                 ${isDone ? '✓ ' : ''}${displayTitle}
               </div>
-              ${isDone ? `<div style="font-size:12px; font-weight:800; color:#15803D; margin-top:2px;">🎯 Điểm: <b>${score || 'Đạt'}</b> (Đã lưu vào Kho Lịch Sử)</div>` : ''}
+              ${isDone ? `<div style="font-size:12px; font-weight:800; color:#15803D; margin-top:2px;">🎯 Điểm: <b>${score || 'Đạt'}</b> (Hoàn thành trong chu kỳ này)</div>` : ''}
+              ${!isDone && comp.previousAttempt ? `<div style="font-size:11.5px; font-weight:700; color:#64748B; margin-top:3px;">📌 Trước đây từng làm: <b>${comp.previousAttempt.score || 'Đã làm'}</b> (${comp.previousAttempt.timestamp || ''}) — Lần này chưa làm lại</div>` : ''}
             </div>
 
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1455,6 +1564,7 @@ export class UISmartPicker {
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span style="background: #FEF08A; color: #854D0E; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">📅 LỊCH BÀI TẬP</span>
             <span style="background: rgba(255,255,255,0.2); color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 20px;">⏰ Hạn chót: ${cycle.nextSessionLabel}</span>
+            ${this.renderLiveClockPillHtml()}
           </div>
           <h3 style="margin: 8px 0 0 0; font-size: 22px; font-weight: 900; color: #FFFFFF;">
             🎯 ${cycle.sessionTitle}
@@ -1546,7 +1656,10 @@ export class UISmartPicker {
           <div style="background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%); border-radius: 18px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 4px 0 #075985; color: white;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
               <div>
-                <span style="background: #FEF08A; color: #854D0E; font-size: 11.5px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">LỘ TRÌNH THỰC CHIẾN THEO BUỔI</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span style="background: #FEF08A; color: #854D0E; font-size: 11.5px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">LỘ TRÌNH THỰC CHIẾN THEO BUỔI</span>
+                  ${this.renderLiveClockPillHtml()}
+                </div>
                 <h3 style="margin: 8px 0 0 0; font-size: 20px; font-weight: 900; color: #FFFFFF;">🎯 Chưa có chu kỳ bài tập mới</h3>
                 <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.95; font-weight: 700;">Dán lời dặn của Thầy/Cô từ Zalo vào ô bên dưới để hệ thống tự tạo các thẻ bài tập cho bạn!</p>
               </div>

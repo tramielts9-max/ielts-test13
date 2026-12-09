@@ -69,10 +69,15 @@ export class LiveSessionStore {
       tasks: (Array.isArray(day?.tasks) ? day.tasks : []).map((t, tIdx) => this.normalizeTaskItem(t, cycleNumber, dIdx, tIdx))
     }));
 
+    const assignedAtIso = cycleInput.assignedAt || nowIso;
+    const assignedAtEpoch = Number(cycleInput.assignedAtEpoch) || Date.parse(assignedAtIso) || Date.now();
+
     const newCycle = {
       cycleId: cycleInput.cycleId || `CYCLE_${Date.now()}_${cycleNumber}`,
       cycleNumber,
       createdAt: nowIso,
+      assignedAt: assignedAtIso,
+      assignedAtEpoch,
       sessionTitle: String(cycleInput.sessionTitle || `Buổi học #${cycleNumber}`).trim(),
       nextSessionLabel: String(cycleInput.nextSessionLabel || 'Buổi học kế tiếp').trim(),
       voiceTranscript: String(cycleInput.voiceTranscript || '').trim(),
@@ -301,6 +306,41 @@ export class LiveSessionStore {
     // Fallback: tính theo 00:00 mỗi ngày kể từ ngày tạo chu kỳ
     const fallback = new Date(validBase.getFullYear(), validBase.getMonth(), validBase.getDate() + Number(dayIndex || 0));
     return fmt(fallback);
+  }
+
+  static getCycleCutoffEpoch(cycle = {}) {
+    if (!cycle) return 0;
+    const ep = Number(cycle.assignedAtEpoch);
+    if (ep > 0) return ep;
+    const parsed = Date.parse(cycle.assignedAt || cycle.createdAt || '');
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+
+  static resolveAttemptEpoch(attempt = {}) {
+    if (attempt?.epochTime && Number(attempt.epochTime) > 1500000000000) {
+      return Number(attempt.epochTime);
+    }
+    const ts = String(attempt?.timestamp || attempt?.date || '').trim();
+    const dmy = ts.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dmy) {
+      const hm = ts.match(/(\d{1,2}):(\d{2})/);
+      const hh = hm ? parseInt(hm[1], 10) : 12;
+      const mm = hm ? parseInt(hm[2], 10) : 0;
+      const d = new Date(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10), hh, mm, 0);
+      if (!Number.isNaN(d.getTime())) return d.getTime();
+    }
+    const iso = Date.parse(ts);
+    if (!Number.isNaN(iso)) return iso;
+    const idMatch = String(attempt?.id || '').match(/(\d{13})/);
+    if (idMatch) return Number(idMatch[1]);
+    return 0;
+  }
+
+  static isAttemptInCycle(attempt = {}, cycle = {}) {
+    const cutoff = this.getCycleCutoffEpoch(cycle);
+    if (!cutoff) return true;
+    const attEp = this.resolveAttemptEpoch(attempt);
+    return attEp >= cutoff;
   }
 
   static getTodayDateKey() {
