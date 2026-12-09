@@ -63,6 +63,9 @@ export class LiveSessionStore {
     const cleanSchedule = (Array.isArray(cycleInput.homework_schedule) ? cycleInput.homework_schedule : []).map((day, dIdx) => ({
       dayLabel: String(day?.dayLabel || `Ngày ${dIdx + 1}`).trim(),
       dueDate: day?.dueDate || '',
+      dayDateKey: day?.dayDateKey || this.resolveDayDateKey(day, nowIso, dIdx),
+      isHidden: !!day?.isHidden,
+      hiddenAt: day?.hiddenAt || null,
       tasks: (Array.isArray(day?.tasks) ? day.tasks : []).map((t, tIdx) => this.normalizeTaskItem(t, cycleNumber, dIdx, tIdx))
     }));
 
@@ -170,6 +173,9 @@ export class LiveSessionStore {
     const cleanSchedule = (Array.isArray(cycleInput.homework_schedule) ? cycleInput.homework_schedule : []).map((day, dIdx) => ({
       dayLabel: String(day?.dayLabel || `Ngày ${dIdx + 1}`).trim(),
       dueDate: day?.dueDate || '',
+      dayDateKey: day?.dayDateKey || this.resolveDayDateKey(day, existing.createdAt, dIdx),
+      isHidden: !!day?.isHidden,
+      hiddenAt: day?.hiddenAt || null,
       tasks: (Array.isArray(day?.tasks) ? day.tasks : []).map((t, tIdx) => this.normalizeTaskItem(t, cycleNum, dIdx, tIdx))
     }));
 
@@ -199,7 +205,7 @@ export class LiveSessionStore {
   }
 
   /**
-   * Xóa nguyên 1 ngày trong chu kỳ
+   * Xóa mềm 1 ngày trong chu kỳ (giữ nguyên dữ liệu để có thể khôi phục)
    */
   static deleteLiveDay(rawRoadmap, cycleId, dayIndex) {
     const normalized = this.normalizeStudentRoadmap(rawRoadmap);
@@ -207,8 +213,185 @@ export class LiveSessionStore {
     if (!cycle || !Array.isArray(cycle.homework_schedule) || dayIndex < 0 || dayIndex >= cycle.homework_schedule.length) {
       return { updated: false, roadmap: normalized };
     }
-    cycle.homework_schedule.splice(dayIndex, 1);
+    cycle.homework_schedule[dayIndex].isHidden = true;
+    cycle.homework_schedule[dayIndex].hiddenAt = new Date().toISOString();
     return { updated: true, roadmap: normalized };
+  }
+
+  /**
+   * Khôi phục 1 ngày đã xóa mềm trong chu kỳ
+   */
+  static restoreLiveDay(rawRoadmap, cycleId, dayIndex) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const cycle = normalized.live_session_log.find(c => c.cycleId === cycleId);
+    if (!cycle || !Array.isArray(cycle.homework_schedule) || dayIndex < 0 || dayIndex >= cycle.homework_schedule.length) {
+      return { updated: false, roadmap: normalized };
+    }
+    cycle.homework_schedule[dayIndex].isHidden = false;
+    cycle.homework_schedule[dayIndex].hiddenAt = null;
+    return { updated: true, roadmap: normalized };
+  }
+
+  /**
+   * Thêm 1 ngày mới trực tiếp vào chu kỳ
+   */
+  static addLiveDay(rawRoadmap, cycleId, dayLabel = '', dueDate = '') {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const cycle = normalized.live_session_log.find(c => c.cycleId === cycleId);
+    if (!cycle) return { updated: false, roadmap: normalized };
+    if (!Array.isArray(cycle.homework_schedule)) cycle.homework_schedule = [];
+    const dIdx = cycle.homework_schedule.length;
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const defaultLabel = `Ngày ${dIdx + 1} (${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')})`;
+    const newDay = {
+      dayLabel: String(dayLabel || defaultLabel).trim(),
+      dueDate: String(dueDate || todayKey).trim(),
+      dayDateKey: this.resolveDayDateKey({ dayLabel: dayLabel || defaultLabel, dueDate: dueDate || todayKey }, cycle.createdAt, dIdx),
+      isHidden: false,
+      hiddenAt: null,
+      tasks: []
+    };
+    cycle.homework_schedule.push(newDay);
+    return { updated: true, roadmap: normalized, dayIndex: dIdx, day: newDay };
+  }
+
+  /**
+   * Chuẩn hóa ngày YYYY-MM-DD của 1 thẻ ngày:
+   * - Ưu tiên 1: Lấy từ dueDate hoặc nhãn ngày (dayLabel) trên thẻ giao bài.
+   * - Ưu tiên 2 (Fallback): Tính theo 00:00 từng ngày từ ngày tạo chu kỳ + dayIndex.
+   */
+  static resolveDayDateKey(day = {}, cycleCreatedAt = '', dayIndex = 0) {
+    const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const baseDate = cycleCreatedAt ? new Date(cycleCreatedAt) : new Date();
+    const validBase = Number.isNaN(baseDate.getTime()) ? new Date() : baseDate;
+
+    const tryParseStr = (str) => {
+      const s = String(str || '').trim();
+      if (!s) return null;
+      const ymd = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (ymd) {
+        return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
+      }
+      const dmy = s.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+      if (dmy) {
+        const dd = parseInt(dmy[1], 10);
+        const mm = parseInt(dmy[2], 10);
+        if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+          let yy = dmy[3] ? parseInt(dmy[3], 10) : validBase.getFullYear();
+          if (yy < 100) yy += 2000;
+          // Xử lý chuyển năm (ví dụ giao cuối tháng 12, hạn tháng 1)
+          if (!dmy[3] && validBase.getMonth() === 11 && mm === 1) yy += 1;
+          return `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        }
+      }
+      return null;
+    };
+
+    const fromDue = tryParseStr(day?.dueDate);
+    if (fromDue) return fromDue;
+
+    const fromLabel = tryParseStr(day?.dayLabel);
+    if (fromLabel) return fromLabel;
+
+    if (day?.dayDateKey && /^\d{4}-\d{2}-\d{2}$/.test(day.dayDateKey)) {
+      return day.dayDateKey;
+    }
+
+    // Fallback: tính theo 00:00 mỗi ngày kể từ ngày tạo chu kỳ
+    const fallback = new Date(validBase.getFullYear(), validBase.getMonth(), validBase.getDate() + Number(dayIndex || 0));
+    return fmt(fallback);
+  }
+
+  static getTodayDateKey() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  static isDayOverdue(day = {}, cycleCreatedAt = '', dayIndex = 0, todayKey = null) {
+    if (day?.isHidden) return false;
+    const targetKey = this.resolveDayDateKey(day, cycleCreatedAt, dayIndex);
+    const today = todayKey || this.getTodayDateKey();
+    return targetKey < today;
+  }
+
+  static normalizeUrlForMatch(u = '') {
+    return String(u || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\/[^/]+/, '')
+      .replace(/^(\.\.\/)+/, '')
+      .replace(/^\/+/, '');
+  }
+
+  /**
+   * Tự động dò khớp bài vừa nộp với các bài trong live_session_log (trước hạn/trong chu kỳ)
+   */
+  static autoMatchAttemptToCycles(rawRoadmap, attempt = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, attempt.studentEmail || 'guest');
+    const log = normalized.live_session_log || [];
+    if (log.length === 0) return { updated: false, roadmap: normalized, matchedTasks: [] };
+
+    const attUrl = this.normalizeUrlForMatch(attempt.pageUrl || '');
+    const attTitle = String(attempt.testTitle || '').toLowerCase().trim();
+    const attNodeId = String(attempt.nodeId || '').toUpperCase().trim();
+    const matchedTasks = [];
+    let updated = false;
+
+    const isTaskUrlMatch = (taskUrl, taskNodeId) => {
+      const cleanTaskUrl = this.normalizeUrlForMatch(taskUrl);
+      const cleanTaskId = String(taskNodeId || '').toUpperCase().trim();
+      if (attNodeId && cleanTaskId && attNodeId === cleanTaskId) return true;
+      if (cleanTaskUrl && attUrl) {
+        if (attUrl === cleanTaskUrl || attUrl.endsWith(cleanTaskUrl) || cleanTaskUrl.endsWith(attUrl)) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // Quét từ chu kỳ mới nhất trở về trước
+    for (let cIdx = log.length - 1; cIdx >= 0; cIdx--) {
+      const cycle = log[cIdx];
+      for (const day of cycle.homework_schedule || []) {
+        if (day.isHidden) continue;
+        for (const task of day.tasks || []) {
+          if (task.taskType === 'range_group' && Array.isArray(task.items)) {
+            for (const sub of task.items) {
+              if (isTaskUrlMatch(sub.url, sub.nodeId)) {
+                sub.completed = true;
+                sub.lastScore = attempt.score || 'Đạt';
+                sub.matchedAt = new Date().toISOString();
+                updated = true;
+                matchedTasks.push({ cycleId: cycle.cycleId, taskId: task.taskId, subNodeId: sub.nodeId, label: sub.title || task.label });
+              }
+            }
+          } else if (task.taskType === 'assigned' || (task.taskType === 'unassigned_slot' && task.pickedNodeId)) {
+            const targetUrl = task.taskType === 'assigned' ? task.url : task.pickedUrl;
+            const targetId = task.taskType === 'assigned' ? task.nodeId : task.pickedNodeId;
+            if (isTaskUrlMatch(targetUrl, targetId)) {
+              task.autoMatched = true;
+              task.matchedAttemptId = attempt.id || '';
+              task.matchedAt = new Date().toISOString();
+              task.lastScore = attempt.score || 'Đạt';
+              updated = true;
+              matchedTasks.push({ cycleId: cycle.cycleId, taskId: task.taskId, label: task.pickedTitle || task.label });
+            }
+          } else if (task.taskType === 'custom_task' && !task.completed && attTitle) {
+            const lbl = String(task.label || '').toLowerCase().trim();
+            if (lbl.length >= 6 && (attTitle.includes(lbl) || lbl.includes(attTitle))) {
+              task.completed = true;
+              task.completedAt = new Date().toISOString();
+              task.autoMatched = true;
+              updated = true;
+              matchedTasks.push({ cycleId: cycle.cycleId, taskId: task.taskId, label: task.label });
+            }
+          }
+        }
+      }
+    }
+
+    return { updated, roadmap: normalized, matchedTasks };
   }
 
   /**

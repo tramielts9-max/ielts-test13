@@ -13,6 +13,7 @@ import { curriculumEngineSystem } from './engine-system.js';
 import { MASTER_CURRICULUM_SYSTEM } from './manifest-system.js';
 import { CONFIG } from '../js/config.js';
 import { LiveSessionStore } from './engine-core/live-session-store.js';
+import { FirebaseSync } from '../js/firebase-sync.js';
 
 // NẠP 4 MODULE CON CHUYÊN TRÁCH
 import { UIAdminGateManager } from './ui-modules/ui-admin-gate.js';
@@ -35,6 +36,10 @@ class CurriculumUISystem {
     this.targetStudentEmail = '';
     this.suppressCloudFetchForEmail = '';
     this.isForceEditing = false;
+    this._unsubRoadmap = null;
+    this._unsubAttempts = null;
+    this._unsubLocalTab = null;
+    this._subscribedEmail = '';
 
     // Khởi tạo Sub-Managers chuyên biệt
     this.adminGateMgr = new UIAdminGateManager(this);
@@ -142,6 +147,24 @@ class CurriculumUISystem {
     return res.updated;
   }
 
+  restoreLiveSessionDay(email, cycleId, dayIndex) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return false;
+    const res = LiveSessionStore.restoreLiveDay(current, cycleId, dayIndex);
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.updated;
+  }
+
+  addLiveSessionDay(email, cycleId, dayLabel = '', dueDate = '') {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return false;
+    const res = LiveSessionStore.addLiveDay(current, cycleId, dayLabel, dueDate);
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.updated;
+  }
+
   deleteLiveSessionTask(email, cycleId, dayIndex, taskId) {
     const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
     const current = this.getSavedRoadmap(target);
@@ -205,6 +228,9 @@ class CurriculumUISystem {
     try {
       const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
       localStorage.setItem(this.getStorageKey(target), JSON.stringify(data));
+      // 1. Lưu Real-time lên Firebase Firestore
+      FirebaseSync.saveRoadmap(target, data);
+      // 2. Song song backup ngầm lên Google Drive
       this.syncRoadmapToCloud(target, data);
     } catch (e) {
       console.warn("Lỗi lưu trữ roadmap:", e);
@@ -227,17 +253,82 @@ class CurriculumUISystem {
     } catch (e) {}
   }
 
+  setupRealtimeSubscriptions(email) {
+    const clean = (email || '').toLowerCase().trim();
+    if (!clean || clean === 'guest') return;
+    if (this._subscribedEmail === clean) return;
+
+    if (this._unsubRoadmap) { try { this._unsubRoadmap(); } catch (e) {} }
+    if (this._unsubAttempts) { try { this._unsubAttempts(); } catch (e) {} }
+    if (this._unsubLocalTab) { try { this._unsubLocalTab(); } catch (e) {} }
+
+    this._subscribedEmail = clean;
+
+    this._unsubRoadmap = FirebaseSync.subscribeRoadmap(clean, (remoteRoadmap) => {
+      if (!remoteRoadmap) return;
+      try {
+        const normalized = LiveSessionStore.normalizeStudentRoadmap(remoteRoadmap, clean);
+        const nextStr = JSON.stringify(normalized);
+        const curStr = localStorage.getItem(this.getStorageKey(clean));
+        if (nextStr !== curStr) {
+          localStorage.setItem(this.getStorageKey(clean), nextStr);
+          this.render();
+        }
+      } catch (e) {}
+    });
+
+    this._unsubAttempts = FirebaseSync.subscribeAttempts(clean, (attempts) => {
+      if (!Array.isArray(attempts)) return;
+      try {
+        localStorage.setItem(`ielts_history_${clean}`, JSON.stringify(attempts));
+        // Nếu là chính học sinh đang đăng nhập, đồng bộ vào ielts_local_history để resolveNodeCompletionInfo đọc được ngay
+        const myEmail = (localStorage.getItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL) || '').toLowerCase().trim();
+        if (myEmail === clean) {
+          localStorage.setItem(CONFIG.STORAGE_KEYS.LOCAL_HISTORY, JSON.stringify(attempts));
+        }
+        this.render();
+      } catch (e) {}
+    });
+
+    this._unsubLocalTab = FirebaseSync.onLocalTabMessage((msg) => {
+      if (msg?.email === clean) {
+        this.render();
+      }
+    });
+  }
+
   async fetchStudentRoadmapFromCloud(email) {
-    if (!CLOUD_SCRIPT_URL || !email || email === 'guest') return null;
+    const clean = (email || '').toLowerCase().trim();
+    if (!clean || clean === 'guest') return null;
+
+    // Bật lắng nghe Real-time Firestore cho học sinh này
+    this.setupRealtimeSubscriptions(clean);
+
     try {
-      const response = await fetch(`${CLOUD_SCRIPT_URL}?action=get_student_roadmap&studentEmail=${encodeURIComponent(email)}&_t=${Date.now()}`);
+      // 1. Lần đầu nếu chưa migrate từ Drive -> kéo từ Drive đổ sang Firebase
+      const mig = await FirebaseSync.migrateFromDriveIfNeeded(clean, CLOUD_SCRIPT_URL);
+      let fbRoadmap = mig?.roadmap || await FirebaseSync.getRoadmap(clean);
+      if (fbRoadmap) {
+        const normalized = LiveSessionStore.normalizeStudentRoadmap(fbRoadmap, clean);
+        try {
+          localStorage.setItem(this.getStorageKey(clean), JSON.stringify(normalized));
+        } catch (e) {}
+        return normalized;
+      }
+    } catch (e) {}
+
+    // 2. Fallback Google Drive nếu Firestore chưa có/lỗi mạng
+    if (!CLOUD_SCRIPT_URL) return null;
+    try {
+      const response = await fetch(`${CLOUD_SCRIPT_URL}?action=get_student_roadmap&studentEmail=${encodeURIComponent(clean)}&_t=${Date.now()}`);
       if (response.ok) {
         const cloudData = await response.json();
         if (cloudData && cloudData.roadmap) {
-          const normalized = LiveSessionStore.normalizeStudentRoadmap(cloudData.roadmap, email);
+          const normalized = LiveSessionStore.normalizeStudentRoadmap(cloudData.roadmap, clean);
           try {
-            localStorage.setItem(this.getStorageKey(email), JSON.stringify(normalized));
+            localStorage.setItem(this.getStorageKey(clean), JSON.stringify(normalized));
           } catch (e) {}
+          FirebaseSync.saveRoadmap(clean, normalized);
           return normalized;
         }
       }
@@ -246,14 +337,30 @@ class CurriculumUISystem {
   }
 
   async fetchStudentHistoryFromCloud(email) {
-    if (!CLOUD_SCRIPT_URL || !email || email === 'guest') return [];
+    const clean = (email || '').toLowerCase().trim();
+    if (!clean || clean === 'guest') return [];
+
+    this.setupRealtimeSubscriptions(clean);
+
     try {
-      const response = await fetch(`${CLOUD_SCRIPT_URL}?action=get_student_history&studentEmail=${encodeURIComponent(email)}`);
+      await FirebaseSync.migrateFromDriveIfNeeded(clean, CLOUD_SCRIPT_URL);
+      const fbAttempts = await FirebaseSync.getAttempts(clean);
+      if (Array.isArray(fbAttempts) && fbAttempts.length > 0) {
+        try {
+          localStorage.setItem(`ielts_history_${clean}`, JSON.stringify(fbAttempts));
+        } catch (e) {}
+        return fbAttempts;
+      }
+    } catch (e) {}
+
+    if (!CLOUD_SCRIPT_URL) return [];
+    try {
+      const response = await fetch(`${CLOUD_SCRIPT_URL}?action=get_student_history&studentEmail=${encodeURIComponent(clean)}`);
       if (response.ok) {
         const cloudData = await response.json();
         const attempts = cloudData.attempts || [];
         try {
-          localStorage.setItem(`ielts_history_${email}`, JSON.stringify(attempts));
+          localStorage.setItem(`ielts_history_${clean}`, JSON.stringify(attempts));
         } catch (e) {}
         return attempts;
       }

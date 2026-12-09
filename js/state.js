@@ -2,6 +2,8 @@
  * js/state.js - Quản lý trạng thái phiên làm bài, Sổ tay sửa lỗi & Chuẩn hóa lịch sử
  */
 import { CONFIG } from './config.js';
+import { FirebaseSync } from './firebase-sync.js';
+import { LiveSessionStore } from '../curriculum-system/engine-core/live-session-store.js';
 
 export class StateManager {
   constructor() {
@@ -103,10 +105,56 @@ export class StateManager {
       // Đẩy lên đầu danh sách
       history.unshift(newAttempt);
       localStorage.setItem(CONFIG.STORAGE_KEYS.LOCAL_HISTORY, JSON.stringify(history));
+
+      // Đồng bộ Real-time lên Firebase & Tự động dò khớp với lịch bài tập (Auto-Match)
+      this._syncAttemptAndAutoMatch(newAttempt);
+
       return newAttempt;
     } catch (e) {
       console.error("Lỗi lưu lịch sử:", e);
       return null;
+    }
+  }
+
+  async _syncAttemptAndAutoMatch(attempt) {
+    try {
+      const email = (attempt?.studentEmail || this.getUser().email || '').toLowerCase().trim();
+      if (!email || email === 'guest') return;
+
+      // 1. Lưu vào Kho Lịch Sử trên Firebase (Real-time)
+      await FirebaseSync.saveAttempt(email, attempt);
+
+      // 2. Tự động dò khớp với lộ trình bài tập của học sinh
+      const storageKey = `ielts_roadmap_data_${email}`;
+      let rawRoadmap = null;
+      try {
+        const localRaw = localStorage.getItem(storageKey);
+        if (localRaw) rawRoadmap = JSON.parse(localRaw);
+      } catch (e) {}
+
+      if (!rawRoadmap) {
+        rawRoadmap = await FirebaseSync.getRoadmap(email);
+      }
+
+      if (rawRoadmap) {
+        const matchRes = LiveSessionStore.autoMatchAttemptToCycles(rawRoadmap, attempt);
+        if (matchRes.updated) {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(matchRes.roadmap));
+          } catch (e) {}
+          await FirebaseSync.saveRoadmap(email, matchRes.roadmap);
+          if (CONFIG.DRIVE_STORAGE_URL) {
+            fetch(CONFIG.DRIVE_STORAGE_URL, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'save_student_roadmap', studentEmail: email, roadmap: matchRes.roadmap })
+            }).catch(() => {});
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[StateManager] _syncAttemptAndAutoMatch error:', e);
     }
   }
 

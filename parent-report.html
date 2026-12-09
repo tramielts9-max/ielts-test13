@@ -192,6 +192,8 @@
 
       <div id="attemptsList" style="display:none;"></div>
 
+      <div id="homeworkMatchBox" style="display:none; margin-top:20px;"></div>
+
       <div id="emptyBox" class="empty-state" style="display:none;">
         <div style="font-size:36px; margin-bottom:8px;">📭</div>
         <p style="font-weight:700; color:#334155; font-size:15px;">Chưa ghi nhận bài nộp nào trong ngày này.</p>
@@ -202,17 +204,22 @@
 
   <script type="module">
     import { CONFIG } from './js/config.js';
+    import { FirebaseSync } from './js/firebase-sync.js';
+    import { LiveSessionStore } from './curriculum-system/engine-core/live-session-store.js';
+
+    let latestAttempts = [];
+    let latestRoadmap = null;
 
     async function loadDailyReport() {
       const urlParams = new URLSearchParams(window.location.search);
-      const email = urlParams.get('email') || '';
+      const email = (urlParams.get('email') || '').toLowerCase().trim();
       
       // Lấy ngày cần xem (nếu không có thì lấy ngày hôm nay theo giờ VN)
       const now = new Date();
       const localToday = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
       const targetDate = urlParams.get('date') || localToday;
 
-      document.getElementById('displayDate').innerText = `Ngày báo cáo: ${targetDate}`;
+      document.getElementById('displayDate').innerText = `Ngày báo cáo: ${targetDate} • 🔴 Real-time`;
 
       if (!email) {
         document.getElementById('loadingBox').style.display = 'none';
@@ -224,30 +231,52 @@
       // 1. TẢI THÔNG TIN HỌC PHÍ & SỐ BUỔI CÒN LẠI (CHỐNG LỖI CRASH)
       loadTuitionInfo(email);
 
-      // 2. TẢI LỊCH SỬ BÀI TẬP TRONG NGÀY
+      const filterByTargetDate = (list) => (list || []).filter(item => {
+        const dk = FirebaseSync.extractDateKeyFromAttempt(item);
+        if (dk === targetDate) return true;
+        const itemDate = String(item.timestamp || item.date || '');
+        return itemDate.includes(targetDate);
+      });
+
+      // 2. KÍCH HOẠT MIGRATE TỪ DRIVE (NẾU CHƯA CÓ TRÊN FIREBASE) & LẮNG NGHE REAL-TIME
       try {
-        const response = await fetch(CONFIG.DRIVE_STORAGE_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "get_student_history", email: email })
+        await FirebaseSync.migrateFromDriveIfNeeded(email, CONFIG.DRIVE_STORAGE_URL);
+
+        FirebaseSync.subscribeAttempts(email, (allAttempts) => {
+          latestAttempts = allAttempts || [];
+          renderReport(filterByTargetDate(latestAttempts), email, targetDate);
         });
 
-        const data = await response.json();
-        const history = data.attempts || [];
-
-        // Lọc các bài làm có timestamp trùng với ngày targetDate
-        const dailyAttempts = history.filter(item => {
-          if (!item.timestamp && !item.date) return false;
-          const itemDate = (item.timestamp || item.date || '');
-          return itemDate.includes(targetDate);
+        FirebaseSync.subscribeRoadmap(email, (roadmap) => {
+          latestRoadmap = roadmap ? LiveSessionStore.normalizeStudentRoadmap(roadmap, email) : null;
+          renderReport(filterByTargetDate(latestAttempts), email, targetDate);
         });
 
-        renderReport(dailyAttempts, email, targetDate);
+        // Tải lần đầu ngay lập tức phòng trường hợp snapshot chậm
+        const [initAttempts, initRoadmap] = await Promise.all([
+          FirebaseSync.getAttempts(email),
+          FirebaseSync.getRoadmap(email)
+        ]);
+        latestAttempts = initAttempts || [];
+        latestRoadmap = initRoadmap ? LiveSessionStore.normalizeStudentRoadmap(initRoadmap, email) : null;
+        renderReport(filterByTargetDate(latestAttempts), email, targetDate);
 
       } catch (err) {
-        document.getElementById('loadingBox').style.display = 'none';
-        document.getElementById('emptyBox').style.display = 'block';
-        document.getElementById('emptyBox').innerHTML = '<p style="color:#EF4444; font-weight:700;">⚠️ Không thể kết nối với máy chủ Google Drive. Vui lòng thử lại sau.</p>';
+        // Fallback Google Drive nếu mất kết nối Firebase
+        try {
+          const response = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "get_student_history", email: email })
+          });
+          const data = await response.json();
+          latestAttempts = data.attempts || [];
+          renderReport(filterByTargetDate(latestAttempts), email, targetDate);
+        } catch (e2) {
+          document.getElementById('loadingBox').style.display = 'none';
+          document.getElementById('emptyBox').style.display = 'block';
+          document.getElementById('emptyBox').innerHTML = '<p style="color:#EF4444; font-weight:700;">⚠️ Không thể kết nối với máy chủ. Vui lòng thử lại sau.</p>';
+        }
       }
     }
 
@@ -280,63 +309,139 @@
       }
     }
 
+    function getAssignedTasksSnapshot(roadmap) {
+      const cycle = LiveSessionStore.getLatestLiveCycle(roadmap);
+      if (!cycle) return { cycle: null, assignedUrls: new Set(), pendingTasks: [] };
+      const assignedUrls = new Set();
+      const pendingTasks = [];
+      const doneUrls = new Set(
+        (latestAttempts || []).map(a => LiveSessionStore.normalizeUrlForMatch(a.pageUrl || '')).filter(Boolean)
+      );
+
+      (cycle.homework_schedule || []).forEach((day, dIdx) => {
+        if (day?.isHidden) return;
+        const isOverdue = LiveSessionStore.isDayOverdue(day, cycle.createdAt, dIdx, LiveSessionStore.getTodayDateKey());
+        (day.tasks || []).forEach(task => {
+          if (task.taskType === 'range_group' && Array.isArray(task.items)) {
+            task.items.forEach(sub => {
+              const nu = LiveSessionStore.normalizeUrlForMatch(sub.url || '');
+              if (nu) assignedUrls.add(nu);
+              const isDone = nu && [...doneUrls].some(u => u === nu || u.endsWith(nu) || nu.endsWith(u));
+              if (!isDone) pendingTasks.push({ dayLabel: day.dayLabel, title: sub.title || task.label, isOverdue });
+            });
+          } else if (task.taskType === 'custom_task') {
+            if (!task.completed) pendingTasks.push({ dayLabel: day.dayLabel, title: task.label, isOverdue });
+          } else {
+            const targetUrl = task.taskType === 'assigned' ? task.url : task.pickedUrl;
+            const nu = LiveSessionStore.normalizeUrlForMatch(targetUrl || '');
+            if (nu) assignedUrls.add(nu);
+            const isDone = (nu && [...doneUrls].some(u => u === nu || u.endsWith(nu) || nu.endsWith(u))) || !!task.autoMatched;
+            if (!isDone) {
+              pendingTasks.push({ dayLabel: day.dayLabel, title: task.pickedTitle || task.label, isOverdue });
+            }
+          }
+        });
+      });
+      return { cycle, assignedUrls, pendingTasks };
+    }
+
     function renderReport(attempts, email, targetDate) {
       document.getElementById('loadingBox').style.display = 'none';
       const listContainer = document.getElementById('attemptsList');
       const emptyBox = document.getElementById('emptyBox');
+      const matchBox = document.getElementById('homeworkMatchBox');
       const countEl = document.getElementById('statCount');
       const statusEl = document.getElementById('statStatus');
       const nameEl = document.getElementById('displayStudentName');
 
+      const { cycle, assignedUrls, pendingTasks } = getAssignedTasksSnapshot(latestRoadmap);
+
       if (!attempts || attempts.length === 0) {
+        listContainer.style.display = 'none';
         emptyBox.style.display = 'block';
         countEl.innerText = '0';
         statusEl.innerText = 'Chưa nộp bài';
         statusEl.style.color = '#EF4444';
-        nameEl.innerText = email;
-        return;
+        nameEl.innerText = (latestAttempts[0]?.studentName) || email;
+      } else {
+        emptyBox.style.display = 'none';
+        const studentName = attempts[0].studentName || email;
+        nameEl.innerText = studentName;
+        countEl.innerText = attempts.length;
+        statusEl.innerText = '✓ Hoàn thành';
+        statusEl.style.color = '#16A34A';
+
+        listContainer.innerHTML = '';
+        attempts.forEach(att => {
+          const title = att.testTitle || att.testId || att.title || 'Bài kiểm tra kỹ năng';
+          const score = att.score || att.scoreStr || 'Đã nộp';
+          const time = att.timestamp || '';
+          const normUrl = LiveSessionStore.normalizeUrlForMatch(att.pageUrl || att.testUrl || '');
+          const isMatchedHomework = normUrl && [...assignedUrls].some(u => u && (normUrl === u || normUrl.endsWith(u) || u.endsWith(normUrl)));
+
+          let detailUrl = '#';
+          if (att.testUrl || att.pageUrl) {
+            const base = att.testUrl || att.pageUrl;
+            const sep = base.includes('?') ? '&' : '?';
+            detailUrl = `${base}${sep}mode=parent&email=${encodeURIComponent(email)}&attemptId=${encodeURIComponent(att.id)}`;
+          } else {
+            const isListening = (title.toLowerCase().includes('lis') || title.toLowerCase().includes('nghe'));
+            const folder = isListening ? 'listening/listening.html' : 'reading/reading.html';
+            detailUrl = `${folder}?mode=parent&email=${encodeURIComponent(email)}&attemptId=${encodeURIComponent(att.id)}`;
+          }
+
+          const matchBadge = cycle
+            ? (isMatchedHomework
+                ? '<span style="display:inline-block; background:#DCFCE7; color:#15803D; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; margin-bottom:4px;">✅ Khớp bài tập về nhà thầy giao</span>'
+                : '<span style="display:inline-block; background:#FEF3C7; color:#92400E; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; margin-bottom:4px;">⭐ Tự luyện thêm ngoài lộ trình</span>')
+            : '';
+
+          const card = document.createElement('div');
+          card.className = 'attempt-card';
+          card.innerHTML = `
+            <div class="attempt-info">
+              ${matchBadge}
+              <div class="attempt-title">${title}</div>
+              <div class="attempt-meta">🕒 Thời gian nộp: ${time}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="score-badge">${score}</div>
+              <a href="${detailUrl}" class="btn-view-detail" target="_blank">
+                👁️ Xem bài làm
+              </a>
+            </div>
+          `;
+          listContainer.appendChild(card);
+        });
+
+        listContainer.style.display = 'block';
       }
 
-      // Lấy tên học sinh từ bài nộp đầu tiên
-      const studentName = attempts[0].studentName || email;
-      nameEl.innerText = studentName;
-      countEl.innerText = attempts.length;
-      statusEl.innerText = '✓ Hoàn thành';
-      statusEl.style.color = '#16A34A';
-
-      listContainer.innerHTML = '';
-      attempts.forEach(att => {
-        const title = att.testTitle || att.testId || att.title || 'Bài kiểm tra kỹ năng';
-        const score = att.score || att.scoreStr || 'Đã nộp';
-        const time = att.timestamp || '';
-        
-        let detailUrl = '#';
-        if (att.testUrl) {
-          detailUrl = `${att.testUrl}&mode=parent&email=${encodeURIComponent(email)}&attemptId=${encodeURIComponent(att.id)}`;
-        } else {
-          const isListening = (title.toLowerCase().includes('lis') || title.toLowerCase().includes('nghe'));
-          const folder = isListening ? 'listening/listening.html' : 'reading/reading.html';
-          detailUrl = `${folder}?mode=parent&email=${encodeURIComponent(email)}&attemptId=${encodeURIComponent(att.id)}`;
-        }
-
-        const card = document.createElement('div');
-        card.className = 'attempt-card';
-        card.innerHTML = `
-          <div class="attempt-info">
-            <div class="attempt-title">${title}</div>
-            <div class="attempt-meta">🕒 Thời gian nộp: ${time}</div>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <div class="score-badge">${score}</div>
-            <a href="${detailUrl}" class="btn-view-detail" target="_blank">
-              👁️ Xem bài làm
-            </a>
+      if (matchBox && cycle) {
+        const overduePending = pendingTasks.filter(x => x.isOverdue);
+        matchBox.style.display = 'block';
+        matchBox.innerHTML = `
+          <div style="background:#F8FAFC; border:2px solid #E2E8F0; border-radius:14px; padding:16px;">
+            <div style="font-size:14px; font-weight:800; color:#0F172A; margin-bottom:8px;">
+              📋 Đối soát bài tập về nhà (${cycle.sessionTitle || 'Chu kỳ hiện tại'})
+            </div>
+            ${pendingTasks.length === 0 ? `
+              <div style="font-size:13px; color:#15803D; font-weight:700;">✅ Học sinh đã hoàn thành toàn bộ bài tập về nhà được giao trong chu kỳ này.</div>
+            ` : `
+              <div style="font-size:13px; color:${overduePending.length > 0 ? '#DC2626' : '#92400E'}; font-weight:700; margin-bottom:8px;">
+                ⏳ Còn <b>${pendingTasks.length}</b> bài chưa làm (${overduePending.length} bài quá hạn cần làm bù):
+              </div>
+              <div style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;">
+                ${pendingTasks.map(p => `
+                  <div style="background:#FFFFFF; border:1px solid ${p.isOverdue ? '#FCA5A5' : '#E2E8F0'}; padding:7px 10px; border-radius:8px; font-size:12.5px; font-weight:700; color:${p.isOverdue ? '#991B1B' : '#334155'};">
+                    ${p.isOverdue ? '🔴 [Quá hạn - Làm bù]' : '⏳ [Chưa làm]'} <b>${p.dayLabel}:</b> ${p.title}
+                  </div>
+                `).join('')}
+              </div>
+            `}
           </div>
         `;
-        listContainer.appendChild(card);
-      });
-
-      listContainer.style.display = 'block';
+      }
     }
 
     loadDailyReport();
