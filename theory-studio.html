@@ -121,6 +121,110 @@
     .shield-bottom-left-link { position: absolute; bottom: 0; left: 0; width: 120px; height: 52px; z-index: 4; background: transparent; }
     .shield-bottom-right-logo { position: absolute; bottom: 0; right: 0; width: 95px; height: 42px; z-index: 4; background: transparent; }
 
+    /* Full-frame shield blocks all direct clicks, hover URLs, right-clicks, and native YouTube fullscreen */
+    .video-shield-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: transparent;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Custom poster cover hides YouTube's initial banner & Share/Watch-on-YouTube buttons before Play */
+    .video-poster-cover {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      background: #0F172A center / cover no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+    .video-poster-cover::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.35) 0%, rgba(15, 23, 42, 0.15) 50%, rgba(15, 23, 42, 0.45) 100%);
+    }
+    .video-poster-cover.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .poster-play-btn {
+      position: relative;
+      z-index: 2;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      background: rgba(200, 16, 46, 0.92);
+      color: #FFFFFF;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .video-poster-cover:hover .poster-play-btn {
+      transform: scale(1.08);
+      background: #C8102E;
+    }
+
+    /* Dynamic student watermark */
+    .video-dynamic-watermark {
+      position: absolute;
+      top: 16%;
+      left: 14%;
+      z-index: 7;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: rgba(255, 255, 255, 0.34);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+      background: rgba(15, 23, 42, 0.18);
+      padding: 4px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      transition: top 1.2s ease, left 1.2s ease;
+    }
+
+    /* Custom fullscreen stage keeps shield, watermark, and custom controls active in fullscreen */
+    .player-fullscreen-stage {
+      width: 100%;
+    }
+    .player-fullscreen-stage:fullscreen,
+    .player-fullscreen-stage:-webkit-full-screen {
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      padding: 0;
+    }
+    .player-fullscreen-stage:fullscreen .video-viewport-wrapper,
+    .player-fullscreen-stage:-webkit-full-screen .video-viewport-wrapper {
+      flex: 1;
+      padding-top: 0;
+      height: 100%;
+      border-radius: 0;
+    }
+    .player-fullscreen-stage:fullscreen .custom-player-bar,
+    .player-fullscreen-stage:-webkit-full-screen .custom-player-bar {
+      margin-top: 0;
+      border-radius: 0;
+      padding: 10px 18px;
+    }
+
     .custom-player-bar {
       background: #0F172A;
       color: #FFFFFF;
@@ -421,46 +525,55 @@
 
     <!-- CỘT 1: KHUNG CHIẾU VIDEO -->
     <div class="video-card-box">
-      <div class="video-viewport-wrapper" id="videoWrapperContainer" oncontextmenu="return false;">
-        <div id="youtubePlayerPlaceholder"></div>
-        <div class="shield-top-bar" title="Trạm IELTS Masterclass Player"></div>
-        <div class="shield-bottom-left-link" title="Bản quyền Trạm IELTS"></div>
-        <div class="shield-bottom-right-logo" title="Trạm IELTS"></div>
-      </div>
-
-      <!-- CUSTOM PLAYER BAR -->
-      <div class="custom-player-bar">
-        <div class="progress-seek-row">
-          <span id="playerCurrentTime" style="font-size: 11.5px; font-weight: 800; min-width: 38px;">00:00</span>
-          <input type="range" id="playerProgressBar" class="video-progress-bar" value="0" min="0" max="100" step="0.1" oninput="onSeekbarInput(this.value)">
-          <span id="playerTotalDuration" style="font-size: 11.5px; font-weight: 800; min-width: 38px; color: #94A3B8;">00:00</span>
-        </div>
-
-        <div class="controls-action-row">
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <button type="button" class="ctrl-btn" id="btnPlayPause" onclick="togglePlayPause()" title="Phát/Tạm dừng">
-              <i class="fa-solid fa-play" id="iconPlayPause"></i>
-            </button>
-            <button type="button" class="ctrl-btn" onclick="seekRelative(-10)" title="Lùi 10 giây">
-              <i class="fa-solid fa-rotate-left"></i> 10s
-            </button>
-            <button type="button" class="ctrl-btn" onclick="seekRelative(10)" title="Tua tới 10 giây">
-              10s <i class="fa-solid fa-rotate-right"></i>
-            </button>
-            <button type="button" class="ctrl-btn" id="btnMute" onclick="toggleMute()" title="Bật/Tắt âm">
-              <i class="fa-solid fa-volume-high" id="iconMute"></i>
+      <div class="player-fullscreen-stage" id="playerFullscreenStage">
+        <div class="video-viewport-wrapper" id="videoWrapperContainer" oncontextmenu="return false;">
+          <div id="youtubePlayerPlaceholder"></div>
+          <div class="shield-top-bar" title="Trạm IELTS Masterclass Player"></div>
+          <div class="shield-bottom-left-link" title="Bản quyền Trạm IELTS"></div>
+          <div class="shield-bottom-right-logo" title="Trạm IELTS"></div>
+          <div class="video-shield-overlay" id="videoShieldOverlay" onclick="togglePlayPause()" ondblclick="toggleFullScreenPlayer()" oncontextmenu="return false;" title="Trạm IELTS Player"></div>
+          <div class="video-poster-cover" id="videoPosterCover" onclick="togglePlayPause()" oncontextmenu="return false;">
+            <button type="button" class="poster-play-btn" aria-label="Phát bài giảng">
+              <i class="fa-solid fa-play"></i>
             </button>
           </div>
+          <div class="video-dynamic-watermark" id="dynamicWatermark">TRẠM IELTS</div>
+        </div>
 
-          <div style="display: flex; align-items: center; gap: 5px;">
-            <span style="font-size: 10.5px; font-weight: 800; color: #94A3B8;">TỐC ĐỘ:</span>
-            <button type="button" class="ctrl-btn speed-btn" onclick="setPlaySpeed(0.75, this)">0.75x</button>
-            <button type="button" class="ctrl-btn speed-btn active" onclick="setPlaySpeed(1.0, this)">1.0x</button>
-            <button type="button" class="ctrl-btn speed-btn" onclick="setPlaySpeed(1.25, this)">1.25x</button>
-            <button type="button" class="ctrl-btn speed-btn" onclick="setPlaySpeed(1.5, this)">1.5x</button>
-            <button type="button" class="ctrl-btn" onclick="toggleFullScreenPlayer()" title="Toàn màn hình">
-              <i class="fa-solid fa-expand"></i>
-            </button>
+        <!-- CUSTOM PLAYER BAR -->
+        <div class="custom-player-bar">
+          <div class="progress-seek-row">
+            <span id="playerCurrentTime" style="font-size: 11.5px; font-weight: 800; min-width: 38px;">00:00</span>
+            <input type="range" id="playerProgressBar" class="video-progress-bar" value="0" min="0" max="100" step="0.1" oninput="onSeekbarInput(this.value)">
+            <span id="playerTotalDuration" style="font-size: 11.5px; font-weight: 800; min-width: 38px; color: #94A3B8;">00:00</span>
+          </div>
+
+          <div class="controls-action-row">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <button type="button" class="ctrl-btn" id="btnPlayPause" onclick="togglePlayPause()" title="Phát/Tạm dừng">
+                <i class="fa-solid fa-play" id="iconPlayPause"></i>
+              </button>
+              <button type="button" class="ctrl-btn" onclick="seekRelative(-10)" title="Lùi 10 giây">
+                <i class="fa-solid fa-rotate-left"></i> 10s
+              </button>
+              <button type="button" class="ctrl-btn" onclick="seekRelative(10)" title="Tua tới 10 giây">
+                10s <i class="fa-solid fa-rotate-right"></i>
+              </button>
+              <button type="button" class="ctrl-btn" id="btnMute" onclick="toggleMute()" title="Bật/Tắt âm">
+                <i class="fa-solid fa-volume-high" id="iconMute"></i>
+              </button>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 5px;">
+              <span style="font-size: 10.5px; font-weight: 800; color: #94A3B8;">TỐC ĐỘ:</span>
+              <button type="button" class="ctrl-btn speed-btn" onclick="setPlaySpeed(0.75, this)">0.75x</button>
+              <button type="button" class="ctrl-btn speed-btn active" onclick="setPlaySpeed(1.0, this)">1.0x</button>
+              <button type="button" class="ctrl-btn speed-btn" onclick="setPlaySpeed(1.25, this)">1.25x</button>
+              <button type="button" class="ctrl-btn speed-btn" onclick="setPlaySpeed(1.5, this)">1.5x</button>
+              <button type="button" class="ctrl-btn" onclick="toggleFullScreenPlayer()" title="Toàn màn hình">
+                <i class="fa-solid fa-expand" id="iconFullscreen"></i>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -792,6 +905,39 @@
     }
   };
 
+  function updatePosterCover(video) {
+    const cover = document.getElementById('videoPosterCover');
+    if (!cover) return;
+    const thumb = video?.youtubeId
+      ? `https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`
+      : '';
+    cover.style.backgroundImage = thumb ? `url('${thumb}')` : 'none';
+    cover.classList.remove('is-hidden');
+  }
+
+  let watermarkTimer = null;
+  function initDynamicWatermark() {
+    const wm = document.getElementById('dynamicWatermark');
+    if (!wm) return;
+    const user = stateManager.getUser ? stateManager.getUser() : {};
+    const studentId = localStorage.getItem('tram_student_id') || '';
+    const identityParts = [user?.name, user?.email, studentId].filter(Boolean);
+    wm.innerText = identityParts.length > 0
+      ? `${identityParts.slice(0, 2).join(' • ')} • TRẠM IELTS`
+      : 'BẢN QUYỀN TRẠM IELTS';
+
+    const moveWatermark = () => {
+      const topPct = 10 + Math.floor(Math.random() * 68);
+      const leftPct = 8 + Math.floor(Math.random() * 52);
+      wm.style.top = `${topPct}%`;
+      wm.style.left = `${leftPct}%`;
+    };
+    moveWatermark();
+    if (!watermarkTimer) {
+      watermarkTimer = setInterval(moveWatermark, 6000);
+    }
+  }
+
   function loadVideoPlayer(video) {
     if (!video) return;
 
@@ -799,12 +945,18 @@
     document.getElementById('currentVideoCategoryBadge').innerText = video.category || 'CHUYÊN ĐỀ';
     document.getElementById('currentVideoMeta').innerText = `Thứ tự: #${video.order || 1} • Thời lượng: ${video.duration || 'N/A'} • Giảng viên: Thầy Phúc`;
     document.getElementById('currentVideoDesc').innerText = video.description || "Hãy chuẩn bị sổ tay để ghi chú lại các cấu trúc và chiến thuật quan trọng trong bài giảng nhé!";
+    updatePosterCover(video);
+    initDynamicWatermark();
 
     if (!ytPlayer) {
       ytPlayer = new YT.Player('youtubePlayerPlaceholder', {
         videoId: video.youtubeId,
         playerVars: {
           autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          playsinline: 1,
           rel: 0,
           modestbranding: 1,
           iv_load_policy: 3,
@@ -819,7 +971,7 @@
         }
       });
     } else {
-      ytPlayer.loadVideoById(video.youtubeId);
+      ytPlayer.cueVideoById(video.youtubeId);
       setTimeout(() => resumeSavedWatchTime(video.id), 600);
     }
   }
@@ -833,12 +985,17 @@
 
   function onPlayerStateChange(event) {
     const icon = document.getElementById('iconPlayPause');
+    const cover = document.getElementById('videoPosterCover');
     if (event.data === YT.PlayerState.PLAYING) {
       if (icon) icon.className = "fa-solid fa-pause";
+      if (cover) cover.classList.add('is-hidden');
       startProgressTracking();
     } else {
       if (icon) icon.className = "fa-solid fa-play";
       clearInterval(progressTimer);
+      if (event.data === YT.PlayerState.ENDED && cover) {
+        cover.classList.remove('is-hidden');
+      }
     }
   }
 
@@ -885,13 +1042,24 @@
   };
 
   window.toggleFullScreenPlayer = () => {
-    const box = document.getElementById('videoWrapperContainer');
-    if (!document.fullscreenElement) {
-      box.requestFullscreen?.() || box.webkitRequestFullscreen?.();
+    const stage = document.getElementById('playerFullscreenStage');
+    if (!stage) return;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!fsEl) {
+      stage.requestFullscreen?.() || stage.webkitRequestFullscreen?.();
     } else {
-      document.exitFullscreen?.();
+      document.exitFullscreen?.() || document.webkitExitFullscreen?.();
     }
   };
+
+  function syncFullscreenIcon() {
+    const icon = document.getElementById('iconFullscreen');
+    if (!icon) return;
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    icon.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+  }
+  document.addEventListener('fullscreenchange', syncFullscreenIcon);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenIcon);
 
   function startProgressTracking() {
     clearInterval(progressTimer);
