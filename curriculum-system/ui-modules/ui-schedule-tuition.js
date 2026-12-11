@@ -9,6 +9,7 @@
 
 import { CONFIG } from '../../js/config.js';
 import { showToast } from '../../js/shared/ui-toast.js';
+import { LiveSessionStore } from '../engine-core/live-session-store.js';
 
 const CLOUD_SCRIPT_URL = CONFIG.DRIVE_STORAGE_URL;
 
@@ -94,31 +95,113 @@ export class UIScheduleTuitionManager {
   }
 
   // =========================================================================
-  // 3. RENDER BANNER HỌC PHÍ & CẢNH BÁO SẮP HẾT BUỔI
+  // 3. RENDER BANNER HỌC PHÍ & CẢNH BÁO SẮP HẾT BUỔI (ĐỒNG BỘ BUỔI START/END + ADMIN ĐIỀU CHỈNH)
   // =========================================================================
   renderTuitionBanner() {
-    if (!this.cachedTuition) return '';
+    const email = this.context?.getActiveWorkingEmail?.() || 'guest';
+    const roadmap = this.context?.getSavedRoadmap?.(email);
+    const liveStats = LiveSessionStore.countLiveClassCompletedSessions(roadmap);
+    const isAdmin = !!(this.context?.isRealAdmin?.() || this.context?.checkIsAdmin?.());
+    const auditLogs = Array.isArray(roadmap?.session_audit_log) ? roadmap.session_audit_log : [];
 
-    const t = this.cachedTuition;
-    const isAlert = typeof t.remainingSessions === 'number' && t.remainingSessions <= 1;
+    if (!this.cachedTuition && liveStats.total === 0 && !isAdmin) return '';
+
+    const t = this.cachedTuition || { packageName: 'Theo dõi buổi học trực tiếp', paidSessions: 0, completedSessions: 0, remainingSessions: 0 };
+    const baseCompleted = Number(t.completedSessions || 0);
+    const totalCompleted = baseCompleted + liveStats.total;
+    const paid = Number(t.paidSessions || 0);
+    const remaining = paid > 0 ? Math.max(0, paid - totalCompleted) : (typeof t.remainingSessions === 'number' ? Math.max(0, t.remainingSessions - liveStats.total) : 0);
+    const isAlert = paid > 0 && remaining <= 1;
+
+    const adminControlsHtml = isAdmin ? `
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; padding-top:6px; border-top:1px dashed #FDE68A;">
+        <span style="font-size:11.5px; font-weight:800; color:#78350F;">🛠️ Admin điều chỉnh buổi (bù trừ hiện tại: ${liveStats.delta >= 0 ? `+${liveStats.delta}` : liveStats.delta}):</span>
+        <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', 1)" style="background:#DCFCE7; color:#15803D; border:1px solid #86EFAC; padding:3px 9px; border-radius:7px; font-weight:900; font-size:11.5px; cursor:pointer;">+1 buổi đã học</button>
+        <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', -1)" style="background:#FEE2E2; color:#DC2626; border:1px solid #FCA5A5; padding:3px 9px; border-radius:7px; font-weight:900; font-size:11.5px; cursor:pointer;">-1 buổi đã học</button>
+        <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.openAuditLogModal('${email}')" style="background:#E0F2FE; color:#0369A1; border:1px solid #7DD3FC; padding:3px 9px; border-radius:7px; font-weight:900; font-size:11.5px; cursor:pointer;">📜 Nhật ký kiểm soát (${auditLogs.length})</button>
+      </div>
+    ` : '';
 
     return `
-      <div style="background:${isAlert ? '#FEF2F2' : '#FFFDF5'}; border:2px solid ${isAlert ? '#FECACA' : '#FDE68A'}; border-bottom:4px solid ${isAlert ? '#F87171' : '#F59E0B'}; border-radius:16px; padding:10px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:18px;">💰</span>
-          <div>
-            <b style="font-size:13.5px; color:#78350F;">GÓI HỌC PHÍ: ${t.packageName || `${t.paidSessions || 0} buổi`}</b>
-            <div style="font-size:12px; color:#92400E;">Đã học hoàn thành: <b>${t.completedSessions || 0} buổi</b></div>
+      <div style="background:${isAlert ? '#FEF2F2' : '#FFFDF5'}; border:2px solid ${isAlert ? '#FECACA' : '#FDE68A'}; border-bottom:4px solid ${isAlert ? '#F87171' : '#F59E0B'}; border-radius:16px; padding:10px 16px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:18px;">💰</span>
+            <div>
+              <b style="font-size:13.5px; color:#78350F;">GÓI HỌC PHÍ: ${t.packageName || `${paid} buổi`}</b>
+              <div style="font-size:12px; color:#92400E;">
+                Đã học hoàn thành: <b>${totalCompleted} buổi</b>
+                ${liveStats.fromLog > 0 ? `<span style="color:#0369A1;">(gồm ${liveStats.fromLog} buổi bấm Kết thúc trên web${liveStats.delta !== 0 ? `, điều chỉnh ${liveStats.delta > 0 ? `+${liveStats.delta}` : liveStats.delta}` : ''})</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${paid > 0 ? `
+              <span style="font-size:13.5px; font-weight:900; color:${isAlert ? '#DC2626' : '#15803D'}; background:${isAlert ? '#FEE2E2' : '#DCFCE7'}; padding:4px 12px; border-radius:10px;">
+                ${isAlert ? '⚠️ ' : ''}Còn lại: ${remaining}/${paid} buổi
+              </span>
+              ${isAlert ? '<span style="font-size:12px; font-weight:800; color:#B91C1C;">(Tới hạn đóng phí)</span>' : ''}
+            ` : `
+              <span style="font-size:12.5px; font-weight:900; color:#0369A1; background:#E0F2FE; padding:4px 12px; border-radius:10px;">
+                🎓 Tổng buổi đã chốt: ${totalCompleted}
+              </span>
+            `}
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:13.5px; font-weight:900; color:${isAlert ? '#DC2626' : '#15803D'}; background:${isAlert ? '#FEE2E2' : '#DCFCE7'}; padding:4px 12px; border-radius:10px;">
-            ${isAlert ? '⚠️ ' : ''}Còn lại: ${t.remainingSessions ?? 0}/${t.paidSessions ?? 0} buổi
-          </span>
-          ${isAlert ? '<span style="font-size:12px; font-weight:800; color:#B91C1C;">(Tới hạn đóng phí)</span>' : ''}
+        ${adminControlsHtml}
+      </div>
+    `;
+  }
+
+  promptAdminAdjustTuition(email, deltaChange) {
+    const note = prompt(`Nhập lý do điều chỉnh ${deltaChange > 0 ? '+1' : '-1'} buổi đã học (có thể bỏ trống):`, '');
+    if (note === null) return;
+    this.context.adjustStudentTuitionSessions(email, deltaChange, note);
+    showToast(`✅ Đã điều chỉnh ${deltaChange > 0 ? '+1' : '-1'} buổi đã học!`);
+    this.context.render();
+  }
+
+  openAuditLogModal(email) {
+    const roadmap = this.context?.getSavedRoadmap?.(email);
+    const logs = Array.isArray(roadmap?.session_audit_log) ? roadmap.session_audit_log : [];
+    let modal = document.getElementById('sessionAuditLogModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'sessionAuditLogModal';
+      modal.style.cssText = "display:none; position:fixed; inset:0; z-index:999999; background:rgba(15,23,42,0.75); backdrop-filter:blur(5px); align-items:center; justify-content:center; padding:14px; font-family:'Plus Jakarta Sans', system-ui, sans-serif;";
+      document.body.appendChild(modal);
+    }
+
+    const rowsHtml = logs.length === 0
+      ? '<div style="text-align:center; padding:24px; color:#64748B; font-weight:700;">Chưa có nhật ký kiểm soát nào.</div>'
+      : logs.map(item => {
+          const isDel = item.action === 'SESSION_DELETED' || item.action === 'SESSION_CANCELLED';
+          const bg = isDel ? '#FEF2F2' : '#F8FAFC';
+          const bd = isDel ? '#FCA5A5' : '#E2E8F0';
+          const dt = LiveSessionStore.formatDateTimeVN(item.timestamp);
+          return `
+            <div style="background:${bg}; border:1.5px solid ${bd}; border-radius:10px; padding:9px 12px;">
+              <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px; font-weight:900; color:${isDel ? '#DC2626' : '#0369A1'};">
+                <span>${isDel ? '🚨 ' : '📌 '}${item.action} • ${item.isAdmin ? 'Admin' : 'Học sinh'} (${item.actorEmail || 'N/A'})</span>
+                <span style="color:#64748B;">${dt}</span>
+              </div>
+              <div style="font-size:13px; font-weight:700; color:#1E293B; margin-top:3px;">${item.summary}</div>
+            </div>
+          `;
+        }).join('');
+
+    modal.innerHTML = `
+      <div style="background:#FFFFFF; border:3px solid #E8E2D8; border-radius:22px; width:100%; max-width:680px; max-height:85vh; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="padding:14px 18px; background:#0F172A; color:white; display:flex; justify-content:space-between; align-items:center;">
+          <b style="font-size:15px;">📜 NHẬT KÝ KIỂM SOÁT BUỔI HỌC & HỌC PHÍ (${email})</b>
+          <button type="button" onclick="document.getElementById('sessionAuditLogModal').style.display='none'" style="background:rgba(255,255,255,0.2); border:none; color:white; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
+        </div>
+        <div style="padding:14px 16px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
+          ${rowsHtml}
         </div>
       </div>
     `;
+    modal.style.display = 'flex';
   }
 
   // =========================================================================

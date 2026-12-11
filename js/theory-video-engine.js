@@ -761,11 +761,60 @@ class TheoryVideoEngine {
   toggleCompleted(videoId) {
     try {
       let arr = JSON.parse(localStorage.getItem(COMPLETED_STORAGE_KEY) || '[]');
-      if (arr.includes(videoId)) arr = arr.filter(id => id !== videoId);
-      else arr.push(videoId);
+      let nowDone = false;
+      if (arr.includes(videoId)) {
+        arr = arr.filter(id => id !== videoId);
+        nowDone = false;
+      } else {
+        arr.push(videoId);
+        nowDone = true;
+      }
       localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify(arr));
-      return arr.includes(videoId);
+
+      // Ghi nhận lịch sử có mốc giờ (epochTime) để Auto-Verify theo từng buổi học & Live Auto-Capture
+      if (nowDone) {
+        this.recordTheoryCompletionAttempt(videoId);
+      }
+      return nowDone;
     } catch (e) { return false; }
+  }
+
+  recordTheoryCompletionAttempt(videoId) {
+    try {
+      const v = (this.videos || []).find(item => item.id === videoId);
+      const user = stateManager?.getUser?.() || {};
+      const email = (user.email || localStorage.getItem('ielts_student_email') || 'guest').toLowerCase().trim();
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const tsStr = `${pad(now.getHours())}:${pad(now.getMinutes())} ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+      const attempt = {
+        id: `THEORY_${videoId}_${Date.now()}`,
+        moduleType: 'theory_video',
+        testTitle: v ? `🎬 [LÝ THUYẾT] ${v.title}` : `🎬 Video Lý thuyết (${videoId})`,
+        score: 'Đã xem',
+        band: 'Lý thuyết',
+        pageUrl: `theory-studio.html?id=${videoId}`,
+        nodeId: v ? (v.roadmapNodeId || this.generateDefaultNodeId(v)).trim().toUpperCase() : videoId,
+        videoId,
+        timestamp: tsStr,
+        epochTime: Date.now(),
+        studentEmail: email
+      };
+
+      const pushUnique = (key) => {
+        try {
+          const list = JSON.parse(localStorage.getItem(key) || '[]');
+          const arr = Array.isArray(list) ? list : [];
+          arr.unshift(attempt);
+          localStorage.setItem(key, JSON.stringify(arr.slice(0, 600)));
+        } catch (err) {}
+      };
+
+      pushUnique('ielts_local_history');
+      if (email && email !== 'guest') {
+        pushUnique(`ielts_history_${email}`);
+      }
+    } catch (e) {}
   }
 
   saveWatchProgress(videoId, seconds) {

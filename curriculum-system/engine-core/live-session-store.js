@@ -40,6 +40,29 @@ export class LiveSessionStore {
       base.live_session_log = [];
     }
 
+    if (!base.student_schedule || typeof base.student_schedule !== 'object') {
+      base.student_schedule = {
+        meetLink: '',
+        weeklySlots: [],
+        updatedAt: null
+      };
+    } else {
+      if (!Array.isArray(base.student_schedule.weeklySlots)) base.student_schedule.weeklySlots = [];
+      if (typeof base.student_schedule.meetLink !== 'string') base.student_schedule.meetLink = '';
+    }
+
+    if (base.active_session === undefined) {
+      base.active_session = null;
+    }
+
+    if (!base.session_tuition_adjustments || typeof base.session_tuition_adjustments !== 'object') {
+      base.session_tuition_adjustments = { delta: 0, note: '' };
+    }
+
+    if (!Array.isArray(base.session_audit_log)) {
+      base.session_audit_log = [];
+    }
+
     return base;
   }
 
@@ -78,6 +101,14 @@ export class LiveSessionStore {
       createdAt: nowIso,
       assignedAt: assignedAtIso,
       assignedAtEpoch,
+      source: cycleInput.source || 'manual',
+      countsForTuition: cycleInput.countsForTuition !== undefined ? !!cycleInput.countsForTuition : (cycleInput.source === 'live_class'),
+      startedAt: cycleInput.startedAt || null,
+      endedAt: cycleInput.endedAt || null,
+      deadlineAt: cycleInput.deadlineAt || null,
+      inClassLearnedNotes: String(cycleInput.inClassLearnedNotes || '').trim(),
+      inClassManualWork: String(cycleInput.inClassManualWork || '').trim(),
+      inClassAutoCaptured: Array.isArray(cycleInput.inClassAutoCaptured) ? cycleInput.inClassAutoCaptured : [],
       sessionTitle: String(cycleInput.sessionTitle || `Buổi học #${cycleNumber}`).trim(),
       nextSessionLabel: String(cycleInput.nextSessionLabel || 'Buổi học kế tiếp').trim(),
       voiceTranscript: String(cycleInput.voiceTranscript || '').trim(),
@@ -200,13 +231,227 @@ export class LiveSessionStore {
   }
 
   /**
-   * Xóa nguyên 1 chu kỳ khỏi live_session_log
+   * Xóa nguyên 1 chu kỳ khỏi live_session_log (có ghi Audit Log để Admin kiểm soát)
    */
-  static deleteLiveCycle(rawRoadmap, cycleId) {
+  static deleteLiveCycle(rawRoadmap, cycleId, actorInfo = {}) {
     const normalized = this.normalizeStudentRoadmap(rawRoadmap);
-    const before = normalized.live_session_log.length;
+    const target = normalized.live_session_log.find(c => c.cycleId === cycleId);
+    if (!target) return { updated: false, roadmap: normalized };
     normalized.live_session_log = normalized.live_session_log.filter(c => c.cycleId !== cycleId);
-    return { updated: normalized.live_session_log.length !== before, roadmap: normalized };
+    this.appendAuditLog(normalized, {
+      action: 'SESSION_DELETED',
+      actorEmail: actorInfo.actorEmail || normalized.studentEmail || 'unknown',
+      isAdmin: !!actorInfo.isAdmin,
+      summary: `${actorInfo.isAdmin ? 'Admin' : 'Học sinh'} đã xóa buổi học "${target.sessionTitle || target.cycleId}"${target.countsForTuition ? ' (có tính buổi học phí)' : ''}`,
+      meta: { cycleId, sessionTitle: target.sessionTitle, countsForTuition: !!target.countsForTuition }
+    });
+    return { updated: true, roadmap: normalized, deletedCycle: target };
+  }
+
+  // =========================================================================
+  // QUẢN LÝ LỊCH HỌC TỰ ĐIỀN, BUỔI HỌC TRỰC TIẾP (START/END), HỌC PHÍ & AUDIT LOG
+  // =========================================================================
+
+  static appendAuditLog(normalizedRoadmap, entry = {}) {
+    if (!Array.isArray(normalizedRoadmap.session_audit_log)) {
+      normalizedRoadmap.session_audit_log = [];
+    }
+    normalizedRoadmap.session_audit_log.unshift({
+      id: `AUD_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      action: entry.action || 'INFO',
+      actorEmail: String(entry.actorEmail || '').toLowerCase().trim(),
+      isAdmin: !!entry.isAdmin,
+      timestamp: new Date().toISOString(),
+      summary: String(entry.summary || '').trim(),
+      meta: entry.meta || {}
+    });
+    if (normalizedRoadmap.session_audit_log.length > 120) {
+      normalizedRoadmap.session_audit_log = normalizedRoadmap.session_audit_log.slice(0, 120);
+    }
+    return normalizedRoadmap;
+  }
+
+  static getVietnameseDayName(dayOfWeek) {
+    const map = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+    return map[Number(dayOfWeek)] || 'Thứ Hai';
+  }
+
+  static formatDateTimeVN(d) {
+    const dt = d instanceof Date ? d : new Date(d);
+    if (Number.isNaN(dt.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(dt.getHours())}:${pad(dt.getMinutes())} • ${this.getVietnameseDayName(dt.getDay())}, ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+  }
+
+  static toLocalDateTimeInputValue(d) {
+    const dt = d instanceof Date ? d : new Date(d);
+    if (Number.isNaN(dt.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  }
+
+  /**
+   * Tính buổi học kế tiếp từ lịch cố định hàng tuần của học sinh
+   */
+  static computeNextScheduledSession(weeklySlots = [], fromDate = new Date(), minOffsetMins = 30) {
+    if (!Array.isArray(weeklySlots) || weeklySlots.length === 0) return null;
+    const base = fromDate instanceof Date ? fromDate : new Date(fromDate);
+    const minEpoch = base.getTime() + minOffsetMins * 60 * 1000;
+    let bestDate = null;
+    let bestSlot = null;
+
+    for (let dayOffset = 0; dayOffset <= 14; dayOffset++) {
+      const candidateDay = new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset);
+      const dow = candidateDay.getDay();
+      for (const slot of weeklySlots) {
+        if (Number(slot.dayOfWeek) !== dow) continue;
+        const [hhStr, mmStr] = String(slot.time || '19:00').split(':');
+        const hh = parseInt(hhStr, 10);
+        const mm = parseInt(mmStr, 10) || 0;
+        if (Number.isNaN(hh)) continue;
+        const candidate = new Date(candidateDay.getFullYear(), candidateDay.getMonth(), candidateDay.getDate(), hh, mm, 0);
+        if (candidate.getTime() >= minEpoch) {
+          if (!bestDate || candidate.getTime() < bestDate.getTime()) {
+            bestDate = candidate;
+            bestSlot = slot;
+          }
+        }
+      }
+      if (bestDate) break;
+    }
+
+    if (!bestDate) return null;
+    return {
+      dateObj: bestDate,
+      iso: bestDate.toISOString(),
+      epoch: bestDate.getTime(),
+      dateTimeLocal: this.toLocalDateTimeInputValue(bestDate),
+      displayLabel: this.formatDateTimeVN(bestDate),
+      dayOfWeek: bestDate.getDay(),
+      time: bestSlot?.time || '',
+      durationMins: Number(bestSlot?.durationMins) || 90
+    };
+  }
+
+  static updateStudentSchedule(rawRoadmap, schedulePatch = {}, studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const prev = normalized.student_schedule || { meetLink: '', weeklySlots: [] };
+
+    const nextSlots = Array.isArray(schedulePatch.weeklySlots)
+      ? schedulePatch.weeklySlots
+          .map((s, idx) => ({
+            id: s.id || `SLOT_${Date.now()}_${idx}`,
+            dayOfWeek: Math.max(0, Math.min(6, Number(s.dayOfWeek) || 0)),
+            time: String(s.time || '19:00').trim(),
+            durationMins: Math.max(30, Math.min(240, Number(s.durationMins) || 90))
+          }))
+          .sort((a, b) => (a.dayOfWeek - b.dayOfWeek) || a.time.localeCompare(b.time))
+      : prev.weeklySlots;
+
+    const nextMeet = typeof schedulePatch.meetLink === 'string'
+      ? schedulePatch.meetLink.trim()
+      : prev.meetLink;
+
+    normalized.student_schedule = {
+      meetLink: nextMeet,
+      weeklySlots: nextSlots,
+      updatedAt: new Date().toISOString()
+    };
+
+    this.appendAuditLog(normalized, {
+      action: 'SCHEDULE_UPDATED',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: !!actorInfo.isAdmin,
+      summary: `${actorInfo.isAdmin ? 'Admin' : 'Học sinh'} đã cập nhật lịch học (${nextSlots.length} buổi/tuần)`
+    });
+
+    return { updated: true, roadmap: normalized, schedule: normalized.student_schedule };
+  }
+
+  static startActiveSession(rawRoadmap, studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const now = new Date();
+    const nextSes = this.computeNextScheduledSession(normalized.student_schedule?.weeklySlots || [], now, 60);
+    const fallbackDeadline = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
+    const sessionNumber = (normalized.live_session_log?.length || 0) + 1;
+
+    normalized.active_session = {
+      sessionId: `SES_${Date.now()}_${sessionNumber}`,
+      sessionNumber,
+      status: 'in_progress',
+      startedAt: now.toISOString(),
+      startedAtEpoch: now.getTime(),
+      inClassLearnedNotes: '',
+      inClassManualWork: '',
+      hwDraft: {
+        deadlineLocal: nextSes ? nextSes.dateTimeLocal : this.toLocalDateTimeInputValue(fallbackDeadline),
+        noHomework: false,
+        items: []
+      }
+    };
+
+    this.appendAuditLog(normalized, {
+      action: 'SESSION_STARTED',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: !!actorInfo.isAdmin,
+      summary: `Bắt đầu Buổi học #${sessionNumber} lúc ${this.formatDateTimeVN(now)}`
+    });
+
+    return { updated: true, roadmap: normalized, activeSession: normalized.active_session };
+  }
+
+  static updateActiveSessionDraft(rawRoadmap, patch = {}, studentEmail = 'guest') {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    if (!normalized.active_session) return { updated: false, roadmap: normalized };
+    normalized.active_session = {
+      ...normalized.active_session,
+      ...patch,
+      hwDraft: patch.hwDraft ? { ...normalized.active_session.hwDraft, ...patch.hwDraft } : normalized.active_session.hwDraft
+    };
+    return { updated: true, roadmap: normalized, activeSession: normalized.active_session };
+  }
+
+  static cancelActiveSession(rawRoadmap, studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    if (!normalized.active_session) return { updated: false, roadmap: normalized };
+    const cancelled = normalized.active_session;
+    normalized.active_session = null;
+    this.appendAuditLog(normalized, {
+      action: 'SESSION_CANCELLED',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: !!actorInfo.isAdmin,
+      summary: `${actorInfo.isAdmin ? 'Admin' : 'Học sinh'} đã hủy buổi học đang mở (#${cancelled.sessionNumber || '?'})`
+    });
+    return { updated: true, roadmap: normalized };
+  }
+
+  static adjustTuitionDelta(rawRoadmap, deltaChange = 0, note = '', studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const prev = Number(normalized.session_tuition_adjustments?.delta || 0);
+    const nextDelta = prev + Number(deltaChange || 0);
+    normalized.session_tuition_adjustments = {
+      delta: nextDelta,
+      note: String(note || normalized.session_tuition_adjustments?.note || '').trim(),
+      updatedAt: new Date().toISOString()
+    };
+    this.appendAuditLog(normalized, {
+      action: 'TUITION_ADJUSTED',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: !!actorInfo.isAdmin,
+      summary: `Admin điều chỉnh số buổi đã học ${deltaChange >= 0 ? `+${deltaChange}` : deltaChange} (tổng bù trừ: ${nextDelta >= 0 ? `+${nextDelta}` : nextDelta})${note ? ` — ${note}` : ''}`
+    });
+    return { updated: true, roadmap: normalized, adjustments: normalized.session_tuition_adjustments };
+  }
+
+  static countLiveClassCompletedSessions(rawRoadmap) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const fromLog = (normalized.live_session_log || []).filter(c => c.countsForTuition === true).length;
+    const delta = Number(normalized.session_tuition_adjustments?.delta || 0);
+    return {
+      fromLog,
+      delta,
+      total: Math.max(0, fromLog + delta)
+    };
   }
 
   /**

@@ -22,6 +22,7 @@ import { UICalendarHistoryManager } from './ui-modules/ui-calendar-history.js';
 import { UIRoadmapRenderer } from './ui-modules/ui-roadmap-render.js';
 import { UIVoiceScheduler } from './ui-modules/ui-voice-scheduler.js';
 import { UISmartPicker } from './ui-modules/ui-smart-picker.js';
+import { UILiveClassHub } from './ui-modules/ui-live-class-hub.js';
 
 const CLOUD_SCRIPT_URL = CONFIG.DRIVE_STORAGE_URL;
 
@@ -48,6 +49,7 @@ class CurriculumUISystem {
     this.roadmapRenderer = new UIRoadmapRenderer(this);
     this.voiceScheduler = new UIVoiceScheduler(this);
     this.smartPicker = new UISmartPicker(this);
+    this.liveClassHub = new UILiveClassHub(this);
 
     // Khôi phục học sinh đang được Admin chọn (nếu có) để không mất khi chuyển trang/F5
     try {
@@ -133,9 +135,61 @@ class CurriculumUISystem {
     const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
     const current = this.getSavedRoadmap(target);
     if (!current) return false;
-    const res = LiveSessionStore.deleteLiveCycle(current, cycleId);
+    const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
+    const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
+    const res = LiveSessionStore.deleteLiveCycle(current, cycleId, { actorEmail, isAdmin });
     if (res.updated) this.saveRoadmap(target, res.roadmap);
     return res.updated;
+  }
+
+  updateStudentSchedule(email, schedulePatch) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
+    const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
+    const res = LiveSessionStore.updateStudentSchedule(current, schedulePatch, target, { actorEmail, isAdmin });
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res;
+  }
+
+  startActiveLiveSession(email) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
+    const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
+    const res = LiveSessionStore.startActiveSession(current, target, { actorEmail, isAdmin });
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.activeSession;
+  }
+
+  updateActiveLiveSessionDraft(email, patch) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return null;
+    const res = LiveSessionStore.updateActiveSessionDraft(current, patch, target);
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.activeSession;
+  }
+
+  cancelActiveLiveSession(email) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return false;
+    const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
+    const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
+    const res = LiveSessionStore.cancelActiveSession(current, target, { actorEmail, isAdmin });
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.updated;
+  }
+
+  adjustStudentTuitionSessions(email, deltaChange, note = '') {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
+    const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
+    const res = LiveSessionStore.adjustTuitionDelta(current, deltaChange, note, target, { actorEmail, isAdmin });
+    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    return res.adjustments;
   }
 
   deleteLiveSessionDay(email, cycleId, dayIndex) {
