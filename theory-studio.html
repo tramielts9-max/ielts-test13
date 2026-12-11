@@ -176,28 +176,7 @@
       background: #C8102E;
     }
 
-    /* Dynamic student watermark */
-    .video-dynamic-watermark {
-      position: absolute;
-      top: 16%;
-      left: 14%;
-      z-index: 7;
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-select: none;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      color: rgba(255, 255, 255, 0.34);
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
-      background: rgba(15, 23, 42, 0.18);
-      padding: 4px 10px;
-      border-radius: 8px;
-      white-space: nowrap;
-      transition: top 1.2s ease, left 1.2s ease;
-    }
-
-    /* Custom fullscreen stage keeps shield, watermark, and custom controls active in fullscreen */
+    /* Custom fullscreen stage keeps shield and custom controls active in fullscreen */
     .player-fullscreen-stage {
       width: 100%;
     }
@@ -537,7 +516,6 @@
               <i class="fa-solid fa-play"></i>
             </button>
           </div>
-          <div class="video-dynamic-watermark" id="dynamicWatermark">TRẠM IELTS</div>
         </div>
 
         <!-- CUSTOM PLAYER BAR -->
@@ -915,29 +893,6 @@
     cover.classList.remove('is-hidden');
   }
 
-  let watermarkTimer = null;
-  function initDynamicWatermark() {
-    const wm = document.getElementById('dynamicWatermark');
-    if (!wm) return;
-    const user = stateManager.getUser ? stateManager.getUser() : {};
-    const studentId = localStorage.getItem('tram_student_id') || '';
-    const identityParts = [user?.name, user?.email, studentId].filter(Boolean);
-    wm.innerText = identityParts.length > 0
-      ? `${identityParts.slice(0, 2).join(' • ')} • TRẠM IELTS`
-      : 'BẢN QUYỀN TRẠM IELTS';
-
-    const moveWatermark = () => {
-      const topPct = 10 + Math.floor(Math.random() * 68);
-      const leftPct = 8 + Math.floor(Math.random() * 52);
-      wm.style.top = `${topPct}%`;
-      wm.style.left = `${leftPct}%`;
-    };
-    moveWatermark();
-    if (!watermarkTimer) {
-      watermarkTimer = setInterval(moveWatermark, 6000);
-    }
-  }
-
   function loadVideoPlayer(video) {
     if (!video) return;
 
@@ -946,7 +901,6 @@
     document.getElementById('currentVideoMeta').innerText = `Thứ tự: #${video.order || 1} • Thời lượng: ${video.duration || 'N/A'} • Giảng viên: Thầy Phúc`;
     document.getElementById('currentVideoDesc').innerText = video.description || "Hãy chuẩn bị sổ tay để ghi chú lại các cấu trúc và chiến thuật quan trọng trong bài giảng nhé!";
     updatePosterCover(video);
-    initDynamicWatermark();
 
     if (!ytPlayer) {
       ytPlayer = new YT.Player('youtubePlayerPlaceholder', {
