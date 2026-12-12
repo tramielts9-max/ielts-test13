@@ -691,19 +691,40 @@ export class UIRoadmapRenderer {
 
     const adminBarHtml = this.context.adminGateMgr.renderAdminControlBar();
     const floatingBarHtml = this.context.adminGateMgr.renderFloatingImpersonationBar();
-    const voiceSchedulerHtml = this.context.voiceScheduler?.renderAdminVoicePanel(email, data) || '';
+    const rawVoiceHtml = this.context.voiceScheduler?.renderAdminVoicePanel(email, data) || '';
+    const voiceSchedulerHtml = rawVoiceHtml ? `
+      <details style="background:#FFFDF5; border:2px solid #FDE68A; border-bottom:4px solid #F59E0B; border-radius:16px; padding:10px 14px; margin-bottom:14px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:900; color:#92400E; list-style:none; display:flex; justify-content:space-between; align-items:center;">
+          <span>🎙️ Công cụ Admin dự phòng: Giao bài bằng Giọng nói / AI</span>
+          <span style="font-size:11.5px; color:#B45309;">Bấm để mở ▾</span>
+        </summary>
+        <div style="margin-top:12px;">${rawVoiceHtml}</div>
+      </details>
+    ` : '';
     const studentCycleHtml = this.context.smartPicker?.renderStudentCycleSection(email, data, '') || '';
 
     // 🔴 CHỐT CHẶN AN TOÀN: NẾU ĐANG Ở CHẾ ĐỘ SOẠN LẠI HOẶC CHƯA CÓ LỘ TRÌNH
     if (!data || this.context.isForceEditing) {
       const hasExistingRoadmap = !!data;
 
+      // Nếu là Học sinh bình thường và chưa có lộ trình 5 chặng gốc -> không làm rối trang chủ bằng form AI tạo lộ trình
+      if (!isAdmin && !this.context.isForceEditing) {
+        container.innerHTML = `
+          <div class="cs-container">
+            ${adminBarHtml}
+            ${floatingBarHtml}
+            ${studentCycleHtml}
+          </div>
+        `;
+        return;
+      }
+
       container.innerHTML = `
         <div class="cs-container">
           ${adminBarHtml}
           ${floatingBarHtml}
-          ${voiceSchedulerHtml}
           ${studentCycleHtml}
+          ${voiceSchedulerHtml}
 
           ${hasExistingRoadmap ? `
             <!-- BANNER HỘP CÁT AN TOÀN (CHỐNG MẤT BÀI KHI BẤM NHẦM) -->
@@ -845,202 +866,41 @@ export class UIRoadmapRenderer {
       <div class="cs-container">
         ${adminBarHtml}
         ${floatingBarHtml}
-        ${voiceSchedulerHtml}
         ${studentCycleHtml}
+        ${voiceSchedulerHtml}
 
-        <!-- BANNER ĐỒNG BỘ SỐ NGÀY ĐỘNG (${totalDaysCount} NGÀY) -->
-        <div style="background: linear-gradient(135deg, #8B1518 0%, #B91C1C 100%); border-radius: 18px; padding: 20px 24px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 4px 0 #5E0C0E; color: white;">
-          <div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="background: #FFC800; color: #5A3800; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">CHẶNG: BAND ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0}</span>
-              ${isAdmin ? `
-                <span style="background: #FEF08A; color: #854D0E; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">👑 QUYỀN ADMIN: TOÀN QUYỀN ĐIỀU CHỈNH</span>
-              ` : ''}
-              <span style="font-size: 13.5px; opacity: 0.95; font-weight: 700;">(1.5h BTVN/ngày)</span>
+        <!-- THẺ GỌN LỘ TRÌNH 5 CHẶNG GỐC (BẤM ĐỂ MỞ TRANG RIÊNG - KHÔNG LÀM RỐI TRANG CHỦ) -->
+        <div style="background:#FFFFFF; border:2.5px solid #E8E2D8; border-bottom:5px solid #D3CBC0; border-radius:20px; padding:14px 18px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="width:44px; height:44px; border-radius:14px; background:#FDF2F2; border:2px solid #F8B4B7; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;">🗺️</div>
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <b style="font-size:14.5px; color:#261F1D;">Lộ Trình 5 Chặng Tổng Thể</b>
+                <span style="background:#FEF3C7; color:#92400E; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;">Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0}</span>
+                <span style="background:#DCFCE7; color:#15803D; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;">${progressPercent}% (${completedTotal}/${data.totals.nodeCount} bài)</span>
+              </div>
+              <div style="font-size:12px; font-weight:700; color:#756D68; margin-top:2px;">
+                ${totalDaysCount} ngày tự học • ${data.totals.totalLiveSessions} buổi với GV (${data.totals.estimatedMonths} tháng)
+              </div>
             </div>
-            <h3 style="margin: 6px 0 0 0; font-size: 22px; font-weight: 900; color: #FFFFFF;">
-              🗺️ LỘ TRÌNH 5 CHẶNG TUẦN TỰ: ${email} (${totalDaysCount} NGÀY)
-            </h3>
-            <p style="margin: 5px 0 0 0; font-size: 13.5px; opacity: 0.95; font-weight: 700;">
-              Lộ trình được thiết lập tuần tự: Ngữ pháp ➔ Reading + 100% Từ vựng ➔ Listening ➔ Writing ➔ Bùng nổ Speaking.
-            </p>
           </div>
-          
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <a href="curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(email)}" class="btn-3d" style="background: #FFFFFF; color: #8B1518 !important; border-bottom: 4px solid rgba(0,0,0,0.18); font-size: 14px; padding: 11px 20px;">
-              🚀 XEM TOÀN BỘ LỘ TRÌNH &rarr;
+
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <a href="curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(email)}" class="btn-3d btn-3d-red" style="padding:8px 16px; font-size:12.5px; text-decoration:none;">
+              🗺️ Xem lộ trình &rarr;
             </a>
-
-            <!-- NÚT XUẤT FILE IN / PDF CHUẨN A4 -->
-            <button type="button" onclick="window.curriculumUI.triggerPrintRoadmap()" class="btn-3d" style="background: #059669; color: #FFFFFF !important; border-bottom: 4px solid #047857; padding: 11px 18px; font-size: 13.5px; display:inline-flex; align-items:center; gap:6px;" title="In hoặc xuất file PDF toàn bộ lộ trình gửi cho phụ huynh học sinh">
-              <i class="fa-solid fa-file-pdf"></i> In / Xuất PDF
+            <button type="button" onclick="window.curriculumUI.triggerPrintRoadmap()" class="btn-3d btn-3d-white" style="padding:8px 12px; font-size:12px;" title="Xuất file PDF lộ trình">
+              📄 PDF
             </button>
-
             ${isAdmin ? `
-              <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" class="btn-3d" style="background: #3B82F6; color: #FFFFFF !important; border-bottom: 4px solid #1D4ED8; padding: 11px 16px; font-size: 13.5px;" title="Soạn lại hoặc điều chỉnh bằng AI (Lộ trình cũ được bảo vệ)">
+              <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" class="btn-3d btn-3d-blue" style="padding:8px 12px; font-size:12px;" title="Soạn lại bằng AI">
                 ✏️ Soạn lại
               </button>
+              <button type="button" onclick="window.curriculumUI.resetRoadmap()" class="btn-3d btn-3d-white" style="padding:8px 12px; font-size:12px;" title="Đặt lại lộ trình">
+                🔄
+              </button>
             ` : ''}
-
-            <button type="button" onclick="window.curriculumUI.resetRoadmap()" class="btn-3d" style="background: rgba(255,255,255,0.2); color: #FFFFFF !important; border: 1.5px solid rgba(255,255,255,0.4); border-bottom: 4px solid rgba(0,0,0,0.2); padding: 11px 16px; font-size: 13.5px;" title="Xóa và thiết lập lại từ đầu">
-              🔄 Đặt lại
-            </button>
           </div>
-        </div>
-
-        <div class="cs-header">
-          <div class="cs-title-group">
-            <h3>
-              <i class="fa-solid fa-calendar-day"></i> NHIỆM VỤ HỌC HÔM NAY (NGÀY ${data.currentDay}/${totalDaysCount})
-            </h3>
-          </div>
-        </div>
-
-        <!-- 4 Ô THỐNG KÊ DUOLINGO 3D -->
-        <div class="cs-stats-grid">
-          <div class="cs-stat-box stat-box-red">
-            <div class="cs-stat-val" style="color: #8B1518;">🎯 ${completedTotal}/${data.totals.nodeCount}</div>
-            <div class="cs-stat-lbl" style="color: #630D10;">Đốt đã hoàn thành</div>
-          </div>
-          <div class="cs-stat-box stat-box-green">
-            <div class="cs-stat-val" style="color: #15803D;">⚡ ${data.totals.totalSelfStudyHours}h</div>
-            <div class="cs-stat-lbl" style="color: #14532D;">BTVN Tự cày (${totalDaysCount} ngày)</div>
-          </div>
-          <div class="cs-stat-box stat-box-blue">
-            <div class="cs-stat-val" style="color: #0284C7;">🏫 ${data.totals.totalLiveSessions} buổi</div>
-            <div class="cs-stat-lbl" style="color: #0369A1;">Học GV (${data.totals.totalTeacherHours}h - HP: ${data.totals.tuitionVND})</div>
-          </div>
-          <div class="cs-stat-box stat-box-gold">
-            <div class="cs-stat-val" style="color: #D97706;">⏳ ${data.totals.estimatedMonths} tháng</div>
-            <div class="cs-stat-lbl" style="color: #92400E;">${data.totals.totalWeeks} tuần (${totalDaysCount} ngày BTVN)</div>
-          </div>
-        </div>
-
-        <div class="cs-progress-container">
-          <div class="cs-progress-header">
-            <span>Tiến độ hoàn thành</span>
-            <span><b>${progressPercent}%</b> (${completedTotal}/${data.totals.nodeCount} bài)</span>
-          </div>
-          <div class="cs-progress-bar-bg">
-            <div class="cs-progress-bar-fill" style="width: ${progressPercent}%;"></div>
-          </div>
-        </div>
-
-        <!-- NÚT THU GỌN / MỞ RỘNG BÀI TẬP LỘ TRÌNH GỐC (MẶC ĐỊNH THU LẠI) -->
-        <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <button type="button" id="btnToggleMasterTasks" onclick="window.curriculumUI.roadmapRenderer.toggleMasterDailyTasks(${(currentDayPlan.nodes || []).length})" class="btn-3d" style="background: #F8FAFC; color: #334155 !important; border: 2px solid #CBD5E1; border-bottom: 4px solid #94A3B8; padding: 9px 16px; border-radius: 12px; font-weight: 900; font-size: 13px; cursor: pointer;">
-            ${this.isMasterTasksExpanded ? '🔼 Thu gọn bài tập lộ trình gốc' : `👁️ Xem bài tập lộ trình gốc hôm nay (${(currentDayPlan.nodes || []).length} bài)`}
-          </button>
-          <span style="font-size: 12px; color: #64748B; font-weight: 700;">
-            (Lộ trình gốc dùng để tham khảo & đối soát tổng tiến độ)
-          </span>
-        </div>
-
-        <!-- DANH SÁCH BÀI TẬP HÔM NAY (MẶC ĐỊNH ẨN) -->
-        <div id="masterDailyTasksMount" style="display: ${this.isMasterTasksExpanded ? 'block' : 'none'}; margin-top: 14px;">
-        <div class="cs-task-list">
-          ${(currentDayPlan.nodes || []).map(node => {
-            const compInfo = this.resolveNodeCompletionInfo(node, email);
-            const isDone = compInfo.isCompleted;
-            const isRemedial = !!node.isRemedial || (node.title || '').includes('ĐẶC TRỊ');
-            const isTheoryVideo = !!node.isTheoryVideo || (node.type === 'THEORY' && !!node.youtubeId);
-            const isWebTheory = !isTheoryVideo && node.type === 'THEORY';
-
-            // TRƯỜNG HỢP 1: THẺ ĐỐT VIDEO LÝ THUYẾT CHIẾN THUẬT
-            if (isTheoryVideo) {
-              const ytId = node.youtubeId || (node.url && node.url.includes('id=') ? node.url.split('id=')[1] : '');
-              return `
-                <div class="cs-task-card ${isDone ? 'is-done' : ''}" style="border: 2.5px solid #FCD34D !important; border-bottom: 5px solid #F59E0B !important; background: #FFFDF7 !important;">
-                  <div class="cs-task-info">
-                    <div class="cs-task-meta">
-                      <span class="cs-node-id" style="background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">${node.id}</span>
-                      <span class="cs-node-domain" style="background: #FEE2E2; color: #991B1B;">🎬 LÝ THUYẾT CHIẾN THUẬT</span>
-                      <span class="cs-node-time">⏱️ Thời lượng: <b>${node.assignedDurationMinutes || 15} phút</b></span>
-                    </div>
-                    <div class="cs-task-title" style="color: #1E1B4B; font-size: 15px;">
-                      ${isDone ? '✓ ' : ''}${node.title}
-                    </div>
-                    <div style="font-size: 13px; color: #92400E; background: #FEF9C3; border: 1.5px solid #FDE047; padding: 6px 12px; border-radius: 10px; margin-top: 6px; line-height: 1.45; font-weight: 700;">
-                      💡 <b>Chiến lược:</b> ${node.benefit || 'Xem kỹ video trước khi bước vào giải các bài tập thực chiến bên dưới!'}
-                    </div>
-                  </div>
-
-                  <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                    ${isDone ? `
-                      <span class="cs-btn-action cs-btn-done" style="padding: 5px 12px; font-size: 12px; border-radius: 8px; background: #16A34A; color: white;">
-                        <i class="fa-solid fa-circle-check"></i> Đã học bài giảng
-                      </span>
-                    ` : ''}
-
-                    <button type="button" onclick="window.openRoadmapTheoryModal('${ytId}', '${(node.title || '').replace(/'/g, "\\'")}', '${(node.benefit || '').replace(/'/g, "\\'")}', '${node.videoId || node.id}', '${node.domain || 'LÝ THUYẾT'}')" 
-                            class="cs-btn-action" style="background: #D97706; color: white; border: none; border-bottom: 4px solid #B45309; padding: 8px 18px; border-radius: 12px; font-weight: 900; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(217,119,6,0.25);">
-                      🎬 Xem Bài Giảng Ngay &rarr;
-                    </button>
-                  </div>
-                </div>
-              `;
-            }
-
-            // TRƯỜNG HỢP 2: THẺ BÀI TẬP THỰC HÀNH / BÀI ĐỌC SƯU TẦM / BÀI KỸ NĂNG
-            return `
-              <div class="cs-task-card ${isDone ? 'is-done' : ''}" style="${isRemedial ? 'border-left: 6px solid #EF4444 !important;' : ''}">
-                <div class="cs-task-info">
-                  <div class="cs-task-meta">
-                    <span class="cs-node-id">${node.id}</span>
-                    <span class="cs-node-domain">${node.domain}</span>
-                    ${isWebTheory ? `<span style="font-size:11px; font-weight:900; background:#DBEAFE; color:#1D4ED8; padding:2px 8px; border-radius:8px;">📘 LÝ THUYẾT</span>` : ''}
-                    ${isRemedial ? `<span style="font-size:11px; font-weight:900; background:#FEE2E2; color:#B91C1C; padding:2px 8px; border-radius:8px;">🚨 BÀI CỨU CÂU SAI</span>` : ''}
-                    <span class="cs-node-time">⏱️ Dự kiến: <b>${node.assignedDurationMinutes} phút</b></span>
-                  </div>
-                  <div class="cs-task-title">
-                    ${isDone ? '✓ ' : ''}${node.title}
-                  </div>
-                  
-                  ${isDone ? `
-                    <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
-                      <div style="font-size: 13px; font-weight: 800; color: #166534; background: #DCFCE7; border: 1.5px solid #86EFAC; border-radius: 8px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span style="background: #166534; color: white; padding: 1px 6px; border-radius: 5px; font-size: 11px;">LẦN 1</span>
-                        <span>🎯 Điểm: <b>${compInfo.firstAttempt?.score || 'Đạt'}</b></span>
-                        <span>⏱️ Thời gian: <b>${compInfo.firstAttempt?.timeSpent || 'Chuẩn'}</b></span>
-                        <span>📅 Nộp lúc: <b>${compInfo.firstAttempt?.timestamp || 'Đã ghi nhận'}</b></span>
-                      </div>
-
-                      ${compInfo.latestAttempt && compInfo.latestAttempt !== compInfo.firstAttempt ? `
-                        <div style="font-size: 13px; font-weight: 800; color: #065F46; background: #A7F3D0; border: 1.5px solid #34D399; border-radius: 8px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                          <span style="background: #059669; color: white; padding: 1px 6px; border-radius: 5px; font-size: 11px;">LẦN 2 (MỚI NHẤT)</span>
-                          <span>🎯 Điểm: <b>${compInfo.latestAttempt.score}</b></span>
-                          <span>⏱️ Thời gian: <b>${compInfo.latestAttempt.timeSpent}</b></span>
-                          <span>📅 Nộp lúc: <b>${compInfo.latestAttempt.timestamp}</b></span>
-                        </div>
-                      ` : ''}
-                    </div>
-                  ` : `
-                    <div style="font-size: 13px; color: #756D68; background: #FAF7F2; border: 1.5px solid #E8E2D8; padding: 6px 12px; border-radius: 10px; margin-top: 6px; line-height: 1.4; font-weight: 700;">
-                      💡 <b>Lợi ích:</b> ${node.benefit || 'Củng cố phản xạ ngôn ngữ và kỹ năng học thuật.'}
-                    </div>
-                  `}
-                </div>
-
-                <div>
-                  ${isDone ? `
-                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
-                      <span class="cs-btn-action cs-btn-done" style="padding: 5px 12px; font-size: 12px; border-radius: 8px;">
-                        <i class="fa-solid fa-circle-check"></i> Đã hoàn thành
-                      </span>
-                      <a href="${node.url}" target="_blank" class="cs-btn-action" style="background: #FFFFFF; color: #166534; border: 2px solid #86EFAC; border-bottom: 4px solid #4ADE80; padding: 7px 16px; font-size: 13px; text-decoration: none; border-radius: 10px; font-weight: 900; white-space: nowrap;">
-                        🔄 Làm lại bài &rarr;
-                      </a>
-                    </div>
-                  ` : `
-                    <a href="${node.url}" target="_blank" class="cs-btn-action cs-btn-start">
-                      🚀 Vào làm bài &rarr;
-                    </a>
-                  `}
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
         </div>
       </div>
     `;

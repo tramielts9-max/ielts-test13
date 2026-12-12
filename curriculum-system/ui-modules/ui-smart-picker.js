@@ -1782,29 +1782,20 @@ export class UISmartPicker {
     if (!cycle) {
       return `
         ${hubHtml}
-        <div style="background:#FFFFFF; border:2.5px solid #BAE6FD; border-bottom:5px solid #7DD3FC; border-radius:22px; padding:20px 22px; margin-bottom:24px;">
-          <div style="background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%); border-radius: 18px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 4px 0 #075985; color: white;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
-              <div>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <span style="background: #FEF08A; color: #854D0E; font-size: 11.5px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">LỘ TRÌNH THỰC CHIẾN THEO BUỔI</span>
-                  ${this.renderLiveClockPillHtml()}
-                </div>
-                <h3 style="margin: 8px 0 0 0; font-size: 20px; font-weight: 900; color: #FFFFFF;">🎯 Chưa có buổi học nào được chốt</h3>
-                <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.95; font-weight: 700;">Em bấm <b>🟢 Bắt đầu buổi học</b> ở khung trên khi vào lớp, hoặc dùng nút phụ bên dưới để dán lời dặn Zalo dự phòng.</p>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide()" class="btn-3d" style="background: ${this.isGuideHidden() ? '#E0F2FE' : '#FEF9C3'}; color: #0F172A !important; border-bottom: 4px solid rgba(0,0,0,0.18); font-size: 13px; padding: 8px 14px; cursor: pointer;">
-                  📖 ${this.isGuideHidden() ? 'Hướng dẫn' : 'Ẩn hướng dẫn'}
-                </button>
-                <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background: rgba(255,255,255,0.18); color: #FFFFFF; border: 1.5px solid rgba(255,255,255,0.45); border-radius: 10px; font-weight: 800; font-size: 12px; padding: 7px 11px; cursor: pointer;">
-                  📥 ${this.zaloPasteOpen ? 'Đóng dán Zalo' : 'Backup: Dán Zalo'}
-                </button>
-              </div>
-            </div>
+        ${this.renderStudentGuideHtml()}
+        <div style="background:#FFFFFF; border:2px solid #E8E2D8; border-bottom:4px solid #D3CBC0; border-radius:18px; padding:14px 18px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="font-size:13.5px; font-weight:800; color:#475569;">
+            📚 Chưa có bài tập về nhà nào được chốt. Khi vào lớp, bấm <b>🟢 Bắt đầu buổi học</b> ở khung trên để ghi chép & chốt BTVN nhé!
           </div>
-          ${this.renderStudentGuideHtml()}
-          ${this.zaloPasteOpen ? this.renderStudentZaloBoxHtml(false) : ''}
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide()" style="background:#EFF6FF; color:#1D4ED8; border:1.5px solid #BFDBFE; border-radius:10px; font-weight:800; font-size:12px; padding:6px 11px; cursor:pointer;">
+              📖 ${this.isGuideHidden() ? 'Hướng dẫn' : 'Ẩn hướng dẫn'}
+            </button>
+            <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background:#F8FAFC; color:#475569; border:1.5px solid #CBD5E1; border-radius:10px; font-weight:800; font-size:12px; padding:6px 11px; cursor:pointer;">
+              📥 ${this.zaloPasteOpen ? 'Đóng dán Zalo' : 'Backup: Dán Zalo'}
+            </button>
+          </div>
+          ${this.zaloPasteOpen ? `<div style="width:100%; margin-top:10px;">${this.renderStudentZaloBoxHtml(false)}</div>` : ''}
         </div>
       `;
     }
