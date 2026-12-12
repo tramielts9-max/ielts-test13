@@ -681,23 +681,23 @@ export class UILiveClassHub {
             ` : ''}
           </div>
 
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
             ${schedule.meetLink ? `
-              <a href="${this.escapeHtml(schedule.meetLink)}" target="_blank" rel="noopener" style="background:#16A34A; color:#FFFFFF; text-decoration:none; border-bottom:4px solid #15803D; padding:9px 14px; border-radius:12px; font-weight:900; font-size:13px; display:inline-flex; align-items:center; gap:6px;">
+              <a href="${this.escapeHtml(schedule.meetLink)}" target="_blank" rel="noopener" class="btn-3d btn-3d-blue" style="padding:11px 18px; font-size:13.5px; text-decoration:none;">
                 🎥 Vào Google Meet
               </a>
             ` : ''}
             ${isAdmin ? `
-              <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminSetMeetLink('${email}')" style="background:#F1F5F9; color:#334155; border:1.5px solid #CBD5E1; padding:8px 12px; border-radius:11px; font-weight:800; font-size:12px; cursor:pointer;">
+              <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminSetMeetLink('${email}')" class="btn-3d btn-3d-white" style="padding:9px 14px; font-size:12.5px;">
                 🔗 ${schedule.meetLink ? 'Sửa link Meet' : 'Cài link Meet'}
               </button>
             ` : ''}
-            <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" style="background:#EFF6FF; color:#1D4ED8; border:1.5px solid #93C5FD; padding:8px 12px; border-radius:11px; font-weight:900; font-size:12.5px; cursor:pointer;">
+            <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" class="btn-3d btn-3d-white" style="padding:10px 16px; font-size:13px; color:#1D4ED8 !important; border-color:#93C5FD; border-bottom-color:#60A5FA;">
               📅 ${(schedule.weeklySlots || []).length > 0 ? 'Sửa lịch học' : 'Điền lịch học'}
             </button>
             ${!active ? `
-              <button type="button" onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" style="background:#8B1518; color:#FFFFFF; border:none; border-bottom:4px solid #5E0C0E; padding:9px 16px; border-radius:12px; font-weight:900; font-size:13.5px; cursor:pointer;">
-                🟢 Bắt đầu buổi học
+              <button type="button" onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" class="btn-3d btn-3d-green" style="padding:14px 28px; font-size:16px; text-transform:uppercase; letter-spacing:0.4px; border-radius:16px; border-bottom:5px solid #46A302; box-shadow:0 8px 20px rgba(88, 204, 2, 0.32);">
+                ▶ BẮT ĐẦU BUỔI HỌC
               </button>
             ` : ''}
           </div>

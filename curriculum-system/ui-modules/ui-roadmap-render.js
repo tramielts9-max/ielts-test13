@@ -869,37 +869,69 @@ export class UIRoadmapRenderer {
         ${studentCycleHtml}
         ${voiceSchedulerHtml}
 
-        <!-- THẺ GỌN LỘ TRÌNH 5 CHẶNG GỐC (BẤM ĐỂ MỞ TRANG RIÊNG - KHÔNG LÀM RỐI TRANG CHỦ) -->
-        <div style="background:#FFFFFF; border:2.5px solid #E8E2D8; border-bottom:5px solid #D3CBC0; border-radius:20px; padding:14px 18px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-            <div style="width:44px; height:44px; border-radius:14px; background:#FDF2F2; border:2px solid #F8B4B7; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;">🗺️</div>
-            <div>
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <b style="font-size:14.5px; color:#261F1D;">Lộ Trình 5 Chặng Tổng Thể</b>
-                <span style="background:#FEF3C7; color:#92400E; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;">Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0}</span>
-                <span style="background:#DCFCE7; color:#15803D; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;">${progressPercent}% (${completedTotal}/${data.totals.nodeCount} bài)</span>
+        <!-- KHỐI TỔNG QUAN LỘ TRÌNH 5 CHẶNG (GIỮ 4 Ô THỐNG KÊ DUOLINGO 3D + THANH TIẾN ĐỘ) -->
+        <div style="background:#FFFFFF; border:2.5px solid #E8E2D8; border-bottom:5px solid #D3CBC0; border-radius:22px; padding:18px 20px; margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div style="width:44px; height:44px; border-radius:14px; background:#FDF2F2; border:2px solid #F8B4B7; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;">🗺️</div>
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <b style="font-size:16px; color:#261F1D;">LỘ TRÌNH 5 CHẶNG TỔNG THỂ</b>
+                  <span style="background:#FEF3C7; color:#92400E; font-size:11.5px; font-weight:800; padding:3px 10px; border-radius:999px;">Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0}</span>
+                </div>
+                <div style="font-size:12.5px; font-weight:700; color:#756D68; margin-top:2px;">
+                  Theo dõi tổng thể tiến độ cam kết & khối lượng học tập của ${email}
+                </div>
               </div>
-              <div style="font-size:12px; font-weight:700; color:#756D68; margin-top:2px;">
-                ${totalDaysCount} ngày tự học • ${data.totals.totalLiveSessions} buổi với GV (${data.totals.estimatedMonths} tháng)
-              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <a href="curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(email)}" class="btn-3d btn-3d-red" style="padding:9px 16px; font-size:13px; text-decoration:none;">
+                🗺️ Xem toàn bộ lộ trình &rarr;
+              </a>
+              <button type="button" onclick="window.curriculumUI.triggerPrintRoadmap()" class="btn-3d btn-3d-white" style="padding:9px 13px; font-size:12.5px;" title="Xuất file PDF lộ trình">
+                📄 PDF
+              </button>
+              ${isAdmin ? `
+                <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" class="btn-3d btn-3d-blue" style="padding:9px 13px; font-size:12.5px;" title="Soạn lại bằng AI">
+                  ✏️ Soạn lại
+                </button>
+                <button type="button" onclick="window.curriculumUI.resetRoadmap()" class="btn-3d btn-3d-white" style="padding:9px 12px; font-size:12.5px;" title="Đặt lại lộ trình">
+                  🔄
+                </button>
+              ` : ''}
             </div>
           </div>
 
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <a href="curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(email)}" class="btn-3d btn-3d-red" style="padding:8px 16px; font-size:12.5px; text-decoration:none;">
-              🗺️ Xem lộ trình &rarr;
-            </a>
-            <button type="button" onclick="window.curriculumUI.triggerPrintRoadmap()" class="btn-3d btn-3d-white" style="padding:8px 12px; font-size:12px;" title="Xuất file PDF lộ trình">
-              📄 PDF
-            </button>
-            ${isAdmin ? `
-              <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" class="btn-3d btn-3d-blue" style="padding:8px 12px; font-size:12px;" title="Soạn lại bằng AI">
-                ✏️ Soạn lại
-              </button>
-              <button type="button" onclick="window.curriculumUI.resetRoadmap()" class="btn-3d btn-3d-white" style="padding:8px 12px; font-size:12px;" title="Đặt lại lộ trình">
-                🔄
-              </button>
-            ` : ''}
+          <!-- 4 Ô THỐNG KÊ DUOLINGO 3D (GIỮ NGUYÊN THEO YÊU CẦU) -->
+          <div class="cs-stats-grid" style="margin-bottom:14px;">
+            <div class="cs-stat-box stat-box-red">
+              <div class="cs-stat-val" style="color: #8B1518;">🎯 ${completedTotal}/${data.totals.nodeCount}</div>
+              <div class="cs-stat-lbl" style="color: #630D10;">Đốt đã hoàn thành</div>
+            </div>
+            <div class="cs-stat-box stat-box-green">
+              <div class="cs-stat-val" style="color: #15803D;">⚡ ${data.totals.totalSelfStudyHours}h</div>
+              <div class="cs-stat-lbl" style="color: #14532D;">BTVN Tự cày (${totalDaysCount} ngày)</div>
+            </div>
+            <div class="cs-stat-box stat-box-blue">
+              <div class="cs-stat-val" style="color: #0284C7;">🏫 ${data.totals.totalLiveSessions} buổi</div>
+              <div class="cs-stat-lbl" style="color: #0369A1;">Học GV (${data.totals.totalTeacherHours}h - HP: ${data.totals.tuitionVND})</div>
+            </div>
+            <div class="cs-stat-box stat-box-gold">
+              <div class="cs-stat-val" style="color: #D97706;">⏳ ${data.totals.estimatedMonths} tháng</div>
+              <div class="cs-stat-lbl" style="color: #92400E;">${data.totals.totalWeeks} tuần (${totalDaysCount} ngày BTVN)</div>
+            </div>
+          </div>
+
+          <!-- THANH TIẾN ĐỘ HOÀN THÀNH -->
+          <div class="cs-progress-container" style="margin: 8px 0 0 0;">
+            <div class="cs-progress-header">
+              <span>Tiến độ hoàn thành</span>
+              <span><b>${progressPercent}%</b> (${completedTotal}/${data.totals.nodeCount} bài)</span>
+            </div>
+            <div class="cs-progress-bar-bg">
+              <div class="cs-progress-bar-fill" style="width: ${progressPercent}%;"></div>
+            </div>
           </div>
         </div>
       </div>

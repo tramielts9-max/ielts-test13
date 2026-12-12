@@ -3,6 +3,10 @@
    GIAO DIỆN LỘ TRÌNH, 4 Ô THỐNG KÊ 3D & LỊCH DUOLINGO CHỮ TO RÕ NÉT
    ========================================================================= */
 
+body, button, input, select, textarea {
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
 .cs-container {
   background: var(--bg-card, #ffffff);
   border: 2.5px solid #E8E2D8;
@@ -11,7 +15,35 @@
   padding: 24px;
   margin-bottom: 26px;
   color: var(--text-main, #261F1D);
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
+
+/* ĐỒNG BỘ NÚT 3D DUOLINGO CHO TẤT CẢ CÁC TRANG (index, roadmap, live-roadmap) */
+.btn-3d {
+  border: none;
+  border-radius: 14px;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 13.5px;
+  padding: 10px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.08s ease, filter 0.12s ease;
+  box-sizing: border-box;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.btn-3d:hover { filter: brightness(1.03); }
+.btn-3d:active { transform: translateY(2px); }
+.btn-3d-red { background: #8B1518; color: #FFFFFF !important; border-bottom: 4px solid #5E0C0E; }
+.btn-3d-blue { background: #0284C7; color: #FFFFFF !important; border-bottom: 4px solid #0369A1; }
+.btn-3d-green { background: #58CC02; color: #FFFFFF !important; border-bottom: 4px solid #46A302; }
+.btn-3d-white { background: #FFFFFF; color: #261F1D !important; border: 2px solid #E8E2D8; border-bottom: 4px solid #D3CBC0; }
+.btn-3d-amber { background: #FFC800; color: #1E1B4B !important; border-bottom: 4px solid #D97706; }
 
 .cs-header {
   display: flex;

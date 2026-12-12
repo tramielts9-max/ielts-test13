@@ -7,7 +7,7 @@
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <link rel="stylesheet" href="../css/base.css">
@@ -23,7 +23,7 @@
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
       margin: 0; padding: 20px 16px 80px 16px;
     }
-    .roadmap-wrapper { max-width: 960px; margin: 0 auto; }
+    .roadmap-wrapper { max-width: 1440px; width: 96%; margin: 0 auto; }
     
     .top-nav {
       background: #FFFFFF; border: 2.5px solid #E8E2D8; border-bottom: 5px solid #D3CBC0;
@@ -478,6 +478,8 @@
     container.innerHTML = html;
   }
 
+  // Ghi đè render() để mọi nút Xóa ngày, Thêm bài, Đổi bài, Bắt đầu/Kết thúc buổi học tự vẽ lại ngay trên trang này
+  curriculumUI.render = () => renderFullPageRoadmap();
   renderFullPageRoadmap();
 </script>
   <script type="module" src="../js/shared/theme-manager.js"></script>
