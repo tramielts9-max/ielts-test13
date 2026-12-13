@@ -347,45 +347,129 @@ export const FirebaseSync = {
 
   /**
    * ĐỒNG BỘ DANH SÁCH VIDEO LÝ THUYẾT REAL-TIME QUA FIRESTORE (app_data/theory_videos)
+   * Có thêm fallback qua Firestore REST API nếu SDK WebChannel bị chậm/chặn.
    */
   async saveTheoryVideos(videos = [], categoryOrders = {}, updatedBy = "") {
+    if (!Array.isArray(videos)) return { ok: false, error: "Invalid videos array" };
+    const updatedAt = new Date().toISOString();
+    const cleanEmail = cleanStudentEmail(updatedBy);
+    const payload = sanitizeForFirestore({
+      videos,
+      categoryOrders: categoryOrders || {},
+      updatedBy: cleanEmail,
+      updatedAt,
+      version: Date.now()
+    });
+
     const db = getDb();
-    if (!db || !Array.isArray(videos)) return { ok: false, error: "Firestore unavailable" };
+    let sdkError = "";
+    if (db) {
+      try {
+        await setDoc(doc(db, "app_data", "theory_videos"), payload, { merge: true });
+        this.notifyLocalTabs("theory_videos_updated", "global", {
+          videos: payload.videos,
+          categoryOrders: payload.categoryOrders,
+          updatedAt: payload.updatedAt
+        });
+        return { ok: true, updatedAt, count: payload.videos.length, transport: "sdk" };
+      } catch (e) {
+        sdkError = e?.message || String(e);
+        console.warn("[FirebaseSync] SDK saveTheoryVideos lỗi, chuyển sang REST fallback:", e);
+      }
+    }
+
+    // Fallback qua Firestore REST API (chống trường hợp WebChannel bị chặn)
     try {
-      const payload = sanitizeForFirestore({
-        videos,
-        categoryOrders: categoryOrders || {},
-        updatedBy: cleanStudentEmail(updatedBy),
-        updatedAt: new Date().toISOString(),
-        version: Date.now()
+      const restUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/app_data/theory_videos`;
+      const restBody = {
+        fields: {
+          videosJson: { stringValue: JSON.stringify(payload.videos) },
+          categoryOrdersJson: { stringValue: JSON.stringify(payload.categoryOrders || {}) },
+          updatedBy: { stringValue: cleanEmail },
+          updatedAt: { stringValue: updatedAt },
+          version: { integerValue: String(payload.version) }
+        }
+      };
+      const res = await fetch(restUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(restBody)
       });
-      await setDoc(doc(db, "app_data", "theory_videos"), payload, { merge: true });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`REST ${res.status}: ${errText.slice(0, 140)}`);
+      }
       this.notifyLocalTabs("theory_videos_updated", "global", {
         videos: payload.videos,
         categoryOrders: payload.categoryOrders,
-        updatedAt: payload.updatedAt
+        updatedAt
       });
-      return { ok: true, updatedAt: payload.updatedAt };
-    } catch (e) {
-      console.warn("[FirebaseSync] Lỗi saveTheoryVideos:", e);
-      return { ok: false, error: e?.message || String(e) };
+      return { ok: true, updatedAt, count: payload.videos.length, transport: "rest" };
+    } catch (restErr) {
+      console.warn("[FirebaseSync] Lỗi saveTheoryVideos (cả SDK & REST):", restErr);
+      return { ok: false, error: sdkError || restErr?.message || String(restErr) };
     }
+  },
+
+  _parseTheoryDocData(data) {
+    if (!data) return null;
+    let videos = Array.isArray(data.videos) ? data.videos : null;
+    if (!videos && typeof data.videosJson === "string") {
+      try {
+        const parsed = JSON.parse(data.videosJson);
+        if (Array.isArray(parsed)) videos = parsed;
+      } catch (e) {}
+    }
+    if (!Array.isArray(videos)) return null;
+
+    let categoryOrders = data.categoryOrders || {};
+    if ((!categoryOrders || Object.keys(categoryOrders).length === 0) && typeof data.categoryOrdersJson === "string") {
+      try {
+        categoryOrders = JSON.parse(data.categoryOrdersJson) || {};
+      } catch (e) {}
+    }
+
+    return {
+      videos,
+      categoryOrders,
+      updatedAt: data.updatedAt || "",
+      version: Number(data.version) || 0
+    };
   },
 
   async getTheoryVideos() {
     const db = getDb();
-    if (!db) return null;
+    if (db) {
+      try {
+        const snap = await getDoc(doc(db, "app_data", "theory_videos"));
+        if (snap.exists()) {
+          const parsed = this._parseTheoryDocData(snap.data());
+          if (parsed) return parsed;
+        }
+      } catch (e) {
+        console.warn("[FirebaseSync] SDK getTheoryVideos lỗi, thử REST fallback:", e);
+      }
+    }
+
+    // Fallback qua Firestore REST API
     try {
-      const snap = await getDoc(doc(db, "app_data", "theory_videos"));
-      if (!snap.exists()) return null;
-      const data = snap.data();
-      if (!Array.isArray(data?.videos)) return null;
-      return {
-        videos: data.videos,
-        categoryOrders: data.categoryOrders || {},
-        updatedAt: data.updatedAt || "",
-        version: data.version || 0
-      };
+      const restUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/app_data/theory_videos`;
+      const res = await fetch(restUrl, { method: "GET" });
+      if (res.status === 404) return null;
+      if (!res.ok) return null;
+      const json = await res.json();
+      const f = json?.fields || {};
+      if (f.videosJson?.stringValue) {
+        const videos = JSON.parse(f.videosJson.stringValue);
+        const categoryOrders = f.categoryOrdersJson?.stringValue ? JSON.parse(f.categoryOrdersJson.stringValue) : {};
+        return {
+          videos: Array.isArray(videos) ? videos : [],
+          categoryOrders,
+          updatedAt: f.updatedAt?.stringValue || "",
+          version: Number(f.version?.integerValue || 0)
+        };
+      }
+      return null;
     } catch (e) {
       console.warn("[FirebaseSync] Lỗi getTheoryVideos:", e);
       return null;
@@ -400,15 +484,8 @@ export const FirebaseSync = {
         doc(db, "app_data", "theory_videos"),
         (snap) => {
           if (!snap.exists()) return;
-          const data = snap.data();
-          if (Array.isArray(data?.videos)) {
-            callback({
-              videos: data.videos,
-              categoryOrders: data.categoryOrders || {},
-              updatedAt: data.updatedAt || "",
-              version: data.version || 0
-            });
-          }
+          const parsed = this._parseTheoryDocData(snap.data());
+          if (parsed) callback(parsed);
         },
         (err) => console.warn("[FirebaseSync] subscribeTheoryVideos error:", err)
       );

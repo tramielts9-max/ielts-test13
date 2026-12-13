@@ -403,7 +403,10 @@
       </div>
     </div>
 
-    <div style="display: flex; align-items: center; gap: 8px;">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <button type="button" id="adminCloudSyncPill" onclick="forceSyncCloud()" style="display: none; border: 1.5px solid #86EFAC; background: #F0FDF4; color: #166534; padding: 6px 11px; border-radius: 10px; font-weight: 800; font-size: 11px; cursor: pointer; font-family: inherit;" title="Trạng thái đồng bộ Cloud — Bấm để đẩy lại toàn bộ bài giảng lên Cloud">
+        ☁️ Đang kiểm tra Cloud...
+      </button>
       <button type="button" id="btnToggleAdminDrawer" onclick="toggleAdminDrawer()" class="btn-3d btn-3d-amber" style="display: none; padding: 7px 12px; font-size: 11.5px;">
         <i class="fa-solid fa-gear"></i> QUẢN TRỊ BÀI HỌC (ADMIN)
       </button>
@@ -427,8 +430,12 @@
           ☁️ Đồng Bộ Cloud
         </button>
         <button type="button" class="btn-3d btn-3d-white" onclick="exportVideosJSON()" style="padding: 5px 10px; font-size: 11.5px;">
-          📥 Xuất File JSON Vĩnh Viễn
+          📥 Xuất JSON Dự Phòng
         </button>
+        <button type="button" class="btn-3d btn-3d-white" onclick="triggerImportVideosJSON()" style="padding: 5px 10px; font-size: 11.5px;" title="Nhập lại file JSON đã xuất để khôi phục & đồng bộ lên Cloud">
+          📤 Nhập JSON & Đồng Bộ
+        </button>
+        <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;" onchange="handleImportJsonFile(event)">
       </div>
     </div>
 
@@ -714,7 +721,7 @@
 </div>
 
 <script type="module">
-  import { theoryVideoEngine } from './js/theory-video-engine.js';
+  import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261213';
   import { CONFIG } from './js/config.js';
   import { showToast } from './js/shared/ui-toast.js';
   import { stateManager } from './js/state.js';
@@ -778,6 +785,35 @@
       if (btn) btn.style.display = 'inline-flex';
       const btnCat = document.getElementById('btnManageCat');
       if (btnCat) btnCat.style.display = 'inline-block';
+      const pill = document.getElementById('adminCloudSyncPill');
+      if (pill) pill.style.display = 'inline-flex';
+      updateCloudStatusPill();
+    }
+  }
+
+  function updateCloudStatusPill() {
+    const pill = document.getElementById('adminCloudSyncPill');
+    if (!pill || !isAdminUser) return;
+    const localCount = theoryVideoEngine.videos.length;
+    const cloudCount = theoryVideoEngine._cloudCount;
+    const status = theoryVideoEngine._lastSyncStatus;
+
+    if (status === 'synced' && cloudCount === localCount) {
+      pill.style.background = '#F0FDF4';
+      pill.style.borderColor = '#86EFAC';
+      pill.style.color = '#166534';
+      pill.innerText = `☁️ Cloud: ${cloudCount} bài (Đã đồng bộ)`;
+    } else if (status === 'error') {
+      pill.style.background = '#FEF2F2';
+      pill.style.borderColor = '#FCA5A5';
+      pill.style.color = '#B91C1C';
+      pill.innerText = `⚠️ Lỗi Cloud (Máy: ${localCount} bài) — Bấm đồng bộ lại`;
+    } else {
+      pill.style.background = '#FFFBEB';
+      pill.style.borderColor = '#FCD34D';
+      pill.style.color = '#92400E';
+      const cText = cloudCount === null ? '...' : `${cloudCount}`;
+      pill.innerText = `☁️ Máy: ${localCount} • Cloud: ${cText} — Bấm đẩy lên Cloud`;
     }
   }
 
@@ -835,6 +871,7 @@
 
     // Lắng nghe đồng bộ Real-time từ Firebase Firestore & các tab khác
     theoryVideoEngine.subscribe(() => {
+      updateCloudStatusPill();
       renderSubCategoriesUI();
       renderPlaylist(document.getElementById('studioSearchInput')?.value || '', { preservePlayer: true });
       populateCategoryDropdown();
@@ -1513,11 +1550,47 @@
   };
 
   window.forceSyncCloud = async () => {
+    const pill = document.getElementById('adminCloudSyncPill');
+    if (pill) pill.innerText = '⏳ Đang đẩy lên Cloud...';
     const res = await theoryVideoEngine.syncToCloud();
+    updateCloudStatusPill();
     if (res?.ok) {
-      showToast(`☁️ Đã đồng bộ ${theoryVideoEngine.videos.length} bài giảng lên Firebase Cloud! Học sinh sẽ thấy ngay lập tức.`);
+      showToast(`☁️ Đã đồng bộ ${theoryVideoEngine.videos.length} bài giảng lên Firebase Cloud! Tài khoản học sinh sẽ thấy ngay.`);
     } else {
       showToast(`⚠️ Chưa thể đồng bộ Cloud: ${res?.error || 'Kiểm tra kết nối mạng'}`);
+    }
+  };
+
+  window.triggerImportVideosJSON = () => {
+    const input = document.getElementById('importJsonFileInput');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  };
+
+  window.handleImportJsonFile = async (event) => {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const useMerge = confirm(
+        "Chọn cách nhập file JSON:\n• Bấm OK = GỘP THÊM vào danh sách hiện tại (giữ lại bài cũ)\n• Bấm Hủy (Cancel) = THAY THẾ TOÀN BỘ danh sách bằng file JSON này"
+      );
+      const mode = useMerge ? 'merge' : 'replace';
+      const result = await theoryVideoEngine.importFromJSON(text, mode);
+      updateCloudStatusPill();
+      renderSubCategoriesUI();
+      renderPlaylist();
+      populateCategoryDropdown();
+      syncAutoOrderInput();
+      if (result.syncRes?.ok) {
+        showToast(`✅ Đã nhập ${result.importedCount} bài (Tổng ${result.totalCount} bài) & đồng bộ lên Firebase Cloud!`);
+      } else {
+        showToast(`⚠️ Đã nhập ${result.importedCount} bài vào máy, nhưng chưa đẩy được lên Cloud: ${result.syncRes?.error || ''}`);
+      }
+    } catch (err) {
+      showToast("❌ Lỗi đọc file JSON: " + (err?.message || err));
     }
   };
 

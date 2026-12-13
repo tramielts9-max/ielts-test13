@@ -7,7 +7,7 @@
 
 import { CONFIG } from './config.js';
 import { stateManager } from './state.js';
-import { FirebaseSync } from './firebase-sync.js';
+import { FirebaseSync } from './firebase-sync.js?v=20261213';
 
 const THEORY_STORAGE_KEY = 'tram_theory_videos_data';
 const COMPLETED_STORAGE_KEY = 'tram_theory_completed_vids';
@@ -361,8 +361,10 @@ class TheoryVideoEngine {
   constructor() {
     this._listeners = new Set();
     this._cloudReady = false;
+    this._cloudCount = null;
     this._lastCloudSyncAt = '';
     this._lastSyncStatus = 'init';
+    this._lastSyncError = '';
     this.videos = this.loadLocalVideos();
     this.categoryOrders = this.loadCategoryOrders();
     this.initRealtimeSync();
@@ -464,6 +466,7 @@ class TheoryVideoEngine {
           JSON.stringify(cloudData.categoryOrders) !== JSON.stringify(this.categoryOrders);
 
         this._cloudReady = true;
+        this._cloudCount = normalized.length;
         this._lastCloudSyncAt = cloudData.updatedAt || new Date().toISOString();
         this._lastSyncStatus = 'synced';
 
@@ -1083,18 +1086,22 @@ class TheoryVideoEngine {
       );
       if (res?.ok) {
         this._cloudReady = true;
+        this._cloudCount = this.videos.length;
         this._lastSyncStatus = 'synced';
         this._lastSyncError = '';
         this._lastCloudSyncAt = res.updatedAt || new Date().toISOString();
-        return { ok: true, updatedAt: this._lastCloudSyncAt };
+        this.notifyChange({ source: 'cloud_pushed' });
+        return { ok: true, count: this.videos.length, updatedAt: this._lastCloudSyncAt, transport: res.transport };
       }
       this._lastSyncStatus = 'error';
       this._lastSyncError = res?.error || 'Không thể ghi lên Firebase Cloud';
+      this.notifyChange({ source: 'cloud_error' });
       return { ok: false, error: this._lastSyncError };
     } catch (e) {
       this._lastSyncStatus = 'error';
       this._lastSyncError = e?.message || String(e);
       console.warn("⚠️ [TheoryEngine] Lỗi syncToCloud:", e);
+      this.notifyChange({ source: 'cloud_error' });
       return { ok: false, error: this._lastSyncError };
     }
   }
@@ -1104,6 +1111,20 @@ class TheoryVideoEngine {
       const cloudData = await FirebaseSync.getTheoryVideos();
       if (cloudData && Array.isArray(cloudData.videos) && cloudData.videos.length > 0) {
         const normalized = this.normalizeVideoList(cloudData.videos);
+        this._cloudCount = normalized.length;
+
+        // Bảo vệ dữ liệu Admin: nếu máy Admin đang có NHIỀU bài hơn Cloud (VD: 31 bài ở máy, 19 bài mặc định trên Cloud)
+        // thì gộp bài mới từ máy Admin rồi tự động đẩy lên Cloud thay vì ghi đè mất bài!
+        if (this.isCurrentUserAdmin() && this.videos.length > normalized.length) {
+          const mergedMap = new Map(normalized.map(v => [v.id, v]));
+          this.videos.forEach(v => mergedMap.set(v.id, v));
+          const mergedList = this.normalizeVideoList(Array.from(mergedMap.values()));
+          this.saveLocalVideos(mergedList);
+          const pushRes = await this.syncToCloud();
+          this.notifyChange({ source: 'firestore_admin_merged' });
+          return { ok: Boolean(pushRes?.ok), count: mergedList.length, merged: true };
+        }
+
         if (cloudData.categoryOrders) {
           this.saveCategoryOrders(cloudData.categoryOrders);
         }
@@ -1115,7 +1136,8 @@ class TheoryVideoEngine {
         return { ok: true, count: normalized.length };
       }
 
-      // Lần đầu khởi tạo Cloud: nếu máy hiện tại (Admin) đã có bài giảng trong localStorage -> tự đẩy lên Firestore ngay!
+      // Lần đầu khởi tạo Cloud: nếu máy hiện tại (Admin hoặc đã nạp thêm bài) đã có bài giảng -> tự đẩy lên Firestore ngay!
+      this._cloudCount = 0;
       if (!cloudData && (this.isCurrentUserAdmin() || this.videos.length > REAL_DEFAULT_VIDEOS.length)) {
         const pushRes = await this.syncToCloud();
         if (pushRes?.ok) {
@@ -1124,11 +1146,66 @@ class TheoryVideoEngine {
         return pushRes;
       }
 
+      this.notifyChange({ source: 'firestore_empty' });
       return { ok: false, empty: true };
     } catch (e) {
       console.warn("⚠️ [TheoryEngine] Lỗi syncFromCloud:", e);
+      this._lastSyncStatus = 'error';
+      this._lastSyncError = e?.message || String(e);
+      this.notifyChange({ source: 'cloud_error' });
       return { ok: false, error: e?.message || String(e) };
     }
+  }
+
+  // NHẬP FILE JSON DỰ PHÒNG & TỰ ĐỘNG ĐỒNG BỘ LÊN CLOUD (PHƯƠNG ÁN DỰ PHÒNG 100%)
+  async importFromJSON(rawInput, mode = 'merge') {
+    let parsed = rawInput;
+    if (typeof rawInput === 'string') {
+      parsed = JSON.parse(rawInput);
+    }
+    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.videos) ? parsed.videos : null);
+    if (!list || list.length === 0) {
+      throw new Error("File JSON không hợp lệ hoặc không có bài giảng nào!");
+    }
+
+    const cleaned = [];
+    list.forEach((item, idx) => {
+      const ytId = item?.youtubeId || this.extractYoutubeId(item?.youtubeUrl || '');
+      if (!ytId) return;
+      cleaned.push({
+        ...item,
+        id: item.id || `vid_imp_${Date.now()}_${idx}`,
+        youtubeId: ytId,
+        youtubeUrl: item.youtubeUrl || `https://youtu.be/${ytId}`,
+        skillKey: item.skillKey || 'reading',
+        category: this.normalizeCategory(item.category || 'CHUNG'),
+        title: (item.title || 'Bài giảng lý thuyết').trim(),
+        isPublished: item.isPublished !== false,
+        updatedAt: item.updatedAt || new Date().toISOString()
+      });
+    });
+
+    if (cleaned.length === 0) {
+      throw new Error("Không tìm thấy bài giảng có link YouTube hợp lệ trong file JSON!");
+    }
+
+    if (mode === 'replace') {
+      this.videos = this.normalizeVideoList(cleaned);
+    } else {
+      const byId = new Map(this.videos.map(v => [v.id, v]));
+      cleaned.forEach(v => byId.set(v.id, v));
+      this.videos = this.normalizeVideoList(Array.from(byId.values()));
+    }
+
+    this.normalizeSkillOrders();
+    this.saveLocalVideos(this.videos);
+    const syncRes = await this.syncToCloud();
+    this.notifyChange({ source: 'json_import' });
+    return {
+      importedCount: cleaned.length,
+      totalCount: this.videos.length,
+      syncRes
+    };
   }
 
   exportJSON() {
