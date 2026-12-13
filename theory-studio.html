@@ -298,6 +298,32 @@
     .playlist-item:hover { background: #FFFFFF; border-color: #F59E0B; transform: translateX(2px); }
     .playlist-item.active { background: #FFFBEB; border-color: #D97706; border-left: 5px solid #B45309; }
     .playlist-item.is-draft { opacity: 0.7; border-style: dashed; }
+    .playlist-item.dragging { opacity: 0.4; border: 2px dashed #D97706; transform: scale(0.98); }
+    .playlist-item.drag-over-top { border-top: 3.5px solid #D97706 !important; margin-top: 4px; }
+    .playlist-item.drag-over-bottom { border-bottom: 3.5px solid #D97706 !important; margin-bottom: 12px; }
+
+    .drag-handle {
+      display: none; align-items: center; justify-content: center; color: #94A3B8;
+      cursor: grab; font-size: 13px; padding: 2px 3px; flex-shrink: 0; user-select: none;
+    }
+    .drag-handle:active { cursor: grabbing; color: #D97706; }
+    .is-admin-mode .drag-handle { display: inline-flex; }
+
+    .sort-toolbar {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .sort-select {
+      flex: 1; min-width: 170px; padding: 6px 10px; border: 2px solid var(--duo-border);
+      border-radius: 10px; font-size: 12px; font-family: inherit; font-weight: 800;
+      color: #334155; background: #FAF7F2; outline: none; cursor: pointer;
+    }
+    .sort-select:focus { border-color: var(--tram-red); background: #FFFFFF; }
+    .btn-apply-sort {
+      display: none; padding: 6px 10px; border-radius: 10px; border: none;
+      background: #0284C7; color: #FFFFFF; font-size: 11px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-apply-sort:hover { background: #0369A1; }
 
     .batch-checkbox { width: 16px; height: 16px; cursor: pointer; display: none; }
     .is-admin-mode .batch-checkbox { display: inline-block; }
@@ -393,9 +419,12 @@
       <b style="color: #92400E; font-size: 14px;" id="adminDrawerHeaderTitle">
         <i class="fa-solid fa-plus-circle"></i> THÊM BÀI GIẢNG MỚI (TỰ ĐỘNG HÒA MẠNG LỘ TRÌNH)
       </b>
-      <div style="display: flex; gap: 6px;">
+      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
         <button type="button" class="btn-3d btn-3d-white" id="btnCancelEdit" onclick="cancelAdminEdit()" style="display: none; padding: 5px 10px; font-size: 11.5px;">
           ✕ Hủy Chỉnh Sửa
+        </button>
+        <button type="button" class="btn-3d btn-3d-blue" onclick="forceSyncCloud()" style="padding: 5px 10px; font-size: 11.5px;" title="Đẩy toàn bộ bài giảng lên Firebase Cloud ngay">
+          ☁️ Đồng Bộ Cloud
         </button>
         <button type="button" class="btn-3d btn-3d-white" onclick="exportVideosJSON()" style="padding: 5px 10px; font-size: 11.5px;">
           📥 Xuất File JSON Vĩnh Viễn
@@ -409,7 +438,7 @@
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;">
       <div>
         <label style="font-size: 11.5px; font-weight: 800; color: #475569;">Phân hệ kỹ năng:</label>
-        <select id="adminInputSkill" class="duo-input" onchange="populateCategoryDropdown()">
+        <select id="adminInputSkill" class="duo-input" onchange="onAdminSkillChange()">
           <option value="reading">6. IELTS Reading</option>
           <option value="listening">4. IELTS Listening</option>
           <option value="writing_t1">8A. IELTS Writing Task 1</option>
@@ -435,8 +464,8 @@
         <input type="text" id="adminInputCategory" class="duo-input" placeholder="Ví dụ: TRUE/FALSE/NOT GIVEN...">
       </div>
       <div>
-        <label style="font-size: 11.5px; font-weight: 800; color: #475569;">Thứ tự bài học (#):</label>
-        <input type="number" id="adminInputOrder" class="duo-input" value="1">
+        <label style="font-size: 11.5px; font-weight: 800; color: #475569;">Thứ tự (# - tự động nếu trống):</label>
+        <input type="number" id="adminInputOrder" class="duo-input" min="1" placeholder="Tự động cuối danh sách">
       </div>
       <div>
         <label style="font-size: 11.5px; font-weight: 800; color: #475569;">Thời lượng (phút:giây):</label>
@@ -590,16 +619,39 @@
 
       <input type="text" id="studioSearchInput" oninput="filterVideosUI()" placeholder="🔍 Tìm theo tên hoặc dạng bài..." class="duo-input" style="padding: 8px 10px; margin-bottom: 8px;">
 
+      <!-- THANH SẮP XẾP BÀI HỌC -->
+      <div class="sort-toolbar">
+        <select id="studioSortSelect" class="sort-select" onchange="setSortMode(this.value)" title="Sắp xếp danh sách bài học">
+          <option value="order_asc">🔢 Thứ tự bài học (#1 → #N)</option>
+          <option value="order_desc">🔢 Thứ tự ngược (#N → #1)</option>
+          <option value="title_asc">🔤 Tên bài giảng (A → Z)</option>
+          <option value="title_desc">🔤 Tên bài giảng (Z → A)</option>
+          <option value="updated_desc">🕒 Ngày cập nhật (Mới nhất)</option>
+          <option value="updated_asc">🕒 Ngày cập nhật (Cũ nhất)</option>
+          <option value="duration_asc">⏱️ Thời lượng (Ngắn → Dài)</option>
+          <option value="duration_desc">⏱️ Thời lượng (Dài → Ngắn)</option>
+          <option value="category_asc">📂 Dạng bài (A → Z)</option>
+        </select>
+        <button type="button" id="btnApplySortAsOrder" class="btn-apply-sort" onclick="applyCurrentSortAsOrder()" title="Ghi nhận thứ tự sắp xếp hiện tại thành số thứ tự #1 → #N vĩnh viễn">
+          📌 Lưu làm thứ tự #
+        </button>
+      </div>
+
       <!-- TẦNG 1: KỸ NĂNG -->
       <div class="skill-filter-bar">
-        <button type="button" class="skill-pill-btn active" onclick="setSkillFilter('all', this)">Tất Cả</button>
-        <button type="button" class="skill-pill-btn" onclick="setSkillFilter('reading', this)">Reading</button>
-        <button type="button" class="skill-pill-btn" onclick="setSkillFilter('listening', this)">Listening</button>
-        <button type="button" class="skill-pill-btn" onclick="setSkillFilter('writing_t1', this)">Writing T1</button>
-        <button type="button" class="skill-pill-btn" onclick="setSkillFilter('writing_t2', this)">Writing T2</button>
-        <button type="button" class="skill-pill-btn" onclick="setSkillFilter('speaking', this)">Speaking</button>
-        <button type="button" class="skill-pill-btn" onclick="setSkillFilter('grammar', this)">Ngữ Pháp</button>
-        <button type="button" class="skill-pill-btn" onclick="setSkillFilter('vocab', this)">Từ Vựng</button>
+        <button type="button" class="skill-pill-btn active" data-skill="all" onclick="setSkillFilter('all', this)">Tất Cả</button>
+        <button type="button" class="skill-pill-btn" data-skill="reading" onclick="setSkillFilter('reading', this)">Reading</button>
+        <button type="button" class="skill-pill-btn" data-skill="listening" onclick="setSkillFilter('listening', this)">Listening</button>
+        <button type="button" class="skill-pill-btn" data-skill="writing_t1" onclick="setSkillFilter('writing_t1', this)">Writing T1</button>
+        <button type="button" class="skill-pill-btn" data-skill="writing_t2" onclick="setSkillFilter('writing_t2', this)">Writing T2</button>
+        <button type="button" class="skill-pill-btn" data-skill="speaking" onclick="setSkillFilter('speaking', this)">Speaking</button>
+        <button type="button" class="skill-pill-btn" data-skill="grammar" onclick="setSkillFilter('grammar', this)">Ngữ Pháp</button>
+        <button type="button" class="skill-pill-btn" data-skill="vocab" onclick="setSkillFilter('vocab', this)">Từ Vựng</button>
+        <button type="button" class="skill-pill-btn" data-skill="pre_reading" onclick="setSkillFilter('pre_reading', this)">Pre-Reading</button>
+        <button type="button" class="skill-pill-btn" data-skill="pre_listening" onclick="setSkillFilter('pre_listening', this)">Pre-Listening</button>
+        <button type="button" class="skill-pill-btn" data-skill="pre_writing_t1" onclick="setSkillFilter('pre_writing_t1', this)">Pre-Writing T1</button>
+        <button type="button" class="skill-pill-btn" data-skill="pre_writing_t2" onclick="setSkillFilter('pre_writing_t2', this)">Pre-Writing T2</button>
+        <button type="button" class="skill-pill-btn" data-skill="pre_speaking" onclick="setSkillFilter('pre_speaking', this)">Pre-Speaking</button>
       </div>
 
       <!-- TẦNG 2: DẠNG BÀI CON KÈM SỐ ĐẾM & NÚT QUẢN LÝ -->
@@ -669,14 +721,49 @@
 
   let ytPlayer = null;
   let isYtReady = false;
+  let studioInitialized = false;
   let activeSkill = 'all';
   let activeSubCategory = 'all';
+  let activeSort = 'order_asc';
   let currentList = [];
   let currentIndex = 0;
+  let activeVideoId = null;
+  let loadedYoutubeId = null;
   let progressTimer = null;
   let isAdminUser = false;
   let draggedItemId = null;
+  let dragDropPosition = 'after';
   let selectedBatchIds = new Set();
+
+  function formatShortDate(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return '';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  function syncAutoOrderInput() {
+    const editId = document.getElementById('adminInputEditId')?.value;
+    if (editId) return; // Đang sửa bài thì không tự ghi đè
+    const skill = document.getElementById('adminInputSkill')?.value || 'reading';
+    const orderInput = document.getElementById('adminInputOrder');
+    if (orderInput) {
+      const nextOrder = theoryVideoEngine.getNextOrderForSkill(skill);
+      orderInput.value = nextOrder;
+      orderInput.placeholder = `Tự động (#${nextOrder})`;
+    }
+  }
+
+  function updateApplySortBtn() {
+    const btn = document.getElementById('btnApplySortAsOrder');
+    if (!btn) return;
+    btn.style.display = (isAdminUser && activeSort !== 'order_asc' && currentList.length > 1)
+      ? 'inline-flex'
+      : 'none';
+  }
 
   function checkAdminPrivilege() {
     const params = new URLSearchParams(window.location.search);
@@ -696,28 +783,63 @@
 
   window.toggleAdminDrawer = () => {
     const d = document.getElementById('adminVideoDrawer');
-    if (d) d.style.display = (d.style.display === 'block') ? 'none' : 'block';
+    if (!d) return;
+    const opening = d.style.display !== 'block';
+    d.style.display = opening ? 'block' : 'none';
+    if (opening && !document.getElementById('adminInputEditId')?.value) {
+      if (activeSkill && activeSkill !== 'all') {
+        const skillSel = document.getElementById('adminInputSkill');
+        if (skillSel) skillSel.value = activeSkill;
+      }
+      populateCategoryDropdown();
+      syncAutoOrderInput();
+    }
+  };
+
+  window.onAdminSkillChange = () => {
+    populateCategoryDropdown();
+    syncAutoOrderInput();
   };
 
   window.onYouTubeIframeAPIReady = () => {
     isYtReady = true;
     initStudio();
+    if (currentList.length > 0 && currentList[currentIndex]) {
+      loadVideoPlayer(currentList[currentIndex], true);
+    }
   };
 
   function initStudio() {
+    if (studioInitialized) return;
+    studioInitialized = true;
+
     const params = new URLSearchParams(window.location.search);
     if (params.has('skill')) {
       activeSkill = params.get('skill');
       document.querySelectorAll('.skill-pill-btn').forEach(btn => {
         btn.classList.remove('active');
-        if (btn.getAttribute('onclick')?.includes(`'${activeSkill}'`)) btn.classList.add('active');
+        if (btn.dataset.skill === activeSkill || btn.getAttribute('onclick')?.includes(`'${activeSkill}'`)) {
+          btn.classList.add('active');
+        }
       });
+    }
+    if (params.has('id')) {
+      activeVideoId = params.get('id');
     }
 
     checkAdminPrivilege();
     renderSubCategoriesUI();
     renderPlaylist();
     populateCategoryDropdown();
+    syncAutoOrderInput();
+
+    // Lắng nghe đồng bộ Real-time từ Firebase Firestore & các tab khác
+    theoryVideoEngine.subscribe(() => {
+      renderSubCategoriesUI();
+      renderPlaylist(document.getElementById('studioSearchInput')?.value || '', { preservePlayer: true });
+      populateCategoryDropdown();
+      syncAutoOrderInput();
+    });
   }
 
   function populateCategoryDropdown() {
@@ -769,11 +891,35 @@
   window.setSkillFilter = (skillKey, btnEl) => {
     activeSkill = skillKey;
     activeSubCategory = 'all';
-    document.querySelectorAll('.skill-pill-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.skill-pill-btn').forEach(b => {
+      b.classList.remove('active');
+      if (!btnEl && b.dataset.skill === skillKey) b.classList.add('active');
+    });
     if (btnEl) btnEl.classList.add('active');
+    if (skillKey !== 'all' && !document.getElementById('adminInputEditId')?.value) {
+      const skillSel = document.getElementById('adminInputSkill');
+      if (skillSel) skillSel.value = skillKey;
+    }
     populateCategoryDropdown();
+    syncAutoOrderInput();
     renderSubCategoriesUI();
-    renderPlaylist();
+    renderPlaylist(document.getElementById('studioSearchInput')?.value || '');
+  };
+
+  window.setSortMode = (sortVal) => {
+    activeSort = sortVal || 'order_asc';
+    renderPlaylist(document.getElementById('studioSearchInput')?.value || '', { preservePlayer: true });
+  };
+
+  window.applyCurrentSortAsOrder = async () => {
+    if (!isAdminUser || currentList.length <= 1) return;
+    const orderedIds = currentList.map(v => v.id);
+    await theoryVideoEngine.reorderVideos(orderedIds);
+    activeSort = 'order_asc';
+    const sel = document.getElementById('studioSortSelect');
+    if (sel) sel.value = 'order_asc';
+    renderPlaylist(document.getElementById('studioSearchInput')?.value || '', { preservePlayer: true });
+    showToast("✅ Đã lưu thứ tự hiện tại thành #1 → #" + orderedIds.length + " & đồng bộ Cloud!");
   };
 
   window.setSubCategoryFilter = (subCat, btnEl) => {
@@ -785,14 +931,15 @@
 
   window.filterVideosUI = () => {
     const q = document.getElementById('studioSearchInput')?.value || '';
-    renderPlaylist(q);
+    renderPlaylist(q, { preservePlayer: true });
   };
 
-  function renderPlaylist(searchQ = '') {
-    currentList = theoryVideoEngine.getVideos(activeSkill, activeSubCategory, searchQ, isAdminUser);
+  function renderPlaylist(searchQ = '', opts = {}) {
+    currentList = theoryVideoEngine.getVideos(activeSkill, activeSubCategory, searchQ, isAdminUser, activeSort);
     const container = document.getElementById('playlistItemsContainer');
     const badge = document.getElementById('playlistCountBadge');
     if (badge) badge.innerText = `${currentList.length} bài`;
+    updateApplySortBtn();
 
     if (currentList.length === 0) {
       container.innerHTML = `
@@ -804,23 +951,45 @@
       return;
     }
 
+    // Giữ đúng bài đang phát nếu bài đó vẫn nằm trong danh sách hiện tại
+    if (activeVideoId) {
+      const foundIdx = currentList.findIndex(v => v.id === activeVideoId);
+      if (foundIdx >= 0) {
+        currentIndex = foundIdx;
+      } else if (!opts.preservePlayer) {
+        currentIndex = 0;
+        activeVideoId = currentList[0].id;
+      }
+    } else {
+      currentIndex = 0;
+      activeVideoId = currentList[0].id;
+    }
+
     let html = '';
     currentList.forEach((v, idx) => {
-      const isActive = idx === currentIndex;
+      const isActive = v.id === activeVideoId;
       const isDone = theoryVideoEngine.isCompleted(v.id);
       const isDraft = v.isPublished === false;
       const thumbUrl = theoryVideoEngine.getThumbnailUrl(v.youtubeId);
       const isChecked = selectedBatchIds.has(v.id);
       const rNodeId = v.roadmapNodeId || '';
+      const updatedLabel = formatShortDate(v.updatedAt);
 
       html += `
         <div class="playlist-item ${isActive ? 'active' : ''} ${isDraft ? 'is-draft' : ''}" 
+             data-video-id="${v.id}"
              draggable="${isAdminUser ? 'true' : 'false'}"
              ondragstart="window.handleItemDragStart(event, '${v.id}')"
              ondragover="window.handleItemDragOver(event)"
+             ondragleave="window.handleItemDragLeave(event)"
              ondrop="window.handleItemDrop(event, '${v.id}')"
+             ondragend="window.handleItemDragEnd(event)"
              onclick="window.playByIndex(${idx})">
           
+          <span class="drag-handle" title="Kéo lên/xuống để sắp xếp thứ tự" onclick="event.stopPropagation()">
+            <i class="fa-solid fa-grip-vertical"></i>
+          </span>
+
           <input type="checkbox" class="batch-checkbox" ${isChecked ? 'checked' : ''} onclick="window.handleBatchCheckbox(event, '${v.id}')">
 
           <button type="button" class="btn-mark-done ${isDone ? 'done' : ''}" 
@@ -838,6 +1007,7 @@
               </span>
               ${rNodeId ? `<span class="badge-node-tag" title="Mã Đốt Lộ Trình: ${rNodeId}">${rNodeId}</span>` : ''}
               <span style="font-size: 10.5px; font-weight: 700; color: #64748B;">⏱️ ${v.duration || 'N/A'}</span>
+              ${updatedLabel ? `<span style="font-size: 10px; font-weight: 700; color: #94A3B8;" title="Ngày cập nhật">🕒 ${updatedLabel}</span>` : ''}
               ${isDraft ? `<span class="badge-draft-tag">BẢN NHÁP</span>` : ''}
             </div>
             <div style="font-size: 12.5px; font-weight: 800; color: #1E293B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${v.title}">
@@ -861,16 +1031,26 @@
 
     container.innerHTML = html;
 
-    if (currentList.length > 0 && currentIndex < currentList.length) {
-      loadVideoPlayer(currentList[currentIndex]);
+    const selectedVideo = currentList[currentIndex] || currentList[0];
+    if (selectedVideo) {
+      if (!opts.preservePlayer || !loadedYoutubeId) {
+        loadVideoPlayer(selectedVideo);
+      } else {
+        // Chỉ cập nhật lại metadata (VD: số thứ tự # mới) mà không làm gián đoạn video đang phát
+        const metaEl = document.getElementById('currentVideoMeta');
+        if (metaEl && selectedVideo.id === activeVideoId) {
+          metaEl.innerText = `Thứ tự: #${selectedVideo.order || 1} • Thời lượng: ${selectedVideo.duration || 'N/A'} • Giảng viên: Thầy Phúc`;
+        }
+      }
     }
   }
 
   window.playByIndex = (idx) => {
     if (idx >= 0 && idx < currentList.length) {
       currentIndex = idx;
-      loadVideoPlayer(currentList[idx]);
-      renderPlaylist(document.getElementById('studioSearchInput')?.value || '');
+      activeVideoId = currentList[idx].id;
+      loadVideoPlayer(currentList[idx], true);
+      renderPlaylist(document.getElementById('studioSearchInput')?.value || '', { preservePlayer: true });
     }
   };
 
@@ -893,15 +1073,25 @@
     cover.classList.remove('is-hidden');
   }
 
-  function loadVideoPlayer(video) {
+  function loadVideoPlayer(video, forceReload = false) {
     if (!video) return;
+    activeVideoId = video.id;
 
     document.getElementById('currentVideoTitle').innerText = video.title;
     document.getElementById('currentVideoCategoryBadge').innerText = video.category || 'CHUYÊN ĐỀ';
     document.getElementById('currentVideoMeta').innerText = `Thứ tự: #${video.order || 1} • Thời lượng: ${video.duration || 'N/A'} • Giảng viên: Thầy Phúc`;
     document.getElementById('currentVideoDesc').innerText = video.description || "Hãy chuẩn bị sổ tay để ghi chú lại các cấu trúc và chiến thuật quan trọng trong bài giảng nhé!";
+
+    if (!forceReload && loadedYoutubeId === video.youtubeId && ytPlayer) {
+      return;
+    }
     updatePosterCover(video);
 
+    if (!window.YT || !window.YT.Player) {
+      return;
+    }
+
+    loadedYoutubeId = video.youtubeId;
     if (!ytPlayer) {
       ytPlayer = new YT.Player('youtubePlayerPlaceholder', {
         videoId: video.youtubeId,
@@ -924,7 +1114,7 @@
           'onStateChange': onPlayerStateChange
         }
       });
-    } else {
+    } else if (ytPlayer.cueVideoById) {
       ytPlayer.cueVideoById(video.youtubeId);
       setTimeout(() => resumeSavedWatchTime(video.id), 600);
     }
@@ -1167,38 +1357,89 @@
   // ADMIN VIDEO ACTIONS
   window.handleTogglePublish = async (videoId) => {
     await theoryVideoEngine.togglePublishStatus(videoId);
-    renderPlaylist(document.getElementById('studioSearchInput')?.value || '');
+    renderPlaylist(document.getElementById('studioSearchInput')?.value || '', { preservePlayer: true });
   };
 
   window.handleMoveOrder = async (videoId, direction) => {
-    await theoryVideoEngine.moveVideo(videoId, direction);
-    renderPlaylist(document.getElementById('studioSearchInput')?.value || '');
+    const visibleIds = currentList.map(v => v.id);
+    await theoryVideoEngine.moveVideo(videoId, direction, visibleIds);
+    activeSort = 'order_asc';
+    const sel = document.getElementById('studioSortSelect');
+    if (sel) sel.value = 'order_asc';
+    renderPlaylist(document.getElementById('studioSearchInput')?.value || '', { preservePlayer: true });
   };
+
+  function clearAllDragIndicators() {
+    document.querySelectorAll('.playlist-item').forEach(el => {
+      el.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom');
+    });
+  }
 
   window.handleItemDragStart = (e, videoId) => {
     if (!isAdminUser) return;
     draggedItemId = videoId;
-    e.target.classList.add('dragging');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', videoId);
+    }
+    e.currentTarget?.classList.add('dragging');
   };
 
   window.handleItemDragOver = (e) => {
-    if (!isAdminUser) return;
+    if (!isAdminUser || !draggedItemId) return;
     e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    const el = e.currentTarget;
+    if (!el || el.dataset.videoId === draggedItemId) return;
+
+    const rect = el.getBoundingClientRect();
+    const isTopHalf = (e.clientY - rect.top) < (rect.height / 2);
+    dragDropPosition = isTopHalf ? 'before' : 'after';
+
+    el.classList.toggle('drag-over-top', isTopHalf);
+    el.classList.toggle('drag-over-bottom', !isTopHalf);
+  };
+
+  window.handleItemDragLeave = (e) => {
+    const el = e.currentTarget;
+    if (el) {
+      el.classList.remove('drag-over-top', 'drag-over-bottom');
+    }
+  };
+
+  window.handleItemDragEnd = () => {
+    draggedItemId = null;
+    clearAllDragIndicators();
   };
 
   window.handleItemDrop = async (e, targetVideoId) => {
-    if (!isAdminUser || !draggedItemId || draggedItemId === targetVideoId) return;
     e.preventDefault();
+    clearAllDragIndicators();
+    if (!isAdminUser || !draggedItemId || draggedItemId === targetVideoId) {
+      draggedItemId = null;
+      return;
+    }
 
     const currentIds = currentList.map(v => v.id);
     const fromIdx = currentIds.indexOf(draggedItemId);
-    const toIdx = currentIds.indexOf(targetVideoId);
+    let toIdx = currentIds.indexOf(targetVideoId);
 
     if (fromIdx !== -1 && toIdx !== -1) {
       currentIds.splice(fromIdx, 1);
-      currentIds.splice(toIdx, 0, draggedItemId);
+      // Tính lại vị trí đích sau khi đã cắt phần tử nguồn ra
+      toIdx = currentIds.indexOf(targetVideoId);
+      const insertAt = dragDropPosition === 'before' ? toIdx : toIdx + 1;
+      currentIds.splice(insertAt, 0, draggedItemId);
+
+      draggedItemId = null;
       await theoryVideoEngine.reorderVideos(currentIds);
-      renderPlaylist();
+      activeSort = 'order_asc';
+      const sel = document.getElementById('studioSortSelect');
+      if (sel) sel.value = 'order_asc';
+      renderPlaylist(document.getElementById('studioSearchInput')?.value || '', { preservePlayer: true });
+      showToast("✅ Đã cập nhật số thứ tự bài giảng tự động & đồng bộ Cloud!");
+    } else {
+      draggedItemId = null;
     }
   };
 
@@ -1242,7 +1483,6 @@
   window.cancelAdminEdit = () => {
     document.getElementById('adminInputEditId').value = '';
     document.getElementById('adminInputCategory').value = '';
-    document.getElementById('adminInputOrder').value = theoryVideoEngine.videos.length + 1;
     document.getElementById('adminInputDuration').value = '';
     document.getElementById('adminInputTitle').value = '';
     document.getElementById('adminInputUrl').value = '';
@@ -1258,14 +1498,26 @@
     document.getElementById('adminDrawerHeaderTitle').innerHTML = `<i class="fa-solid fa-plus-circle"></i> THÊM BÀI GIẢNG MỚI (TỰ ĐỘNG HÒA MẠNG LỘ TRÌNH)`;
     document.getElementById('btnAdminSubmit').innerText = "💾 Lưu Bài Giảng & Cập Nhật Lộ Trình";
     document.getElementById('btnCancelEdit').style.display = "none";
+    syncAutoOrderInput();
   };
 
   window.handleDeleteVideo = async (videoId, videoTitle) => {
     if (confirm(`Thầy có chắc chắn muốn xóa bài giảng: "${videoTitle}" không?`)) {
       await theoryVideoEngine.deleteVideo(videoId);
+      if (activeVideoId === videoId) activeVideoId = null;
       if (currentIndex >= theoryVideoEngine.videos.length) currentIndex = 0;
       renderSubCategoriesUI();
-      renderPlaylist();
+      renderPlaylist(document.getElementById('studioSearchInput')?.value || '');
+      syncAutoOrderInput();
+    }
+  };
+
+  window.forceSyncCloud = async () => {
+    const res = await theoryVideoEngine.syncToCloud();
+    if (res?.ok) {
+      showToast(`☁️ Đã đồng bộ ${theoryVideoEngine.videos.length} bài giảng lên Firebase Cloud! Học sinh sẽ thấy ngay lập tức.`);
+    } else {
+      showToast(`⚠️ Chưa thể đồng bộ Cloud: ${res?.error || 'Kiểm tra kết nối mạng'}`);
     }
   };
 
@@ -1292,7 +1544,7 @@
     }
 
     try {
-      await theoryVideoEngine.saveVideo({
+      const saved = await theoryVideoEngine.saveVideo({
         id: editId || undefined,
         roadmapNodeId: roadmapNodeId || undefined,
         stage,
@@ -1308,10 +1560,26 @@
         isPublished
       });
 
+      // Tự động chuyển bộ lọc về đúng phân hệ kỹ năng vừa lưu & xóa bộ lọc tìm kiếm để bài mới LUÔN hiện ra ngay trước mắt
+      const searchInput = document.getElementById('studioSearchInput');
+      if (searchInput) searchInput.value = '';
+      activeSubCategory = 'all';
+      if (activeSkill !== 'all' && activeSkill !== saved.skillKey) {
+        activeSkill = saved.skillKey;
+        document.querySelectorAll('.skill-pill-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.skill === activeSkill);
+        });
+      }
+      activeVideoId = saved.id;
+
       const statusEl = document.getElementById('adminSaveStatus');
+      const isCloudOk = theoryVideoEngine._lastSyncStatus === 'synced';
       if (statusEl) {
-        statusEl.innerText = editId ? "✅ Đã cập nhật thành công!" : "✅ Đã thêm bài giảng & hòa mạng Lộ Trình!";
-        setTimeout(() => statusEl.innerText = "", 2500);
+        statusEl.style.color = isCloudOk ? '#16A34A' : '#D97706';
+        statusEl.innerText = isCloudOk
+          ? (editId ? "✅ Đã cập nhật & đồng bộ Cloud!" : "✅ Đã thêm bài giảng & đồng bộ Cloud (học sinh thấy ngay)!")
+          : "⚠️ Đã lưu trên máy (chưa đồng bộ được Cloud — bấm nút Đồng Bộ Cloud)";
+        setTimeout(() => statusEl.innerText = "", 4000);
       }
 
       window.cancelAdminEdit();
@@ -1328,9 +1596,9 @@
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { if (window.YT) initStudio(); });
+    document.addEventListener('DOMContentLoaded', () => initStudio());
   } else {
-    if (window.YT) initStudio();
+    initStudio();
   }
 </script>
   <script type="module" src="js/shared/theme-manager.js"></script>

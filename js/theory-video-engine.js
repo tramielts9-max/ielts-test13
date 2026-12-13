@@ -7,6 +7,7 @@
 
 import { CONFIG } from './config.js';
 import { stateManager } from './state.js';
+import { FirebaseSync } from './firebase-sync.js';
 
 const THEORY_STORAGE_KEY = 'tram_theory_videos_data';
 const COMPLETED_STORAGE_KEY = 'tram_theory_completed_vids';
@@ -358,9 +359,150 @@ const REAL_DEFAULT_VIDEOS = [
 
 class TheoryVideoEngine {
   constructor() {
+    this._listeners = new Set();
+    this._cloudReady = false;
+    this._lastCloudSyncAt = '';
+    this._lastSyncStatus = 'init';
     this.videos = this.loadLocalVideos();
     this.categoryOrders = this.loadCategoryOrders();
+    this.initRealtimeSync();
+  }
+
+  subscribe(listener) {
+    if (typeof listener !== 'function') return () => {};
+    this._listeners.add(listener);
+    return () => this._listeners.delete(listener);
+  }
+
+  notifyChange(meta = {}) {
+    this._listeners.forEach((fn) => {
+      try {
+        fn({
+          videos: this.videos,
+          categoryOrders: this.categoryOrders,
+          syncStatus: this._lastSyncStatus,
+          lastCloudSyncAt: this._lastCloudSyncAt,
+          ...meta
+        });
+      } catch (e) {
+        console.warn("⚠️ [TheoryEngine] Lỗi callback listener:", e);
+      }
+    });
+  }
+
+  normalizeVideoList(rawList = []) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList.map((v, idx) => ({
+      ...v,
+      roadmapNodeId: v.roadmapNodeId || this.generateDefaultNodeId(v),
+      stage: v.stage || this.inferDefaultStage(v.skillKey),
+      targetExerciseCount: parseInt(v.targetExerciseCount, 10) || 5,
+      targetExerciseTag: v.targetExerciseTag || v.category || '',
+      category: this.normalizeCategory(v.category),
+      order: parseInt(v.order, 10) || (idx + 1),
+      isPublished: v.isPublished !== false,
+      updatedAt: v.updatedAt || new Date().toISOString()
+    }));
+  }
+
+  parseDurationToSeconds(dur = '') {
+    const clean = String(dur || '').trim();
+    if (!clean || !clean.includes(':')) return 0;
+    const parts = clean.split(':').map(n => parseInt(n, 10) || 0);
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return parts[0] || 0;
+  }
+
+  getNextOrderForSkill(skillKey = 'reading') {
+    const list = this.videos.filter(v => !skillKey || skillKey === 'all' || v.skillKey === skillKey);
+    if (list.length === 0) return 1;
+    const maxOrder = list.reduce((max, v) => Math.max(max, parseInt(v.order, 10) || 0), 0);
+    return maxOrder + 1;
+  }
+
+  normalizeSkillOrders(skillKey = null) {
+    const skills = skillKey && skillKey !== 'all'
+      ? [skillKey]
+      : Array.from(new Set(this.videos.map(v => v.skillKey || 'reading')));
+
+    skills.forEach((sk) => {
+      const group = this.videos
+        .filter(v => (v.skillKey || 'reading') === sk)
+        .sort((a, b) => (parseInt(a.order, 10) || 9999) - (parseInt(b.order, 10) || 9999));
+      group.forEach((v, idx) => {
+        v.order = idx + 1;
+      });
+    });
+  }
+
+  isCurrentUserAdmin() {
+    try {
+      const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      const user = stateManager?.getUser?.() || {};
+      const email = String(user.email || '').toLowerCase().trim();
+      return Boolean(
+        params?.has('admin') ||
+        (email && (CONFIG.ADMIN_EMAILS || []).includes(email)) ||
+        (email && email.includes('admin'))
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  initRealtimeSync() {
     this.syncFromCloud();
+
+    try {
+      this._unsubFirestore = FirebaseSync.subscribeTheoryVideos((cloudData) => {
+        if (!cloudData || !Array.isArray(cloudData.videos)) return;
+        const normalized = this.normalizeVideoList(cloudData.videos);
+        const currentStr = JSON.stringify(this.videos);
+        const nextStr = JSON.stringify(normalized);
+        const ordersChanged = cloudData.categoryOrders &&
+          JSON.stringify(cloudData.categoryOrders) !== JSON.stringify(this.categoryOrders);
+
+        this._cloudReady = true;
+        this._lastCloudSyncAt = cloudData.updatedAt || new Date().toISOString();
+        this._lastSyncStatus = 'synced';
+
+        if (currentStr !== nextStr || ordersChanged) {
+          if (cloudData.categoryOrders) {
+            this.saveCategoryOrders(cloudData.categoryOrders);
+          }
+          this.saveLocalVideos(normalized);
+          this.notifyChange({ source: 'firestore_realtime' });
+        }
+      });
+
+      this._unsubLocalTab = FirebaseSync.onLocalTabMessage((msg) => {
+        if (msg?.type === 'theory_videos_updated' && Array.isArray(msg?.payload?.videos)) {
+          const normalized = this.normalizeVideoList(msg.payload.videos);
+          if (msg.payload.categoryOrders) {
+            this.saveCategoryOrders(msg.payload.categoryOrders);
+          }
+          this.saveLocalVideos(normalized);
+          this.notifyChange({ source: 'local_tab' });
+        }
+      });
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('storage', (ev) => {
+          if (ev.key === THEORY_STORAGE_KEY && ev.newValue) {
+            try {
+              const parsed = JSON.parse(ev.newValue);
+              if (Array.isArray(parsed)) {
+                this.videos = this.normalizeVideoList(parsed);
+                this.notifyChange({ source: 'storage_event' });
+              }
+            } catch (e) {}
+          }
+        });
+      }
+    } catch (e) {
+      console.warn("⚠️ [TheoryEngine] Không thể bật real-time sync:", e);
+    }
   }
 
   // Chuẩn hóa tên Dạng bài
@@ -527,8 +669,8 @@ class TheoryVideoEngine {
     }));
   }
 
-  // LỌC VIDEO KÈM SUB-CATEGORY & PHÂN QUYỀN BẢN NHÁP
-  getVideos(skillKey = 'all', subCategory = 'all', searchQuery = '', isAdmin = false) {
+  // LỌC VIDEO KÈM SUB-CATEGORY, PHÂN QUYỀN BẢN NHÁP & SẮP XẾP ĐẦY ĐỦ
+  getVideos(skillKey = 'all', subCategory = 'all', searchQuery = '', isAdmin = false, sortBy = 'order_asc') {
     let list = [...this.videos];
 
     if (!isAdmin) {
@@ -553,13 +695,49 @@ class TheoryVideoEngine {
       );
     }
 
+    const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
+    const getTime = (v) => {
+      const t = Date.parse(v?.updatedAt || '');
+      return Number.isNaN(t) ? 0 : t;
+    };
+
     list.sort((a, b) => {
-      if (skillKey === 'all') {
-        const pA = SKILL_PRIORITY[a.skillKey] || 99;
-        const pB = SKILL_PRIORITY[b.skillKey] || 99;
-        if (pA !== pB) return pA - pB;
+      switch (sortBy) {
+        case 'order_desc': {
+          if (skillKey === 'all') {
+            const pA = SKILL_PRIORITY[a.skillKey] || 99;
+            const pB = SKILL_PRIORITY[b.skillKey] || 99;
+            if (pA !== pB) return pA - pB;
+          }
+          return (parseInt(b.order, 10) || 0) - (parseInt(a.order, 10) || 0);
+        }
+        case 'title_asc':
+          return collator.compare(a.title || '', b.title || '');
+        case 'title_desc':
+          return collator.compare(b.title || '', a.title || '');
+        case 'updated_desc':
+          return getTime(b) - getTime(a);
+        case 'updated_asc':
+          return getTime(a) - getTime(b);
+        case 'duration_asc':
+          return this.parseDurationToSeconds(a.duration) - this.parseDurationToSeconds(b.duration);
+        case 'duration_desc':
+          return this.parseDurationToSeconds(b.duration) - this.parseDurationToSeconds(a.duration);
+        case 'category_asc': {
+          const catCmp = collator.compare(a.category || '', b.category || '');
+          if (catCmp !== 0) return catCmp;
+          return (parseInt(a.order, 10) || 999) - (parseInt(b.order, 10) || 999);
+        }
+        case 'order_asc':
+        default: {
+          if (skillKey === 'all') {
+            const pA = SKILL_PRIORITY[a.skillKey] || 99;
+            const pB = SKILL_PRIORITY[b.skillKey] || 99;
+            if (pA !== pB) return pA - pB;
+          }
+          return (parseInt(a.order, 10) || 999) - (parseInt(b.order, 10) || 999);
+        }
       }
-      return (parseInt(a.order) || 999) - (parseInt(b.order) || 999);
     });
 
     return list;
@@ -661,6 +839,8 @@ class TheoryVideoEngine {
     const orders = { ...this.categoryOrders };
     orders[skillKey] = list;
     this.saveCategoryOrders(orders);
+    await this.syncToCloud();
+    this.notifyChange({ source: 'local_mutation' });
     return list;
   }
 
@@ -668,28 +848,43 @@ class TheoryVideoEngine {
     const v = this.videos.find(item => item.id === videoId);
     if (!v) return;
     v.isPublished = !(v.isPublished !== false);
+    v.updatedAt = new Date().toISOString();
     this.saveLocalVideos(this.videos);
     await this.syncToCloud();
+    this.notifyChange({ source: 'local_mutation' });
     return v.isPublished;
   }
 
-  // LƯU BÀI GIẢNG MỚI HOẶC CẬP NHẬT (HỖ TRỢ MÃ ĐỐT VÀ GÁN 5 BÀI TẬP)
+  // LƯU BÀI GIẢNG MỚI HOẶC CẬP NHẬT (TỰ ĐỘNG ĐÁNH SỐ THỨ TỰ + ĐỒNG BỘ FIRESTORE)
   async saveVideo(videoData) {
     const youtubeId = this.extractYoutubeId(videoData.youtubeUrl);
     if (!youtubeId) throw new Error("Đường dẫn YouTube không hợp lệ!");
 
-    const stage = videoData.stage || this.inferDefaultStage(videoData.skillKey);
-    const autoNodeId = this.generateDefaultNodeId({ ...videoData, stage });
+    const skillKey = videoData.skillKey || 'reading';
+    const existingIdx = videoData.id ? this.videos.findIndex(v => v.id === videoData.id) : -1;
+    const existing = existingIdx >= 0 ? this.videos[existingIdx] : null;
+    const prevSkillKey = existing?.skillKey || null;
+
+    // Tính số thứ tự tự động nếu để trống
+    const parsedOrder = parseInt(videoData.order, 10);
+    const hasExplicitOrder = !Number.isNaN(parsedOrder) && parsedOrder > 0;
+    const autoOrder = existing && prevSkillKey === skillKey
+      ? (parseInt(existing.order, 10) || this.getNextOrderForSkill(skillKey))
+      : this.getNextOrderForSkill(skillKey);
+    const targetOrder = hasExplicitOrder ? parsedOrder : autoOrder;
+
+    const stage = videoData.stage || this.inferDefaultStage(skillKey);
+    const autoNodeId = this.generateDefaultNodeId({ ...videoData, skillKey, order: targetOrder, stage });
 
     const payload = {
       id: videoData.id || `vid_${Date.now()}`,
       roadmapNodeId: (videoData.roadmapNodeId || autoNodeId).trim().toUpperCase(),
       stage: stage,
-      skillKey: videoData.skillKey || 'reading',
+      skillKey: skillKey,
       category: this.normalizeCategory(videoData.category || 'CHUNG'),
       targetExerciseTag: (videoData.targetExerciseTag || videoData.category || '').trim(),
-      targetExerciseCount: parseInt(videoData.targetExerciseCount) || 5,
-      order: parseInt(videoData.order) || (this.videos.length + 1),
+      targetExerciseCount: parseInt(videoData.targetExerciseCount, 10) || 5,
+      order: targetOrder,
       title: (videoData.title || 'Bài giảng lý thuyết').trim(),
       youtubeUrl: videoData.youtubeUrl.trim(),
       youtubeId: youtubeId,
@@ -699,56 +894,101 @@ class TheoryVideoEngine {
       updatedAt: new Date().toISOString()
     };
 
-    const idx = this.videos.findIndex(v => v.id === payload.id);
-    let updated = [...this.videos];
-    if (idx >= 0) updated[idx] = payload;
-    else updated.push(payload);
+    let updated = this.videos.filter(v => v.id !== payload.id);
 
-    this.saveLocalVideos(updated);
+    // Chèn đúng vị trí thứ tự trong cùng phân hệ kỹ năng và tự động đánh lại số 1..N
+    const sameSkill = updated
+      .filter(v => v.skillKey === skillKey)
+      .sort((a, b) => (parseInt(a.order, 10) || 9999) - (parseInt(b.order, 10) || 9999));
+    const otherSkills = updated.filter(v => v.skillKey !== skillKey);
+
+    const insertIdx = Math.max(0, Math.min(targetOrder - 1, sameSkill.length));
+    sameSkill.splice(insertIdx, 0, payload);
+    sameSkill.forEach((v, i) => { v.order = i + 1; });
+
+    this.videos = [...otherSkills, ...sameSkill];
+    if (prevSkillKey && prevSkillKey !== skillKey) {
+      this.normalizeSkillOrders(prevSkillKey);
+    }
+
+    this.saveLocalVideos(this.videos);
     await this.syncToCloud();
+    this.notifyChange({ source: 'local_mutation' });
     return payload;
   }
 
   async deleteVideo(videoId) {
-    const updated = this.videos.filter(v => v.id !== videoId);
-    this.saveLocalVideos(updated);
+    const target = this.videos.find(v => v.id === videoId);
+    const skillKey = target?.skillKey || null;
+    this.videos = this.videos.filter(v => v.id !== videoId);
+    if (skillKey) {
+      this.normalizeSkillOrders(skillKey);
+    }
+    this.saveLocalVideos(this.videos);
     await this.syncToCloud();
+    this.notifyChange({ source: 'local_mutation' });
     return true;
   }
 
-  async moveVideo(videoId, direction) {
-    const list = [...this.videos];
-    const idx = list.findIndex(v => v.id === videoId);
+  async moveVideo(videoId, direction, visibleIds = null) {
+    if (Array.isArray(visibleIds) && visibleIds.length > 1) {
+      const idx = visibleIds.indexOf(videoId);
+      if (idx < 0) return;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= visibleIds.length) return;
+      const nextIds = [...visibleIds];
+      const temp = nextIds[idx];
+      nextIds[idx] = nextIds[targetIdx];
+      nextIds[targetIdx] = temp;
+      await this.reorderVideos(nextIds);
+      return;
+    }
+
+    const target = this.videos.find(v => v.id === videoId);
+    if (!target) return;
+    const groupIds = this.getVideos(target.skillKey, 'all', '', true, 'order_asc').map(v => v.id);
+    const idx = groupIds.indexOf(videoId);
     if (idx < 0) return;
     const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
-    if (targetIdx < 0 || targetIdx >= list.length) return;
-
-    const tempOrder = list[idx].order;
-    list[idx].order = list[targetIdx].order;
-    list[targetIdx].order = tempOrder;
-
-    const temp = list[idx];
-    list[idx] = list[targetIdx];
-    list[targetIdx] = temp;
-
-    this.saveLocalVideos(list);
-    await this.syncToCloud();
+    if (targetIdx < 0 || targetIdx >= groupIds.length) return;
+    const temp = groupIds[idx];
+    groupIds[idx] = groupIds[targetIdx];
+    groupIds[targetIdx] = temp;
+    await this.reorderVideos(groupIds);
   }
 
   async reorderVideos(orderedIds = []) {
+    if (!Array.isArray(orderedIds) || orderedIds.length === 0) return;
     const map = new Map(this.videos.map(v => [v.id, v]));
-    const updated = [];
-    orderedIds.forEach((id, idx) => {
-      const v = map.get(id);
-      if (v) {
-        v.order = idx + 1;
-        updated.push(v);
-        map.delete(id);
+    const orderedVideos = orderedIds.map(id => map.get(id)).filter(Boolean);
+    if (orderedVideos.length === 0) return;
+
+    // Nhóm các video theo phân hệ kỹ năng để tự động đánh lại số thứ tự 1..N chuẩn xác
+    const bySkill = new Map();
+    orderedVideos.forEach((v) => {
+      const sk = v.skillKey || 'reading';
+      if (!bySkill.has(sk)) bySkill.set(sk, []);
+      bySkill.get(sk).push(v);
+    });
+
+    bySkill.forEach((subset, sk) => {
+      const allInSkill = this.videos.filter(v => (v.skillKey || 'reading') === sk);
+      if (subset.length === allInSkill.length) {
+        // Sắp xếp toàn bộ phân hệ: đánh số 1, 2, 3...
+        subset.forEach((v, idx) => { v.order = idx + 1; });
+      } else {
+        // Đang lọc theo dạng bài con: giữ nguyên các slot thứ tự hiện có của nhóm này và điền lại theo thứ tự mới
+        const slots = subset
+          .map(v => parseInt(v.order, 10) || 9999)
+          .sort((a, b) => a - b);
+        subset.forEach((v, idx) => { v.order = slots[idx]; });
+        this.normalizeSkillOrders(sk);
       }
     });
-    map.forEach(v => updated.push(v));
-    this.saveLocalVideos(updated);
+
+    this.saveLocalVideos(this.videos);
     await this.syncToCloud();
+    this.notifyChange({ source: 'local_mutation' });
   }
 
   isCompleted(videoId) {
@@ -834,36 +1074,61 @@ class TheoryVideoEngine {
   }
 
   async syncToCloud() {
-    if (!CONFIG.DRIVE_STORAGE_URL) return;
     try {
-      const user = stateManager.getUser();
-      const adminPin = (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('ielts_admin_pin') : '') || '';
-      await fetch(CONFIG.DRIVE_STORAGE_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "save_theory_videos",
-          videos: this.videos,
-          adminEmail: user.email || '',
-          adminPin
-        })
-      });
-    } catch (e) {}
+      const user = stateManager?.getUser?.() || {};
+      const res = await FirebaseSync.saveTheoryVideos(
+        this.videos,
+        this.categoryOrders,
+        user.email || ''
+      );
+      if (res?.ok) {
+        this._cloudReady = true;
+        this._lastSyncStatus = 'synced';
+        this._lastSyncError = '';
+        this._lastCloudSyncAt = res.updatedAt || new Date().toISOString();
+        return { ok: true, updatedAt: this._lastCloudSyncAt };
+      }
+      this._lastSyncStatus = 'error';
+      this._lastSyncError = res?.error || 'Không thể ghi lên Firebase Cloud';
+      return { ok: false, error: this._lastSyncError };
+    } catch (e) {
+      this._lastSyncStatus = 'error';
+      this._lastSyncError = e?.message || String(e);
+      console.warn("⚠️ [TheoryEngine] Lỗi syncToCloud:", e);
+      return { ok: false, error: this._lastSyncError };
+    }
   }
 
   async syncFromCloud() {
-    if (!CONFIG.DRIVE_STORAGE_URL) return;
     try {
-      const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "get_theory_videos" })
-      });
-      const data = await res.json();
-      if (data?.success && Array.isArray(data.videos) && data.videos.length > 0) {
-        this.saveLocalVideos(data.videos);
+      const cloudData = await FirebaseSync.getTheoryVideos();
+      if (cloudData && Array.isArray(cloudData.videos) && cloudData.videos.length > 0) {
+        const normalized = this.normalizeVideoList(cloudData.videos);
+        if (cloudData.categoryOrders) {
+          this.saveCategoryOrders(cloudData.categoryOrders);
+        }
+        this.saveLocalVideos(normalized);
+        this._cloudReady = true;
+        this._lastSyncStatus = 'synced';
+        this._lastCloudSyncAt = cloudData.updatedAt || new Date().toISOString();
+        this.notifyChange({ source: 'firestore_initial' });
+        return { ok: true, count: normalized.length };
       }
-    } catch (e) {}
+
+      // Lần đầu khởi tạo Cloud: nếu máy hiện tại (Admin) đã có bài giảng trong localStorage -> tự đẩy lên Firestore ngay!
+      if (!cloudData && (this.isCurrentUserAdmin() || this.videos.length > REAL_DEFAULT_VIDEOS.length)) {
+        const pushRes = await this.syncToCloud();
+        if (pushRes?.ok) {
+          this.notifyChange({ source: 'firestore_migrated' });
+        }
+        return pushRes;
+      }
+
+      return { ok: false, empty: true };
+    } catch (e) {
+      console.warn("⚠️ [TheoryEngine] Lỗi syncFromCloud:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
   }
 
   exportJSON() {

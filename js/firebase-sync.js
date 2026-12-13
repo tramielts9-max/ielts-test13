@@ -343,6 +343,78 @@ export const FirebaseSync = {
       console.warn("[FirebaseSync] migrateFromDriveIfNeeded error:", e);
       return { migrated: false, error: e.message };
     }
+  },
+
+  /**
+   * ĐỒNG BỘ DANH SÁCH VIDEO LÝ THUYẾT REAL-TIME QUA FIRESTORE (app_data/theory_videos)
+   */
+  async saveTheoryVideos(videos = [], categoryOrders = {}, updatedBy = "") {
+    const db = getDb();
+    if (!db || !Array.isArray(videos)) return { ok: false, error: "Firestore unavailable" };
+    try {
+      const payload = sanitizeForFirestore({
+        videos,
+        categoryOrders: categoryOrders || {},
+        updatedBy: cleanStudentEmail(updatedBy),
+        updatedAt: new Date().toISOString(),
+        version: Date.now()
+      });
+      await setDoc(doc(db, "app_data", "theory_videos"), payload, { merge: true });
+      this.notifyLocalTabs("theory_videos_updated", "global", {
+        videos: payload.videos,
+        categoryOrders: payload.categoryOrders,
+        updatedAt: payload.updatedAt
+      });
+      return { ok: true, updatedAt: payload.updatedAt };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi saveTheoryVideos:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  async getTheoryVideos() {
+    const db = getDb();
+    if (!db) return null;
+    try {
+      const snap = await getDoc(doc(db, "app_data", "theory_videos"));
+      if (!snap.exists()) return null;
+      const data = snap.data();
+      if (!Array.isArray(data?.videos)) return null;
+      return {
+        videos: data.videos,
+        categoryOrders: data.categoryOrders || {},
+        updatedAt: data.updatedAt || "",
+        version: data.version || 0
+      };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi getTheoryVideos:", e);
+      return null;
+    }
+  },
+
+  subscribeTheoryVideos(callback) {
+    const db = getDb();
+    if (!db || typeof callback !== "function") return () => {};
+    try {
+      return onSnapshot(
+        doc(db, "app_data", "theory_videos"),
+        (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (Array.isArray(data?.videos)) {
+            callback({
+              videos: data.videos,
+              categoryOrders: data.categoryOrders || {},
+              updatedAt: data.updatedAt || "",
+              version: data.version || 0
+            });
+          }
+        },
+        (err) => console.warn("[FirebaseSync] subscribeTheoryVideos error:", err)
+      );
+    } catch (e) {
+      return () => {};
+    }
   }
 };
 

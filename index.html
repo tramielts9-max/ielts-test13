@@ -1252,7 +1252,7 @@
     }
   }
 
-  // 4. CẬP NHẬT SỐ LƯỢNG VIDEO TRÊN BANNER
+  // 4. CẬP NHẬT SỐ LƯỢNG VIDEO TRÊN BANNER (REAL-TIME TỪ FIRESTORE)
   function updateBannerVideoCounter() {
     const allVids = theoryVideoEngine.getVideos('all');
     const btnText = document.getElementById('bannerTheoryCountBtnText');
@@ -1260,6 +1260,14 @@
       btnText.innerText = `MỞ PHÒNG BÀI GIẢNG (${allVids.length} VIDEO) →`;
     }
   }
+
+  theoryVideoEngine.subscribe(() => {
+    updateBannerVideoCounter();
+    const tabVideos = document.getElementById('adminTabContentVideos');
+    if (tabVideos && tabVideos.style.display === 'block') {
+      renderAdminVideoTable();
+    }
+  });
 
   // 5. CHUYỂN VIEW VÀ TAB ADMIN
   window.switchMainView = (view) => {
@@ -1431,7 +1439,8 @@
   window.adminResetVideoForm = () => {
     document.getElementById('adminVideoEditId').value = '';
     document.getElementById('adminVideoCategory').value = '';
-    document.getElementById('adminVideoOrder').value = theoryVideoEngine.videos.length + 1;
+    const sk = document.getElementById('adminVideoSkillSelect')?.value || 'reading';
+    document.getElementById('adminVideoOrder').value = theoryVideoEngine.getNextOrderForSkill(sk);
     document.getElementById('adminVideoDuration').value = '';
     document.getElementById('adminVideoTitle').value = '';
     document.getElementById('adminVideoUrl').value = '';
