@@ -511,8 +511,19 @@
     </div>
 
     <div>
-      <label style="font-size: 11.5px; font-weight: 800; color: var(--tram-red);">🔗 Dán Link YouTube bất kỳ (Tự bóc tách ID):</label>
-      <input type="text" id="adminInputUrl" class="duo-input" placeholder="https://youtu.be/... hoặc https://www.youtube.com/watch?v=...">
+      <label style="font-size: 11.5px; font-weight: 800; color: var(--tram-red);">🔗 Dán Link YouTube bất kỳ (Tự bóc tách ID & mốc ?t=):</label>
+      <input type="text" id="adminInputUrl" class="duo-input" oninput="onAdminUrlInput(this.value)" placeholder="https://youtu.be/...&t=2711 hoặc https://www.youtube.com/watch?v=...">
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 4px;">
+      <div>
+        <label style="font-size: 11.5px; font-weight: 800; color: #0369A1;">✂️ Cắt mốc Bắt đầu (mm:ss hoặc giây):</label>
+        <input type="text" id="adminInputStartTime" class="duo-input" placeholder="VD: 45:11 hoặc 2711 (trống = từ đầu)">
+      </div>
+      <div>
+        <label style="font-size: 11.5px; font-weight: 800; color: #0369A1;">✂️ Cắt mốc Kết thúc (mm:ss hoặc giây):</label>
+        <input type="text" id="adminInputEndTime" class="duo-input" placeholder="VD: 55:00 hoặc 3300 (trống = đến hết)">
+      </div>
     </div>
 
     <div>
@@ -721,7 +732,7 @@
 </div>
 
 <script type="module">
-  import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261213';
+  import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261214';
   import { CONFIG } from './js/config.js';
   import { showToast } from './js/shared/ui-toast.js';
   import { stateManager } from './js/state.js';
@@ -735,7 +746,8 @@
   let currentList = [];
   let currentIndex = 0;
   let activeVideoId = null;
-  let loadedYoutubeId = null;
+  let loadedClipKey = null;
+  let currentClipBounds = { startSec: 0, endSec: 0 };
   let progressTimer = null;
   let isAdminUser = false;
   let draggedItemId = null;
@@ -1011,6 +1023,11 @@
       const isChecked = selectedBatchIds.has(v.id);
       const rNodeId = v.roadmapNodeId || '';
       const updatedLabel = formatShortDate(v.updatedAt);
+      const clip = theoryVideoEngine.getClipBounds(v);
+      const hasClip = clip.startSec > 0 || clip.endSec > 0;
+      const clipBadgeText = hasClip
+        ? `✂️ ${clip.startSec > 0 ? theoryVideoEngine.formatSecondsToTime(clip.startSec) : '00:00'}→${clip.endSec > 0 ? theoryVideoEngine.formatSecondsToTime(clip.endSec) : 'hết'}`
+        : '';
 
       html += `
         <div class="playlist-item ${isActive ? 'active' : ''} ${isDraft ? 'is-draft' : ''}" 
@@ -1044,6 +1061,7 @@
               </span>
               ${rNodeId ? `<span class="badge-node-tag" title="Mã Đốt Lộ Trình: ${rNodeId}">${rNodeId}</span>` : ''}
               <span style="font-size: 10.5px; font-weight: 700; color: #64748B;">⏱️ ${v.duration || 'N/A'}</span>
+              ${clipBadgeText ? `<span style="font-size: 9.5px; font-weight: 800; background: #E0F2FE; color: #0369A1; padding: 1px 5px; border-radius: 5px;" title="Đoạn video đã cắt mốc đầu/cuối">${clipBadgeText}</span>` : ''}
               ${updatedLabel ? `<span style="font-size: 10px; font-weight: 700; color: #94A3B8;" title="Ngày cập nhật">🕒 ${updatedLabel}</span>` : ''}
               ${isDraft ? `<span class="badge-draft-tag">BẢN NHÁP</span>` : ''}
             </div>
@@ -1070,7 +1088,7 @@
 
     const selectedVideo = currentList[currentIndex] || currentList[0];
     if (selectedVideo) {
-      if (!opts.preservePlayer || !loadedYoutubeId) {
+      if (!opts.preservePlayer || !loadedClipKey) {
         loadVideoPlayer(selectedVideo);
       } else {
         // Chỉ cập nhật lại metadata (VD: số thứ tự # mới) mà không làm gián đoạn video đang phát
@@ -1110,41 +1128,78 @@
     cover.classList.remove('is-hidden');
   }
 
+  function getEffectiveClipWindow() {
+    const rawDur = (ytPlayer && ytPlayer.getDuration) ? (ytPlayer.getDuration() || 0) : 0;
+    const startSec = Math.max(0, currentClipBounds.startSec || 0);
+    const hasEnd = currentClipBounds.endSec > startSec;
+    const endSec = hasEnd
+      ? (rawDur > 0 ? Math.min(currentClipBounds.endSec, rawDur) : currentClipBounds.endSec)
+      : rawDur;
+    const clipDuration = Math.max(0, endSec - startSec);
+    return { startSec, endSec, hasEnd, clipDuration, rawDur };
+  }
+
   function loadVideoPlayer(video, forceReload = false) {
     if (!video) return;
     activeVideoId = video.id;
 
+    const clip = theoryVideoEngine.getClipBounds(video);
+    const nextClipKey = `${video.youtubeId}_${clip.startSec}_${clip.endSec}`;
+    const clipTag = (clip.startSec > 0 || clip.endSec > 0)
+      ? ` • ✂️ ${clip.startSec > 0 ? theoryVideoEngine.formatSecondsToTime(clip.startSec) : '00:00'}→${clip.endSec > 0 ? theoryVideoEngine.formatSecondsToTime(clip.endSec) : 'hết'}`
+      : '';
+
     document.getElementById('currentVideoTitle').innerText = video.title;
     document.getElementById('currentVideoCategoryBadge').innerText = video.category || 'CHUYÊN ĐỀ';
-    document.getElementById('currentVideoMeta').innerText = `Thứ tự: #${video.order || 1} • Thời lượng: ${video.duration || 'N/A'} • Giảng viên: Thầy Phúc`;
+    document.getElementById('currentVideoMeta').innerText = `Thứ tự: #${video.order || 1} • Thời lượng: ${video.duration || 'N/A'}${clipTag} • Giảng viên: Thầy Phúc`;
     document.getElementById('currentVideoDesc').innerText = video.description || "Hãy chuẩn bị sổ tay để ghi chú lại các cấu trúc và chiến thuật quan trọng trong bài giảng nhé!";
 
-    if (!forceReload && loadedYoutubeId === video.youtubeId && ytPlayer) {
+    if (!forceReload && loadedClipKey === nextClipKey && ytPlayer) {
       return;
     }
+    currentClipBounds = clip;
     updatePosterCover(video);
+
+    document.getElementById('playerCurrentTime').innerText = '00:00';
+    document.getElementById('playerProgressBar').value = 0;
 
     if (!window.YT || !window.YT.Player) {
       return;
     }
 
-    loadedYoutubeId = video.youtubeId;
+    loadedClipKey = nextClipKey;
+    const cuePayload = {
+      videoId: video.youtubeId,
+      startSeconds: clip.startSec || 0
+    };
+    if (clip.endSec > clip.startSec) {
+      cuePayload.endSeconds = clip.endSec;
+    }
+
     if (!ytPlayer) {
+      const playerVars = {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        playsinline: 1,
+        rel: 0,
+        modestbranding: 1,
+        iv_load_policy: 3,
+        enablejsapi: 1
+      };
+      if (clip.startSec > 0) playerVars.start = clip.startSec;
+      if (clip.endSec > clip.startSec) playerVars.end = clip.endSec;
+
       ytPlayer = new YT.Player('youtubePlayerPlaceholder', {
         videoId: video.youtubeId,
-        playerVars: {
-          autoplay: 0,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          playsinline: 1,
-          rel: 0,
-          modestbranding: 1,
-          iv_load_policy: 3,
-          enablejsapi: 1
-        },
+        playerVars,
         events: {
           'onReady': () => {
+            if (clip.startSec > 0 && ytPlayer?.seekTo) {
+              ytPlayer.seekTo(clip.startSec, true);
+              ytPlayer.pauseVideo?.();
+            }
             startProgressTracking();
             resumeSavedWatchTime(video.id);
           },
@@ -1152,14 +1207,17 @@
         }
       });
     } else if (ytPlayer.cueVideoById) {
-      ytPlayer.cueVideoById(video.youtubeId);
+      ytPlayer.cueVideoById(cuePayload);
       setTimeout(() => resumeSavedWatchTime(video.id), 600);
     }
   }
 
   function resumeSavedWatchTime(videoId) {
     const lastSec = theoryVideoEngine.getWatchProgress(videoId);
-    if (lastSec > 10 && ytPlayer && ytPlayer.seekTo) {
+    const { startSec, endSec, hasEnd } = getEffectiveClipWindow();
+    const minResume = startSec + 8;
+    const maxResume = hasEnd ? (endSec - 3) : Infinity;
+    if (lastSec > minResume && lastSec < maxResume && ytPlayer && ytPlayer.seekTo) {
       ytPlayer.seekTo(lastSec, true);
     }
   }
@@ -1168,6 +1226,13 @@
     const icon = document.getElementById('iconPlayPause');
     const cover = document.getElementById('videoPosterCover');
     if (event.data === YT.PlayerState.PLAYING) {
+      const { startSec, endSec, hasEnd } = getEffectiveClipWindow();
+      const cur = ytPlayer?.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+      if (startSec > 0 && cur < startSec - 1) {
+        ytPlayer.seekTo(startSec, true);
+      } else if (hasEnd && cur >= endSec - 0.5) {
+        ytPlayer.seekTo(startSec, true);
+      }
       if (icon) icon.className = "fa-solid fa-pause";
       if (cover) cover.classList.add('is-hidden');
       startProgressTracking();
@@ -1186,14 +1251,23 @@
     if (state === YT.PlayerState.PLAYING) {
       ytPlayer.pauseVideo();
     } else {
+      const { startSec, endSec, hasEnd } = getEffectiveClipWindow();
+      const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+      if (state === YT.PlayerState.ENDED || (hasEnd && cur >= endSec - 0.5) || (startSec > 0 && cur < startSec - 1)) {
+        ytPlayer.seekTo(startSec, true);
+      }
       ytPlayer.playVideo();
     }
   };
 
   window.seekRelative = (seconds) => {
     if (!ytPlayer || !ytPlayer.getCurrentTime) return;
+    const { startSec, endSec } = getEffectiveClipWindow();
     const cur = ytPlayer.getCurrentTime();
-    ytPlayer.seekTo(cur + seconds, true);
+    let target = cur + seconds;
+    if (target < startSec) target = startSec;
+    if (endSec > startSec && target > endSec - 0.5) target = Math.max(startSec, endSec - 0.5);
+    ytPlayer.seekTo(target, true);
   };
 
   window.setPlaySpeed = (speed, btnEl) => {
@@ -1217,8 +1291,11 @@
 
   window.onSeekbarInput = (val) => {
     if (!ytPlayer || !ytPlayer.getDuration) return;
-    const duration = ytPlayer.getDuration();
-    const targetSec = (val / 100) * duration;
+    const { startSec, endSec, clipDuration } = getEffectiveClipWindow();
+    if (clipDuration <= 0) return;
+    let targetSec = startSec + (parseFloat(val) / 100) * clipDuration;
+    if (targetSec < startSec) targetSec = startSec;
+    if (endSec > startSec && targetSec > endSec - 0.5) targetSec = Math.max(startSec, endSec - 0.5);
     ytPlayer.seekTo(targetSec, true);
   };
 
@@ -1247,24 +1324,45 @@
     progressTimer = setInterval(() => {
       if (!ytPlayer || !ytPlayer.getCurrentTime) return;
       const cur = ytPlayer.getCurrentTime();
-      const dur = ytPlayer.getDuration() || 0;
+      const { startSec, endSec, hasEnd, clipDuration } = getEffectiveClipWindow();
 
-      document.getElementById('playerCurrentTime').innerText = formatSec(cur);
-      document.getElementById('playerTotalDuration').innerText = formatSec(dur);
-
-      if (dur > 0) {
-        document.getElementById('playerProgressBar').value = (cur / dur) * 100;
+      // Ép mốc bắt đầu & kết thúc chính xác tuyệt đối
+      if (startSec > 0 && cur < startSec - 1 && ytPlayer.getPlayerState?.() === YT.PlayerState.PLAYING) {
+        ytPlayer.seekTo(startSec, true);
+        return;
+      }
+      if (hasEnd && cur >= endSec && ytPlayer.getPlayerState?.() === YT.PlayerState.PLAYING) {
+        ytPlayer.pauseVideo();
+        const cover = document.getElementById('videoPosterCover');
+        if (cover) cover.classList.remove('is-hidden');
+        document.getElementById('playerCurrentTime').innerText = formatSec(clipDuration);
+        document.getElementById('playerProgressBar').value = 100;
+        return;
       }
 
-      if (currentList[currentIndex]?.id) {
+      const displayCur = Math.max(0, Math.min(cur - startSec, clipDuration || Infinity));
+      document.getElementById('playerCurrentTime').innerText = formatSec(displayCur);
+      document.getElementById('playerTotalDuration').innerText = formatSec(clipDuration);
+
+      if (clipDuration > 0) {
+        const pct = Math.max(0, Math.min(100, (displayCur / clipDuration) * 100));
+        document.getElementById('playerProgressBar').value = pct;
+      }
+
+      if (currentList[currentIndex]?.id && cur > startSec + 5) {
         theoryVideoEngine.saveWatchProgress(currentList[currentIndex].id, cur);
       }
-    }, 500);
+    }, 350);
   }
 
   function formatSec(sec) {
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
+    const total = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (h > 0) {
+      return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
@@ -1480,9 +1578,22 @@
     }
   };
 
+  window.onAdminUrlInput = (urlVal) => {
+    const ts = theoryVideoEngine.extractYoutubeTimestamps(urlVal || '');
+    const startEl = document.getElementById('adminInputStartTime');
+    const endEl = document.getElementById('adminInputEndTime');
+    if (startEl && ts.startSec > 0) {
+      startEl.value = theoryVideoEngine.formatSecondsToTime(ts.startSec);
+    }
+    if (endEl && ts.endSec > 0) {
+      endEl.value = theoryVideoEngine.formatSecondsToTime(ts.endSec);
+    }
+  };
+
   window.handleEditVideo = (videoId) => {
     const v = theoryVideoEngine.videos.find(item => item.id === videoId);
     if (!v) return;
+    const clip = theoryVideoEngine.getClipBounds(v);
 
     document.getElementById('adminInputEditId').value = v.id;
     document.getElementById('adminInputSkill').value = v.skillKey;
@@ -1491,6 +1602,12 @@
     document.getElementById('adminInputDuration').value = v.duration || '';
     document.getElementById('adminInputTitle').value = v.title;
     document.getElementById('adminInputUrl').value = v.youtubeUrl;
+    if (document.getElementById('adminInputStartTime')) {
+      document.getElementById('adminInputStartTime').value = clip.startSec > 0 ? theoryVideoEngine.formatSecondsToTime(clip.startSec) : '';
+    }
+    if (document.getElementById('adminInputEndTime')) {
+      document.getElementById('adminInputEndTime').value = clip.endSec > 0 ? theoryVideoEngine.formatSecondsToTime(clip.endSec) : '';
+    }
     document.getElementById('adminInputDesc').value = v.description || '';
     document.getElementById('adminInputIsPublished').checked = v.isPublished !== false;
 
@@ -1523,6 +1640,8 @@
     document.getElementById('adminInputDuration').value = '';
     document.getElementById('adminInputTitle').value = '';
     document.getElementById('adminInputUrl').value = '';
+    if (document.getElementById('adminInputStartTime')) document.getElementById('adminInputStartTime').value = '';
+    if (document.getElementById('adminInputEndTime')) document.getElementById('adminInputEndTime').value = '';
     document.getElementById('adminInputDesc').value = '';
     document.getElementById('adminInputIsPublished').checked = true;
 
@@ -1602,6 +1721,8 @@
     const duration = document.getElementById('adminInputDuration').value;
     const title = document.getElementById('adminInputTitle').value;
     const youtubeUrl = document.getElementById('adminInputUrl').value;
+    const startSec = document.getElementById('adminInputStartTime')?.value?.trim() || '';
+    const endSec = document.getElementById('adminInputEndTime')?.value?.trim() || '';
     const description = document.getElementById('adminInputDesc').value;
     const isPublished = document.getElementById('adminInputIsPublished').checked;
 
@@ -1629,6 +1750,8 @@
         duration,
         title,
         youtubeUrl,
+        startSec,
+        endSec,
         description,
         isPublished
       });

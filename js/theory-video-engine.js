@@ -394,26 +394,119 @@ class TheoryVideoEngine {
 
   normalizeVideoList(rawList = []) {
     if (!Array.isArray(rawList)) return [];
-    return rawList.map((v, idx) => ({
-      ...v,
-      roadmapNodeId: v.roadmapNodeId || this.generateDefaultNodeId(v),
-      stage: v.stage || this.inferDefaultStage(v.skillKey),
-      targetExerciseCount: parseInt(v.targetExerciseCount, 10) || 5,
-      targetExerciseTag: v.targetExerciseTag || v.category || '',
-      category: this.normalizeCategory(v.category),
-      order: parseInt(v.order, 10) || (idx + 1),
-      isPublished: v.isPublished !== false,
-      updatedAt: v.updatedAt || new Date().toISOString()
-    }));
+    return rawList.map((v, idx) => {
+      const urlTs = this.extractYoutubeTimestamps(v.youtubeUrl || '');
+      const hasStart = v.startSec !== undefined && v.startSec !== null && v.startSec !== '';
+      const hasEnd = v.endSec !== undefined && v.endSec !== null && v.endSec !== '';
+      const startSec = hasStart ? this.parseTimeToSeconds(v.startSec) : urlTs.startSec;
+      const rawEnd = hasEnd ? this.parseTimeToSeconds(v.endSec) : urlTs.endSec;
+      const endSec = rawEnd > startSec ? rawEnd : 0;
+
+      return {
+        ...v,
+        roadmapNodeId: v.roadmapNodeId || this.generateDefaultNodeId(v),
+        stage: v.stage || this.inferDefaultStage(v.skillKey),
+        targetExerciseCount: parseInt(v.targetExerciseCount, 10) || 5,
+        targetExerciseTag: v.targetExerciseTag || v.category || '',
+        category: this.normalizeCategory(v.category),
+        order: parseInt(v.order, 10) || (idx + 1),
+        startSec,
+        endSec,
+        isPublished: v.isPublished !== false,
+        updatedAt: v.updatedAt || new Date().toISOString()
+      };
+    });
+  }
+
+  // Phân tích mọi định dạng thời gian: "2711", "2711s", "45m11s", "1h2m3s", "45:11", "1:05:30" -> số giây
+  parseTimeToSeconds(input = '') {
+    if (typeof input === 'number' && Number.isFinite(input)) {
+      return Math.max(0, Math.floor(input));
+    }
+    const clean = String(input || '').trim().toLowerCase();
+    if (!clean) return 0;
+    if (/^\d+$/.test(clean)) return parseInt(clean, 10);
+    if (/^\d+s$/.test(clean)) return parseInt(clean, 10);
+
+    // Dạng YouTube: 1h2m3s / 45m11s / 1h30m
+    if (/[hms]/.test(clean)) {
+      const h = clean.match(/(\d+)\s*h/);
+      const m = clean.match(/(\d+)\s*m/);
+      const s = clean.match(/(\d+)\s*s/);
+      const total = (h ? parseInt(h[1], 10) * 3600 : 0) +
+                    (m ? parseInt(m[1], 10) * 60 : 0) +
+                    (s ? parseInt(s[1], 10) : 0);
+      if (total > 0) return total;
+    }
+
+    // Dạng hh:mm:ss hoặc mm:ss
+    if (clean.includes(':')) {
+      const parts = clean.split(':').map(n => parseInt(n, 10) || 0);
+      if (parts.length === 3) return Math.max(0, parts[0] * 3600 + parts[1] * 60 + parts[2]);
+      if (parts.length === 2) return Math.max(0, parts[0] * 60 + parts[1]);
+    }
+
+    return 0;
+  }
+
+  formatSecondsToTime(sec = 0) {
+    const total = Math.max(0, Math.floor(Number(sec) || 0));
+    if (total <= 0) return '';
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (h > 0) {
+      return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  // Tự động bóc tách mốc bắt đầu (t / start) & kết thúc (end) từ link YouTube
+  extractYoutubeTimestamps(url = '') {
+    const clean = String(url || '').trim();
+    if (!clean) return { startSec: 0, endSec: 0 };
+
+    let startSec = 0;
+    let endSec = 0;
+    try {
+      const u = new URL(clean);
+      const tParam = u.searchParams.get('t') || u.searchParams.get('start') || '';
+      const endParam = u.searchParams.get('end') || '';
+      if (tParam) startSec = this.parseTimeToSeconds(tParam);
+      if (endParam) endSec = this.parseTimeToSeconds(endParam);
+
+      // Hỗ trợ dạng #t=45m11s hoặc #t=2711
+      if (!startSec && u.hash) {
+        const hashMatch = u.hash.match(/(?:^|[#&])(?:t|start)=([^&]+)/i);
+        if (hashMatch && hashMatch[1]) {
+          startSec = this.parseTimeToSeconds(hashMatch[1]);
+        }
+      }
+    } catch (e) {
+      const tMatch = clean.match(/[?&#](?:t|start)=([^&#]+)/i);
+      const eMatch = clean.match(/[?&#]end=([^&#]+)/i);
+      if (tMatch && tMatch[1]) startSec = this.parseTimeToSeconds(tMatch[1]);
+      if (eMatch && eMatch[1]) endSec = this.parseTimeToSeconds(eMatch[1]);
+    }
+
+    return {
+      startSec: Math.max(0, startSec),
+      endSec: endSec > startSec ? endSec : 0
+    };
+  }
+
+  getClipBounds(video = {}) {
+    const urlTs = this.extractYoutubeTimestamps(video?.youtubeUrl || '');
+    const hasStart = video?.startSec !== undefined && video?.startSec !== null && video?.startSec !== '';
+    const hasEnd = video?.endSec !== undefined && video?.endSec !== null && video?.endSec !== '';
+    const startSec = hasStart ? this.parseTimeToSeconds(video.startSec) : urlTs.startSec;
+    const rawEnd = hasEnd ? this.parseTimeToSeconds(video.endSec) : urlTs.endSec;
+    const endSec = rawEnd > startSec ? rawEnd : 0;
+    return { startSec, endSec };
   }
 
   parseDurationToSeconds(dur = '') {
-    const clean = String(dur || '').trim();
-    if (!clean || !clean.includes(':')) return 0;
-    const parts = clean.split(':').map(n => parseInt(n, 10) || 0);
-    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-    if (parts.length === 2) return parts[0] * 60 + parts[1];
-    return parts[0] || 0;
+    return this.parseTimeToSeconds(dur);
   }
 
   getNextOrderForSkill(skillKey = 'reading') {
@@ -536,15 +629,7 @@ class TheoryVideoEngine {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map(v => ({
-            ...v,
-            roadmapNodeId: v.roadmapNodeId || this.generateDefaultNodeId(v),
-            stage: v.stage || this.inferDefaultStage(v.skillKey),
-            targetExerciseCount: v.targetExerciseCount || 5,
-            targetExerciseTag: v.targetExerciseTag || v.category || '',
-            category: this.normalizeCategory(v.category),
-            isPublished: v.isPublished !== false
-          }));
+          return this.normalizeVideoList(parsed);
         }
       }
     } catch (e) {
@@ -879,6 +964,23 @@ class TheoryVideoEngine {
     const stage = videoData.stage || this.inferDefaultStage(skillKey);
     const autoNodeId = this.generateDefaultNodeId({ ...videoData, skillKey, order: targetOrder, stage });
 
+    // Mốc cắt đầu / cuối (ưu tiên ô nhập thủ công; nếu để trống thì tự bóc từ link YouTube ?t= / start= / end=)
+    const urlTs = this.extractYoutubeTimestamps(videoData.youtubeUrl);
+    const startInputRaw = videoData.startSec !== undefined && videoData.startSec !== null ? String(videoData.startSec).trim() : '';
+    const endInputRaw = videoData.endSec !== undefined && videoData.endSec !== null ? String(videoData.endSec).trim() : '';
+    const startSec = startInputRaw !== '' ? this.parseTimeToSeconds(startInputRaw) : urlTs.startSec;
+    const rawEndSec = endInputRaw !== '' ? this.parseTimeToSeconds(endInputRaw) : urlTs.endSec;
+    if (rawEndSec > 0 && rawEndSec <= startSec) {
+      throw new Error("Mốc kết thúc phải lớn hơn mốc bắt đầu!");
+    }
+    const endSec = rawEndSec > startSec ? rawEndSec : 0;
+
+    let finalDuration = (videoData.duration || '').trim();
+    if (!finalDuration && endSec > startSec) {
+      finalDuration = this.formatSecondsToTime(endSec - startSec);
+    }
+    if (!finalDuration) finalDuration = '15:00';
+
     const payload = {
       id: videoData.id || `vid_${Date.now()}`,
       roadmapNodeId: (videoData.roadmapNodeId || autoNodeId).trim().toUpperCase(),
@@ -891,7 +993,9 @@ class TheoryVideoEngine {
       title: (videoData.title || 'Bài giảng lý thuyết').trim(),
       youtubeUrl: videoData.youtubeUrl.trim(),
       youtubeId: youtubeId,
-      duration: (videoData.duration || '15:00').trim(),
+      startSec: startSec,
+      endSec: endSec,
+      duration: finalDuration,
       description: (videoData.description || '').trim(),
       isPublished: videoData.isPublished !== false,
       updatedAt: new Date().toISOString()
