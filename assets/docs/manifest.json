@@ -1,0 +1,242 @@
+[
+  {
+    "id": "doc_wt1_line_graph",
+    "skillKey": "writing_t1",
+    "category": "LINE GRAPH",
+    "title": "[01] Tài liệu giảng Line Graph (Biểu đồ đường)",
+    "order": 1,
+    "summary": "Cấu trúc chuẩn 4 đoạn, cách viết Overview xu hướng, từ vựng mô tả tăng/giảm & bài mẫu phân tích chi tiết Line Graph.",
+    "matchKeywords": [
+      "line graph",
+      "line chart",
+      "biểu đồ đường"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt1_line_graph.html",
+    "imageCount": 1,
+    "wordCount": 3312,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt1_bar_chart",
+    "skillKey": "writing_t1",
+    "category": "BAR CHART",
+    "title": "[02] Tài liệu giảng Bar Chart (Biểu đồ cột)",
+    "order": 2,
+    "summary": "Chiến thuật nhóm số liệu, so sánh đối chiếu & cách triển khai Body cho dạng Bar Chart.",
+    "matchKeywords": [
+      "bar chart",
+      "bar graph",
+      "biểu đồ cột"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt1_bar_chart.html",
+    "imageCount": 1,
+    "wordCount": 2249,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt1_pie_chart",
+    "skillKey": "writing_t1",
+    "category": "PIE CHART",
+    "title": "[03] Tài liệu giảng Pie Chart (Biểu đồ tròn)",
+    "order": 3,
+    "summary": "Cách mô tả tỷ trọng, phần trăm, nhóm đối tượng nổi bật và cấu trúc ăn điểm Pie Chart.",
+    "matchKeywords": [
+      "pie chart",
+      "biểu đồ tròn"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt1_pie_chart.html",
+    "imageCount": 1,
+    "wordCount": 2484,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt1_table",
+    "skillKey": "writing_t1",
+    "category": "TABLE",
+    "title": "[04] Tài liệu giảng Table (Bảng số liệu)",
+    "order": 4,
+    "summary": "Phương pháp đọc nhanh bảng nhiều số liệu, lọc điểm cực trị & tránh lỗi liệt kê cơ học.",
+    "matchKeywords": [
+      "table",
+      "bảng số liệu"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt1_table.html",
+    "imageCount": 1,
+    "wordCount": 2679,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt1_map",
+    "skillKey": "writing_t1",
+    "category": "MAP",
+    "title": "[05] Tài liệu giảng Map (Bản đồ thay đổi)",
+    "order": 5,
+    "summary": "Từ vựng phương hướng, bị động mô tả xây mới/thay thế/giữ nguyên và bố cục bài Map chuẩn.",
+    "matchKeywords": [
+      "map",
+      "bản đồ"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt1_map.html",
+    "imageCount": 1,
+    "wordCount": 2881,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt1_floor_plan",
+    "skillKey": "writing_t1",
+    "category": "FLOOR PLAN",
+    "title": "[06] Tài liệu giảng Floor Plan (Sơ đồ mặt bằng)",
+    "order": 6,
+    "summary": "Cách định vị không gian trong nhà, mô tả vị trí phòng ốc & cải tạo mặt bằng Floor Plan.",
+    "matchKeywords": [
+      "floor plan",
+      "mặt bằng"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt1_floor_plan.html",
+    "imageCount": 1,
+    "wordCount": 2564,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt1_process",
+    "skillKey": "writing_t1",
+    "category": "PROCESS",
+    "title": "[07] Tài liệu giảng Process (Quy trình)",
+    "order": 7,
+    "summary": "Ngôn ngữ nối các bước (sequencing), chia giai đoạn và câu bị động cho dạng Process.",
+    "matchKeywords": [
+      "process",
+      "quy trình",
+      "diagram"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt1_process.html",
+    "imageCount": 1,
+    "wordCount": 2904,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt2_opinion",
+    "skillKey": "writing_t2",
+    "category": "OPINION (AGREE DISAGREE)",
+    "title": "[01] Tài liệu giảng Task 2: Opinion (Agree / Disagree)",
+    "order": 1,
+    "summary": "Khung lập luận chuẩn cho dạng Agree/Disagree, cách chốt quan điểm rõ ràng & phân tích ví dụ chủ đề Environment.",
+    "matchKeywords": [
+      "opinion",
+      "agree disagree",
+      "agree or disagree"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt2_opinion.html",
+    "imageCount": 0,
+    "wordCount": 2640,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt2_discuss",
+    "skillKey": "writing_t2",
+    "category": "DISCUSS BOTH VIEW",
+    "title": "[02] Tài liệu giảng Task 2: Discuss Both Views",
+    "order": 2,
+    "summary": "Cách cân bằng 2 luồng quan điểm, lồng ghép ý kiến cá nhân tự nhiên & tránh lệch đề.",
+    "matchKeywords": [
+      "discuss both view",
+      "discuss both views"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt2_discuss.html",
+    "imageCount": 0,
+    "wordCount": 3055,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt2_adv_disadv",
+    "skillKey": "writing_t2",
+    "category": "ADVANTAGE DISADVANTAGE",
+    "title": "[03] Tài liệu giảng Task 2: Advantages & Disadvantages",
+    "order": 3,
+    "summary": "Phân biệt dạng liệt kê thường và dạng Outweigh, cách triển khai luận điểm sắc nét.",
+    "matchKeywords": [
+      "advantage",
+      "disadvantage",
+      "adv disadv"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt2_adv_disadv.html",
+    "imageCount": 0,
+    "wordCount": 2998,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt2_problem_solution",
+    "skillKey": "writing_t2",
+    "category": "PROBLEM SOLUTION",
+    "title": "[04] Tài liệu giảng Task 2: Problem & Solution",
+    "order": 4,
+    "summary": "Cấu trúc liên kết trực tiếp giữa vấn đề và giải pháp khả thi, tránh viết chung chung.",
+    "matchKeywords": [
+      "problem solution",
+      "problem and solution"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt2_problem_solution.html",
+    "imageCount": 0,
+    "wordCount": 2607,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt2_cause_effect",
+    "skillKey": "writing_t2",
+    "category": "CAUSE EFFECT",
+    "title": "[05] Tài liệu giảng Task 2: Cause & Effect",
+    "order": 5,
+    "summary": "Hệ thống cấu trúc nguyên nhân - hệ quả ăn điểm Band 7.0+ và bài mẫu chi tiết.",
+    "matchKeywords": [
+      "cause effect",
+      "cause and effect"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt2_cause_effect.html",
+    "imageCount": 0,
+    "wordCount": 2857,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  },
+  {
+    "id": "doc_wt2_two_questions",
+    "skillKey": "writing_t2",
+    "category": "TWO QUESTIONS",
+    "title": "[06] Tài liệu giảng Task 2: Two-Part Questions",
+    "order": 6,
+    "summary": "Cách chia bố cục trả lời trọn vẹn cả 2 câu hỏi phụ mà vẫn đảm bảo mạch lạc Coherence.",
+    "matchKeywords": [
+      "two questions",
+      "two-part",
+      "two part"
+    ],
+    "contentUrl": "assets/docs/content/doc_wt2_two_questions.html",
+    "imageCount": 0,
+    "wordCount": 2691,
+    "isPublished": true,
+    "sourceType": "static",
+    "updatedAt": "2026-12-14T04:51:09.484306Z"
+  }
+]

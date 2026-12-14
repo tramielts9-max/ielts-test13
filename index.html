@@ -593,6 +593,7 @@
           <a href="#roadmapSectionMount" class="duo-nav-item active"><span class="duo-nav-icon">🏠</span> Buổi học & BTVN</a>
           <a href="diagnostic/index-diag.html" class="duo-nav-item"><span class="duo-nav-icon">🎯</span> Thi Chẩn Đoán</a>
           <a href="theory-studio.html" class="duo-nav-item"><span class="duo-nav-icon">🎬</span> Video Lý Thuyết</a>
+          <a href="docs-library.html" class="duo-nav-item"><span class="duo-nav-icon">📄</span> Kho Tài Liệu</a>
           <a href="#khoPhongHocSection" class="duo-nav-item"><span class="duo-nav-icon">📚</span> Kho Phòng Học</a>
           <a href="netflix-advisor.html" class="duo-nav-item"><span class="duo-nav-icon">🍿</span> Phim & Netflix</a>
           <a href="error-notebook.html" class="duo-nav-item"><span class="duo-nav-icon">📓</span> Doc Sửa Lỗi</a>
@@ -661,6 +662,25 @@
             </div>
             <a href="theory-studio.html" class="btn-3d btn-3d-amber" style="padding: 12px 22px; font-size: 13.5px; text-decoration: none;">
               <i class="fa-solid fa-play"></i> <span id="bannerTheoryCountBtnText">MỞ PHÒNG BÀI GIẢNG &rarr;</span>
+            </a>
+          </div>
+
+          <!-- BANNER RIÊNG: KHO TÀI LIỆU & GIÁO TRÌNH ĐỘC QUYỀN -->
+          <div class="master-theory-banner" id="bannerStudyDocs" style="background: linear-gradient(135deg, #0F766E 0%, #0D9488 55%, #0284C7 100%); border-color: #115E59; margin-top: 12px;">
+            <div style="max-width: 650px;">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                <span style="background: #CCFBF1; color: #115E59; font-size: 11px; font-weight: 900; padding: 2px 9px; border-radius: 20px; text-transform: uppercase;">📚 GIÁO TRÌNH & TÀI LIỆU</span>
+                <span style="font-size: 12.5px; font-weight: 800; color: #E0F2FE;">Giữ nguyên hình ảnh • Highlight & lưu bản riêng</span>
+              </div>
+              <h2 style="margin: 0; font-size: 19px; font-weight: 900; color: #FFFFFF; border: none; padding: 0;">
+                📄 KHO TÀI LIỆU & DOC GIẢNG TRẠM IELTS
+              </h2>
+              <p style="margin: 4px 0 0 0; font-size: 13px; font-weight: 700; color: #F0FDFA; line-height: 1.4;">
+                Đọc tài liệu chi tiết từng dạng bài, tự Highlight & ghi chú thành bản riêng hoặc mở song song cùng Video lý thuyết.
+              </p>
+            </div>
+            <a href="docs-library.html" class="btn-3d" style="background: #FFFFFF; color: #0F766E !important; border-bottom: 4px solid rgba(0,0,0,0.22); padding: 12px 22px; font-size: 13.5px; text-decoration: none;">
+              <i class="fa-solid fa-book-open"></i> <span id="bannerDocsCountBtnText">MỞ KHO TÀI LIỆU &rarr;</span>
             </a>
           </div>
 
@@ -949,6 +969,7 @@
   import { curriculumUI } from './curriculum-system/ui-system.js';
   import { adminCalendar } from './js/calendar-system.js';
   import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261214';
+  import { studyDocsEngine } from './js/docs-engine.js?v=20261214';
 
   let rawAdminAttempts = [];
   let studentsMap = {};
@@ -1266,6 +1287,14 @@
     const tabVideos = document.getElementById('adminTabContentVideos');
     if (tabVideos && tabVideos.style.display === 'block') {
       renderAdminVideoTable();
+    }
+  });
+
+  // CẬP NHẬT SỐ LƯỢNG TÀI LIỆU TRÊN BANNER KHO TÀI LIỆU
+  studyDocsEngine.init().then((docs) => {
+    const el = document.getElementById('bannerDocsCountBtnText');
+    if (el && Array.isArray(docs) && docs.length > 0) {
+      el.innerText = `MỞ KHO TÀI LIỆU (${docs.length} BÀI) →`;
     }
   });
 

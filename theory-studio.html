@@ -75,6 +75,50 @@
     .btn-3d-red { background: var(--tram-red); color: #FFFFFF !important; border-bottom: 4px solid var(--tram-red-shadow); }
     .btn-3d-amber { background: #F59E0B; color: #1E1B4B !important; border-bottom: 4px solid #B45309; }
     .btn-3d-blue { background: #0284C7; color: #FFFFFF !important; border-bottom: 4px solid #0369A1; }
+    .btn-3d-teal { background: #0D9488; color: #FFFFFF !important; border-bottom: 4px solid #0F766E; }
+
+    /* CHẾ ĐỘ XEM SONG SONG: VIDEO BÊN TRÁI | TÀI LIỆU BÊN PHẢI */
+    .studio-container.is-doc-split {
+      max-width: 1520px;
+    }
+    .studio-container.is-doc-split .studio-layout {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    }
+    .studio-container.is-doc-split #playlistCardBox {
+      display: none;
+    }
+    .split-doc-panel {
+      display: none;
+      background: #FFFFFF;
+      border: 2.5px solid #99F6E4;
+      border-bottom: 6px solid #0F766E;
+      border-radius: 22px;
+      overflow: hidden;
+      height: calc(100vh - 115px);
+      min-height: 600px;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .studio-container.is-doc-split .split-doc-panel {
+      display: flex;
+    }
+    .paired-doc-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #F0FDFA 0%, #EFF6FF 100%);
+      border: 2px solid #99F6E4;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .paired-doc-suggest-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
     /* LAYOUT 2 CỘT CHỐNG TRÀN TUYỆT ĐỐI */
     .studio-layout {
@@ -404,6 +448,9 @@
     </div>
 
     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <a href="docs-library.html" class="btn-3d btn-3d-teal" style="padding: 7px 12px; font-size: 11.5px;">
+        <i class="fa-solid fa-book-open"></i> KHO TÀI LIỆU
+      </a>
       <button type="button" id="adminCloudSyncPill" onclick="forceSyncCloud()" style="display: none; border: 1.5px solid #86EFAC; background: #F0FDF4; color: #166534; padding: 6px 11px; border-radius: 10px; font-weight: 800; font-size: 11px; cursor: pointer; font-family: inherit;" title="Trạng thái đồng bộ Cloud — Bấm để đẩy lại toàn bộ bài giảng lên Cloud">
         ☁️ Đang kiểm tra Cloud...
       </button>
@@ -625,11 +672,26 @@
         </div>
 
         <p id="currentVideoDesc" style="margin: 8px 0 0 0; font-size: 13px; font-weight: 600; color: #475569; background: #FAF7F2; border: 1.5px solid var(--duo-border); padding: 10px; border-radius: 12px; line-height: 1.45;"></p>
+
+        <!-- TÀI LIỆU ĐI KÈM & GỢI Ý KHỚP VIDEO (MỞ SONG SONG) -->
+        <div id="videoPairedDocBar" class="paired-doc-banner">
+          <div id="pairedDocSuggestionArea" class="paired-doc-suggest-row">
+            <span style="font-size: 12px; font-weight: 800; color: #0F766E;">📄 Đang tìm tài liệu phù hợp với bài giảng...</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <select id="pairedDocQuickSelect" class="sort-select" style="flex: 1; min-width: 190px; background: #FFFFFF;" onchange="onQuickSelectDoc(this.value)">
+              <option value="">📂 Chọn tài liệu bất kỳ để mở song song...</option>
+            </select>
+            <button type="button" id="btnToggleSplitDoc" onclick="toggleSplitDocView()" class="btn-3d btn-3d-teal" style="padding: 6px 12px; font-size: 11px;">
+              📖 Mở Song Song
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- CỘT 2: DANH SÁCH BÀI HỌC & BỘ LỌC DẠNG BÀI 2 TẦNG -->
-    <div class="playlist-card-box">
+    <!-- CỘT 2A: DANH SÁCH BÀI HỌC & BỘ LỌC DẠNG BÀI 2 TẦNG -->
+    <div class="playlist-card-box" id="playlistCardBox">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
         <h4 style="margin: 0; font-size: 14.5px; font-weight: 900; color: #1E1B4B;">📚 DANH SÁCH BÀI HỌC</h4>
         <span id="playlistCountBadge" style="background: #E5DFD5; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 8px;">0 bài</span>
@@ -702,6 +764,25 @@
       <div id="playlistItemsContainer" style="max-height: 520px; overflow-y: auto; padding-right: 2px;"></div>
     </div>
 
+    <!-- CỘT 2B: KHUNG TÀI LIỆU MỞ SONG SONG VỚI VIDEO (GIỮ NGUYÊN ẢNH + HỌC SINH SỬA BẢN RIÊNG) -->
+    <div class="split-doc-panel" id="splitDocCardBox">
+      <div style="padding: 10px 12px; background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px;">
+          <span style="font-size: 12px; font-weight: 900; white-space: nowrap;">📄 TÀI LIỆU SONG SONG:</span>
+          <select id="splitDocSwitcher" onchange="openDocInSplitView(this.value)" style="flex: 1; min-width: 150px; padding: 5px 8px; border-radius: 9px; border: none; font-family: inherit; font-weight: 800; font-size: 12px; color: #0F172A; background: #FFFFFF; cursor: pointer;"></select>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <a id="btnOpenDocFullPage" href="docs-library.html" target="_blank" class="btn-3d btn-3d-white" style="padding: 5px 9px; font-size: 10.5px;" title="Mở tài liệu toàn màn hình trong Kho Tài Liệu">
+            ↗️ Toàn trang
+          </a>
+          <button type="button" onclick="closeSplitDocView()" class="btn-3d btn-3d-amber" style="padding: 5px 10px; font-size: 10.5px;">
+            📚 Hiện Playlist
+          </button>
+        </div>
+      </div>
+      <div id="splitDocReaderMount" style="flex: 1; min-height: 0;"></div>
+    </div>
+
   </div>
 
 </div>
@@ -733,6 +814,8 @@
 
 <script type="module">
   import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261214';
+  import { studyDocsEngine } from './js/docs-engine.js?v=20261214';
+  import { DocReaderEditor } from './js/shared/doc-reader-editor.js?v=20261214';
   import { CONFIG } from './js/config.js';
   import { showToast } from './js/shared/ui-toast.js';
   import { stateManager } from './js/state.js';
@@ -753,6 +836,10 @@
   let draggedItemId = null;
   let dragDropPosition = 'after';
   let selectedBatchIds = new Set();
+  let splitDocReader = null;
+  let activeSplitDocId = null;
+  let isSplitDocOpen = false;
+  let pendingDocIdFromUrl = null;
 
   function formatShortDate(isoStr) {
     if (!isoStr) return '';
@@ -874,12 +961,29 @@
     if (params.has('id')) {
       activeVideoId = params.get('id');
     }
+    if (params.has('doc')) {
+      pendingDocIdFromUrl = params.get('doc');
+    }
 
     checkAdminPrivilege();
     renderSubCategoriesUI();
     renderPlaylist();
     populateCategoryDropdown();
     syncAutoOrderInput();
+
+    // Khởi tạo Kho Tài Liệu & Trình đọc Song Song
+    const splitMount = document.getElementById('splitDocReaderMount');
+    if (splitMount) {
+      splitDocReader = new DocReaderEditor(splitMount);
+    }
+    studyDocsEngine.init().then(() => {
+      const currentVid = currentList[currentIndex] || currentList[0] || null;
+      refreshPairedDocsUI(currentVid);
+      if (pendingDocIdFromUrl && studyDocsEngine.getDocById(pendingDocIdFromUrl)) {
+        window.openDocInSplitView(pendingDocIdFromUrl);
+        pendingDocIdFromUrl = null;
+      }
+    });
 
     // Lắng nghe đồng bộ Real-time từ Firebase Firestore & các tab khác
     theoryVideoEngine.subscribe(() => {
@@ -1153,6 +1257,8 @@
     document.getElementById('currentVideoCategoryBadge').innerText = video.category || 'CHUYÊN ĐỀ';
     document.getElementById('currentVideoMeta').innerText = `Thứ tự: #${video.order || 1} • Thời lượng: ${video.duration || 'N/A'}${clipTag} • Giảng viên: Thầy Phúc`;
     document.getElementById('currentVideoDesc').innerText = video.description || "Hãy chuẩn bị sổ tay để ghi chú lại các cấu trúc và chiến thuật quan trọng trong bài giảng nhé!";
+
+    refreshPairedDocsUI(video);
 
     if (!forceReload && loadedClipKey === nextClipKey && ytPlayer) {
       return;
@@ -1789,6 +1895,136 @@
 
   window.exportVideosJSON = () => {
     theoryVideoEngine.exportJSON();
+  };
+
+  // =========================================================================
+  // GHÉP NỐI TÀI LIỆU THÔNG MINH & MỞ SONG SONG VỚI VIDEO (SPLIT-SCREEN)
+  // =========================================================================
+  function buildDocSelectOptionsHtml(groups, selectedId = '') {
+    let html = '<option value="">📂 Chọn tài liệu để mở song song...</option>';
+    if (groups.suggested.length > 0) {
+      html += '<optgroup label="✨ Gợi ý khớp với Video này">';
+      groups.suggested.forEach((d) => {
+        html += `<option value="${d.id}" ${d.id === selectedId ? 'selected' : ''}>✨ ${d.title}</option>`;
+      });
+      html += '</optgroup>';
+    }
+    if (groups.sameSkill.length > 0) {
+      html += '<optgroup label="📁 Tài liệu cùng kỹ năng">';
+      groups.sameSkill.forEach((d) => {
+        html += `<option value="${d.id}" ${d.id === selectedId ? 'selected' : ''}>${d.title}</option>`;
+      });
+      html += '</optgroup>';
+    }
+    if (groups.others.length > 0) {
+      html += '<optgroup label="📚 Tài liệu khác trong kho">';
+      groups.others.forEach((d) => {
+        html += `<option value="${d.id}" ${d.id === selectedId ? 'selected' : ''}>${d.title}</option>`;
+      });
+      html += '</optgroup>';
+    }
+    return html;
+  }
+
+  function refreshPairedDocsUI(video) {
+    const suggestArea = document.getElementById('pairedDocSuggestionArea');
+    const quickSel = document.getElementById('pairedDocQuickSelect');
+    const splitSel = document.getElementById('splitDocSwitcher');
+    const toggleBtn = document.getElementById('btnToggleSplitDoc');
+    if (!suggestArea || !quickSel) return;
+
+    const groups = studyDocsEngine.getSuggestedDocsForVideo(video);
+    const primaryMatch = groups.suggested[0] || null;
+    const chosenId = activeSplitDocId || (primaryMatch ? primaryMatch.id : '');
+
+    const optionsHtml = buildDocSelectOptionsHtml(groups, chosenId);
+    quickSel.innerHTML = optionsHtml;
+    if (splitSel) splitSel.innerHTML = optionsHtml;
+
+    if (primaryMatch) {
+      suggestArea.innerHTML = `
+        <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:180px;">
+          <span style="background:#0D9488; color:#FFFFFF; font-size:10px; font-weight:900; padding:2px 7px; border-radius:999px; white-space:nowrap;">✨ GỢI Ý KHỚP VIDEO</span>
+          <b style="font-size:12.5px; color:#0F172A; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${primaryMatch.title}">${primaryMatch.title}</b>
+        </div>
+        <button type="button" onclick="window.openDocInSplitView('${primaryMatch.id}')" class="btn-3d btn-3d-teal" style="padding:5px 11px; font-size:11px;">
+          📖 Mở Song Song Ngay
+        </button>
+      `;
+    } else {
+      suggestArea.innerHTML = `
+        <span style="font-size:12px; font-weight:800; color:#0F766E;">
+          📄 Chọn bất kỳ tài liệu nào bên dưới để vừa xem Video vừa đọc & Highlight song song!
+        </span>
+      `;
+    }
+
+    if (toggleBtn) {
+      toggleBtn.innerText = isSplitDocOpen ? '📚 Đóng tài liệu' : '📖 Mở Song Song';
+    }
+
+    // Nếu đang mở chế độ song song và học sinh chuyển sang video khác có tài liệu khớp -> tự chuyển tài liệu khớp theo
+    if (isSplitDocOpen && primaryMatch && activeSplitDocId !== primaryMatch.id) {
+      window.openDocInSplitView(primaryMatch.id);
+    }
+  }
+
+  window.onQuickSelectDoc = (docId) => {
+    if (docId) {
+      window.openDocInSplitView(docId);
+    }
+  };
+
+  window.openDocInSplitView = async (docId) => {
+    const docItem = studyDocsEngine.getDocById(docId);
+    if (!docItem) {
+      showToast("⚠️ Chưa tìm thấy tài liệu phù hợp, em chọn 1 tài liệu trong danh sách nhé!");
+      return;
+    }
+    activeSplitDocId = docItem.id;
+    isSplitDocOpen = true;
+    document.getElementById('studioMainWrapper')?.classList.add('is-doc-split');
+
+    const quickSel = document.getElementById('pairedDocQuickSelect');
+    const splitSel = document.getElementById('splitDocSwitcher');
+    const fullLink = document.getElementById('btnOpenDocFullPage');
+    const toggleBtn = document.getElementById('btnToggleSplitDoc');
+    if (quickSel) quickSel.value = docItem.id;
+    if (splitSel) splitSel.value = docItem.id;
+    if (fullLink) fullLink.href = `docs-library.html?id=${encodeURIComponent(docItem.id)}`;
+    if (toggleBtn) toggleBtn.innerText = '📚 Đóng tài liệu';
+
+    if (splitDocReader) {
+      await splitDocReader.loadDoc(docItem);
+    }
+  };
+
+  window.closeSplitDocView = () => {
+    isSplitDocOpen = false;
+    document.getElementById('studioMainWrapper')?.classList.remove('is-doc-split');
+    const toggleBtn = document.getElementById('btnToggleSplitDoc');
+    if (toggleBtn) toggleBtn.innerText = '📖 Mở Song Song';
+  };
+
+  window.toggleSplitDocView = () => {
+    if (isSplitDocOpen) {
+      window.closeSplitDocView();
+      return;
+    }
+    const quickSel = document.getElementById('pairedDocQuickSelect');
+    const chosen = quickSel?.value || activeSplitDocId;
+    if (chosen) {
+      window.openDocInSplitView(chosen);
+      return;
+    }
+    const currentVid = currentList[currentIndex] || currentList[0] || null;
+    const groups = studyDocsEngine.getSuggestedDocsForVideo(currentVid);
+    const firstDoc = groups.suggested[0] || groups.sameSkill[0] || groups.others[0];
+    if (firstDoc) {
+      window.openDocInSplitView(firstDoc.id);
+    } else {
+      showToast("📭 Kho tài liệu chưa có bài nào!");
+    }
   };
 
   if (document.readyState === 'loading') {

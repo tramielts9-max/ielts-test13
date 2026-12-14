@@ -12,6 +12,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  deleteDoc,
   collection,
   getDocs,
   onSnapshot,
@@ -491,6 +492,193 @@ export const FirebaseSync = {
       );
     } catch (e) {
       return () => {};
+    }
+  },
+
+  /**
+   * KHO TÀI LIỆU HỌC TẬP (STUDY DOCS) & BẢN GHI CHÚ RIÊNG CỦA HỌC SINH
+   */
+  async saveStudyDocsCatalog(docs = [], updatedBy = "") {
+    if (!Array.isArray(docs)) return { ok: false, error: "Invalid docs array" };
+    const updatedAt = new Date().toISOString();
+    const cleanEmail = cleanStudentEmail(updatedBy);
+    const payload = sanitizeForFirestore({
+      docs,
+      updatedBy: cleanEmail,
+      updatedAt,
+      version: Date.now()
+    });
+
+    const db = getDb();
+    if (db) {
+      try {
+        await setDoc(doc(db, "app_data", "study_docs_catalog"), payload, { merge: true });
+        return { ok: true, updatedAt, count: docs.length };
+      } catch (e) {
+        console.warn("[FirebaseSync] SDK saveStudyDocsCatalog lỗi, thử REST:", e);
+      }
+    }
+
+    try {
+      const restUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/app_data/study_docs_catalog`;
+      const res = await fetch(restUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fields: {
+            docsJson: { stringValue: JSON.stringify(payload.docs) },
+            updatedBy: { stringValue: cleanEmail },
+            updatedAt: { stringValue: updatedAt },
+            version: { integerValue: String(payload.version) }
+          }
+        })
+      });
+      if (!res.ok) throw new Error(`REST ${res.status}`);
+      return { ok: true, updatedAt, count: docs.length };
+    } catch (err) {
+      return { ok: false, error: err?.message || String(err) };
+    }
+  },
+
+  async getStudyDocsCatalog() {
+    const db = getDb();
+    if (db) {
+      try {
+        const snap = await getDoc(doc(db, "app_data", "study_docs_catalog"));
+        if (snap.exists()) {
+          const data = snap.data();
+          if (Array.isArray(data?.docs)) return data.docs;
+          if (typeof data?.docsJson === "string") return JSON.parse(data.docsJson);
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const restUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/app_data/study_docs_catalog`;
+      const res = await fetch(restUrl);
+      if (!res.ok) return [];
+      const json = await res.json();
+      if (json?.fields?.docsJson?.stringValue) {
+        return JSON.parse(json.fields.docsJson.stringValue);
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  async saveStudyDocContent(docId, htmlContent, updatedBy = "") {
+    const cleanId = String(docId || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+    if (!cleanId) return { ok: false, error: "Invalid docId" };
+    const updatedAt = new Date().toISOString();
+    const db = getDb();
+    if (db) {
+      try {
+        await setDoc(doc(db, "app_data", `study_doc_body_${cleanId}`), {
+          docId: cleanId,
+          html: String(htmlContent || ""),
+          updatedBy: cleanStudentEmail(updatedBy),
+          updatedAt
+        });
+        return { ok: true, updatedAt };
+      } catch (e) {
+        console.warn("[FirebaseSync] SDK saveStudyDocContent lỗi:", e);
+      }
+    }
+
+    try {
+      const restUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/app_data/study_doc_body_${cleanId}`;
+      const res = await fetch(restUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fields: {
+            docId: { stringValue: cleanId },
+            html: { stringValue: String(htmlContent || "") },
+            updatedBy: { stringValue: cleanStudentEmail(updatedBy) },
+            updatedAt: { stringValue: updatedAt }
+          }
+        })
+      });
+      if (!res.ok) throw new Error(`REST ${res.status}`);
+      return { ok: true, updatedAt };
+    } catch (err) {
+      return { ok: false, error: err?.message || String(err) };
+    }
+  },
+
+  async getStudyDocContent(docId) {
+    const cleanId = String(docId || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+    if (!cleanId) return null;
+    const db = getDb();
+    if (db) {
+      try {
+        const snap = await getDoc(doc(db, "app_data", `study_doc_body_${cleanId}`));
+        if (snap.exists()) return snap.data()?.html || null;
+      } catch (e) {}
+    }
+
+    try {
+      const restUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/app_data/study_doc_body_${cleanId}`;
+      const res = await fetch(restUrl);
+      if (!res.ok) return null;
+      const json = await res.json();
+      return json?.fields?.html?.stringValue || null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async saveStudentDocCopy(email, docId, htmlContent, meta = {}) {
+    const clean = cleanStudentEmail(email);
+    const cleanId = String(docId || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const db = getDb();
+    if (!db || !clean || clean === "guest" || !cleanId) return { ok: false, localOnly: true };
+    try {
+      const updatedAt = new Date().toISOString();
+      await setDoc(
+        doc(db, "students", clean, "doc_copies", cleanId),
+        sanitizeForFirestore({
+          docId: cleanId,
+          email: clean,
+          html: String(htmlContent || ""),
+          updatedAt,
+          ...meta
+        }),
+        { merge: true }
+      );
+      return { ok: true, updatedAt };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi saveStudentDocCopy:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  async getStudentDocCopy(email, docId) {
+    const clean = cleanStudentEmail(email);
+    const cleanId = String(docId || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const db = getDb();
+    if (!db || !clean || clean === "guest" || !cleanId) return null;
+    try {
+      const snap = await getDoc(doc(db, "students", clean, "doc_copies", cleanId));
+      if (!snap.exists()) return null;
+      const data = snap.data();
+      return data?.html ? { html: data.html, updatedAt: data.updatedAt || "" } : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async deleteStudentDocCopy(email, docId) {
+    const clean = cleanStudentEmail(email);
+    const cleanId = String(docId || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const db = getDb();
+    if (!db || !clean || clean === "guest" || !cleanId) return false;
+    try {
+      await deleteDoc(doc(db, "students", clean, "doc_copies", cleanId));
+      return true;
+    } catch (e) {
+      return false;
     }
   }
 };

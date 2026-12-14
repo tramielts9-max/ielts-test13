@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trạm IELTS - Kho Tài Liệu & Giáo Trình Toàn Diện</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+
+  <style>
+    :root {
+      --bg-cream: #FAF7F2;
+      --tram-red: #8B1518;
+      --tram-red-shadow: #5E0C0E;
+      --duo-border: #E8E2D8;
+      --duo-shadow: #D3CBC0;
+      --teal-main: #0D9488;
+      --teal-shadow: #0F766E;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { max-width: 100vw; overflow-x: hidden !important; }
+
+    body {
+      background-color: var(--bg-cream) !important;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="%230D9488" stroke-width="8" opacity="0.045"/><rect x="15" y="44" width="70" height="12" rx="2" fill="%230D9488" opacity="0.045"/></svg>');
+      background-repeat: repeat;
+      background-size: 130px 130px;
+      color: #1E293B;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 14px;
+    }
+
+    .docs-container {
+      max-width: 1340px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .docs-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #FFFFFF;
+      border: 2.5px solid var(--duo-border);
+      border-bottom: 5px solid var(--duo-shadow);
+      border-radius: 20px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-3d {
+      border: none; border-radius: 14px; font-family: inherit; font-weight: 900; font-size: 12.5px;
+      text-transform: uppercase; padding: 8px 15px; display: inline-flex; align-items: center;
+      justify-content: center; gap: 7px; cursor: pointer; text-decoration: none; transition: all 0.08s ease;
+      white-space: nowrap;
+    }
+    .btn-3d:active { transform: translateY(2px); box-shadow: none !important; }
+    .btn-3d-white { background: #FFFFFF; color: #1E293B !important; border: 2px solid var(--duo-border); border-bottom: 4px solid var(--duo-shadow); }
+    .btn-3d-teal { background: var(--teal-main); color: #FFFFFF !important; border-bottom: 4px solid var(--teal-shadow); }
+    .btn-3d-amber { background: #F59E0B; color: #1E1B4B !important; border-bottom: 4px solid #B45309; }
+    .btn-3d-red { background: var(--tram-red); color: #FFFFFF !important; border-bottom: 4px solid var(--tram-red-shadow); }
+
+    .docs-layout {
+      display: grid;
+      grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .docs-layout { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .panel-box {
+      background: #FFFFFF;
+      border: 2.5px solid var(--duo-border);
+      border-bottom: 6px solid var(--duo-shadow);
+      border-radius: 22px;
+      padding: 14px;
+      min-width: 0;
+    }
+
+    .reader-panel-box {
+      background: #FFFFFF;
+      border: 2.5px solid var(--duo-border);
+      border-bottom: 6px solid var(--duo-shadow);
+      border-radius: 22px;
+      height: calc(100vh - 120px);
+      min-height: 620px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .duo-input {
+      width: 100%; padding: 9px 12px; border: 2px solid var(--duo-border);
+      border-radius: 12px; font-size: 13px; font-family: inherit; font-weight: 700;
+      color: #1E293B; background: #FAF7F2; outline: none; margin-bottom: 8px;
+    }
+    .duo-input:focus { background: #FFFFFF; border-color: var(--teal-main); }
+
+    .pill-row {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;
+    }
+    .skill-pill {
+      padding: 6px 11px; border-radius: 11px; font-size: 11.5px; font-weight: 800;
+      border: 2px solid var(--duo-border); background: #FAF7F2; cursor: pointer;
+      color: #64748B; white-space: nowrap; font-family: inherit;
+    }
+    .skill-pill.active { background: var(--teal-main); color: #FFFFFF; border-color: var(--teal-main); }
+
+    .doc-list-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 2px solid var(--duo-border);
+      background: #FAF7F2;
+      cursor: pointer;
+      margin-bottom: 8px;
+      transition: all 0.12s ease;
+    }
+    .doc-list-item:hover { background: #FFFFFF; border-color: var(--teal-main); transform: translateX(2px); }
+    .doc-list-item.active { background: #F0FDFA; border-color: var(--teal-main); border-left: 5px solid var(--teal-shadow); }
+
+    .badge-mini {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+    }
+
+    .admin-upload-drawer {
+      background: #FFFBEB;
+      border: 2px solid #F59E0B;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="docs-container">
+  <!-- TOPBAR -->
+  <div class="docs-topbar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <a href="index.html" class="btn-3d btn-3d-white" style="padding:7px 13px; font-size:12px;">
+        <i class="fa-solid fa-arrow-left"></i> TRANG CHỦ
+      </a>
+      <div>
+        <h3 style="margin:0; font-size:17px; font-weight:900; color:#1E1B4B;">📄 KHO TÀI LIỆU & GIÁO TRÌNH TRẠM IELTS</h3>
+        <span style="font-size:11.5px; font-weight:700; color:#64748B;">Đầy đủ hình ảnh minh họa • Hỗ trợ Highlight & lưu bản ghi chú riêng cho từng học sinh</span>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <a href="theory-studio.html" class="btn-3d btn-3d-red" style="padding:7px 13px; font-size:11.5px;">
+        <i class="fa-solid fa-play"></i> PHÒNG VIDEO LÝ THUYẾT
+      </a>
+      <button type="button" id="btnAdminUploadDoc" onclick="toggleAdminDocDrawer()" class="btn-3d btn-3d-amber" style="display:none; padding:7px 13px; font-size:11.5px;">
+        <i class="fa-solid fa-file-arrow-up"></i> THÊM TÀI LIỆU (.DOCX)
+      </button>
+    </div>
+  </div>
+
+  <!-- ADMIN UPLOAD .DOCX DRAWER (CHO TƯƠNG LAI NẠP NHIỀU FOLDER TÀI LIỆU) -->
+  <div id="adminDocUploadDrawer" class="admin-upload-drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+      <b style="color:#92400E; font-size:14px;">
+        <i class="fa-solid fa-cloud-arrow-up"></i> TẢI LÊN TÀI LIỆU WORD (.DOCX) MỚI VÀO KHO (GIỮ NGUYÊN ẢNH & BẢNG BIỂU)
+      </b>
+      <button type="button" onclick="toggleAdminDocDrawer()" class="btn-3d btn-3d-white" style="padding:4px 10px; font-size:11px;">✕ Đóng</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
+      <div>
+        <label style="font-size:11.5px; font-weight:800; color:#475569;">Phân hệ kỹ năng:</label>
+        <select id="docUploadSkill" class="duo-input">
+          <option value="writing_t1">8A. IELTS Writing Task 1</option>
+          <option value="writing_t2">8B. IELTS Writing Task 2</option>
+          <option value="reading">6. IELTS Reading</option>
+          <option value="listening">4. IELTS Listening</option>
+          <option value="speaking">10. IELTS Speaking</option>
+          <option value="grammar">2. Ngữ Pháp</option>
+          <option value="vocab">1. Từ Vựng</option>
+          <option value="pre_reading">5. Pre-Reading</option>
+          <option value="pre_listening">3. Pre-Listening</option>
+          <option value="pre_writing_t1">7A. Pre-Writing Task 1</option>
+          <option value="pre_writing_t2">7B. Pre-Writing Task 2</option>
+          <option value="pre_speaking">9. Pre-Speaking</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11.5px; font-weight:800; color:#475569;">Dạng bài (để tự khớp Video):</label>
+        <input type="text" id="docUploadCategory" class="duo-input" placeholder="VD: LINE GRAPH, MIXED CHART, TFNG...">
+      </div>
+      <div>
+        <label style="font-size:11.5px; font-weight:800; color:#475569;">Từ khóa khớp Video (cách bằng dấu phẩy):</label>
+        <input type="text" id="docUploadKeywords" class="duo-input" placeholder="VD: mixed chart, biểu đồ kết hợp">
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+      <div>
+        <label style="font-size:11.5px; font-weight:800; color:#475569;">Tiêu đề tài liệu:</label>
+        <input type="text" id="docUploadTitle" class="duo-input" placeholder="VD: [08] Tài liệu giảng Mixed Chart">
+      </div>
+      <div>
+        <label style="font-size:11.5px; font-weight:800; color:#475569;">Chọn file Word (.docx) từ máy:</label>
+        <input type="file" id="docUploadFile" accept=".docx" class="duo-input" style="padding:6px 10px; background:#FFFFFF;">
+      </div>
+    </div>
+
+    <div>
+      <label style="font-size:11.5px; font-weight:800; color:#475569;">Mô tả ngắn:</label>
+      <input type="text" id="docUploadSummary" class="duo-input" placeholder="Tóm tắt nội dung chính của tài liệu...">
+    </div>
+
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button type="button" class="btn-3d btn-3d-teal" onclick="handleUploadDocx()" style="padding:8px 16px; font-size:12px;">
+        🚀 Chuyển đổi & Lưu lên Kho Cloud
+      </button>
+      <span id="docUploadStatus" style="font-size:12px; font-weight:800; color:#0F766E;"></span>
+    </div>
+  </div>
+
+  <!-- MAIN 2-COLUMN LAYOUT -->
+  <div class="docs-layout">
+    <!-- LEFT: DANH SÁCH TÀI LIỆU -->
+    <div class="panel-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h4 style="margin:0; font-size:14.5px; font-weight:900; color:#1E1B4B;">📚 DANH MỤC TÀI LIỆU</h4>
+        <span id="docsCountBadge" style="background:#CCFBF1; color:#0F766E; font-size:11px; font-weight:900; padding:2px 8px; border-radius:8px;">0 tài liệu</span>
+      </div>
+
+      <input type="text" id="docsSearchInput" oninput="renderDocsList()" placeholder="🔍 Tìm tài liệu theo tên, dạng bài..." class="duo-input">
+
+      <div class="pill-row" id="docsSkillFilterBar"></div>
+
+      <div id="docsListContainer" style="max-height:calc(100vh - 285px); min-height:360px; overflow-y:auto; padding-right:2px;"></div>
+    </div>
+
+    <!-- RIGHT: TRÌNH ĐỌC & CHỈNH SỬA BẢN RIÊNG -->
+    <div class="reader-panel-box">
+      <div id="docLinkedVideoBar" style="display:none; padding:8px 14px; background:#FEF2F2; border-bottom:1.5px solid #FECACA; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <span id="docLinkedVideoLabel" style="font-size:12px; font-weight:800; color:#991B1B;"></span>
+        <a id="docLinkedVideoBtn" href="theory-studio.html" class="btn-3d btn-3d-red" style="padding:5px 11px; font-size:11px;">
+          🎬 Mở Video + Tài Liệu Song Song
+        </a>
+      </div>
+      <div id="docReaderMount" style="flex:1; min-height:0;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Mammoth.js cho phép Admin upload file .docx trực tiếp trên trình duyệt -->
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+
+<script type="module">
+  import { studyDocsEngine, DOC_SKILL_LABELS } from './js/docs-engine.js?v=20261214';
+  import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261214';
+  import { DocReaderEditor } from './js/shared/doc-reader-editor.js?v=20261214';
+  import { CONFIG } from './js/config.js';
+  import { stateManager } from './js/state.js';
+  import { showToast } from './js/shared/ui-toast.js';
+
+  let activeSkill = 'all';
+  let activeDocId = null;
+  let isAdminUser = false;
+  let reader = null;
+
+  function checkAdmin() {
+    const params = new URLSearchParams(window.location.search);
+    const user = stateManager.getUser();
+    isAdminUser = params.has('admin') ||
+                  (user.email && (CONFIG.ADMIN_EMAILS || []).includes(user.email.toLowerCase().trim())) ||
+                  (user.email && user.email.includes('admin'));
+    if (isAdminUser) {
+      const btn = document.getElementById('btnAdminUploadDoc');
+      if (btn) btn.style.display = 'inline-flex';
+    }
+  }
+
+  window.toggleAdminDocDrawer = () => {
+    const d = document.getElementById('adminDocUploadDrawer');
+    if (d) d.style.display = (d.style.display === 'block') ? 'none' : 'block';
+  };
+
+  function renderSkillPills() {
+    const bar = document.getElementById('docsSkillFilterBar');
+    if (!bar) return;
+    const skills = studyDocsEngine.getAvailableSkills();
+    const total = studyDocsEngine.getDocs('all').length;
+
+    let html = `<button type="button" class="skill-pill ${activeSkill === 'all' ? 'active' : ''}" onclick="window.setDocSkill('all')">Tất Cả (${total})</button>`;
+    skills.forEach((s) => {
+      html += `<button type="button" class="skill-pill ${activeSkill === s.key ? 'active' : ''}" onclick="window.setDocSkill('${s.key}')">${s.label} (${s.count})</button>`;
+    });
+    bar.innerHTML = html;
+  }
+
+  window.setDocSkill = (sk) => {
+    activeSkill = sk;
+    renderSkillPills();
+    window.renderDocsList();
+  };
+
+  function findBestMatchingVideo(docItem) {
+    if (!docItem) return null;
+    const allVideos = theoryVideoEngine.getVideos(docItem.skillKey || 'all', 'all', '', isAdminUser);
+    if (!allVideos.length) return null;
+    const normDocCat = studyDocsEngine.normalizeText(docItem.category || '');
+    const kws = (docItem.matchKeywords || []).map(k => studyDocsEngine.normalizeText(k));
+
+    let best = null;
+    let bestScore = 0;
+    allVideos.forEach((v) => {
+      let score = 0;
+      const vCat = studyDocsEngine.normalizeText(v.category || '');
+      const vTitle = studyDocsEngine.normalizeText(v.title || '');
+      if (normDocCat && vCat && (normDocCat === vCat || vCat.includes(normDocCat) || normDocCat.includes(vCat))) {
+        score += 100;
+      }
+      for (const kw of kws) {
+        if (kw && (vCat.includes(kw) || vTitle.includes(kw))) {
+          score += 60;
+          break;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = v;
+      }
+    });
+    return bestScore >= 60 ? best : null;
+  }
+
+  function updateLinkedVideoBar(docItem) {
+    const bar = document.getElementById('docLinkedVideoBar');
+    const label = document.getElementById('docLinkedVideoLabel');
+    const btn = document.getElementById('docLinkedVideoBtn');
+    if (!bar || !label || !btn) return;
+
+    const matchedVideo = findBestMatchingVideo(docItem);
+    if (matchedVideo) {
+      bar.style.display = 'flex';
+      label.textContent = `🎬 Video bài giảng khớp: ${matchedVideo.title}`;
+      btn.href = `theory-studio.html?skill=${encodeURIComponent(matchedVideo.skillKey)}&id=${encodeURIComponent(matchedVideo.id)}&doc=${encodeURIComponent(docItem.id)}`;
+    } else {
+      bar.style.display = 'none';
+    }
+  }
+
+  window.selectDoc = async (docId) => {
+    const docItem = studyDocsEngine.getDocById(docId);
+    if (!docItem) return;
+    activeDocId = docId;
+    window.renderDocsList(false);
+    updateLinkedVideoBar(docItem);
+    await reader.loadDoc(docItem);
+  };
+
+  window.deleteCloudDocItem = async (e, docId, title) => {
+    e.stopPropagation();
+    if (!confirm(`Thầy có chắc muốn xóa tài liệu "${title}" khỏi Cloud không?`)) return;
+    await studyDocsEngine.deleteCloudDoc(docId);
+    if (activeDocId === docId) activeDocId = null;
+    renderSkillPills();
+    window.renderDocsList();
+    showToast("🗑️ Đã xóa tài liệu khỏi Cloud!");
+  };
+
+  window.renderDocsList = (autoSelectFirst = true) => {
+    const q = document.getElementById('docsSearchInput')?.value || '';
+    const list = studyDocsEngine.getDocs(activeSkill, 'all', q);
+    const badge = document.getElementById('docsCountBadge');
+    const container = document.getElementById('docsListContainer');
+    if (badge) badge.textContent = `${list.length} tài liệu`;
+
+    if (list.length === 0) {
+      container.innerHTML = `<div style="text-align:center; padding:32px 12px; color:#64748B; font-weight:700;">📭 Chưa có tài liệu nào khớp tìm kiếm.</div>`;
+      return;
+    }
+
+    if (autoSelectFirst && (!activeDocId || !list.some(d => d.id === activeDocId))) {
+      activeDocId = list[0].id;
+      reader.loadDoc(list[0]);
+      updateLinkedVideoBar(list[0]);
+    }
+
+    container.innerHTML = list.map((d) => {
+      const isAct = d.id === activeDocId;
+      const hasNote = studyDocsEngine.hasLocalStudentCopy(d.id);
+      const skLabel = DOC_SKILL_LABELS[d.skillKey] || d.skillKey;
+      return `
+        <div class="doc-list-item ${isAct ? 'active' : ''}" onclick="window.selectDoc('${d.id}')">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <span class="badge-mini" style="background:#CCFBF1; color:#0F766E;">${skLabel}</span>
+              <span class="badge-mini" style="background:rgba(0,0,0,0.06); color:#334155;">${d.category || 'CHUNG'}</span>
+              ${d.imageCount > 0 ? `<span class="badge-mini" style="background:#E0F2FE; color:#0369A1;">🖼️ ${d.imageCount} ảnh</span>` : ''}
+              ${hasNote ? `<span class="badge-mini" style="background:#FEF3C7; color:#92400E;">📝 Đã ghi chú</span>` : ''}
+            </div>
+            ${isAdminUser && d.sourceType === 'cloud' ? `<button type="button" onclick="window.deleteCloudDocItem(event, '${d.id}', '${d.title.replace(/'/g, "\\'")}')" style="border:none; background:#FEE2E2; color:#DC2626; border-radius:6px; padding:2px 6px; font-size:11px; cursor:pointer;" title="Xóa tài liệu Cloud">🗑️</button>` : ''}
+          </div>
+          <div style="font-size:13px; font-weight:900; color:#1E1B4B; line-height:1.35;">${d.title}</div>
+          ${d.summary ? `<div style="font-size:11.5px; font-weight:600; color:#64748B; margin-top:3px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${d.summary}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  };
+
+  async function compressDataUrl(dataUrl, maxWidth = 1000, quality = 0.78) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          resolve(canvas.toDataURL('image/webp', quality));
+        } catch (e) {
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  window.handleUploadDocx = async () => {
+    const fileInput = document.getElementById('docUploadFile');
+    const file = fileInput?.files?.[0];
+    const title = document.getElementById('docUploadTitle')?.value?.trim();
+    const skillKey = document.getElementById('docUploadSkill')?.value || 'writing_t1';
+    const category = document.getElementById('docUploadCategory')?.value?.trim() || 'CHUNG';
+    const keywords = document.getElementById('docUploadKeywords')?.value?.trim() || category;
+    const summary = document.getElementById('docUploadSummary')?.value?.trim() || '';
+    const statusEl = document.getElementById('docUploadStatus');
+
+    if (!file) {
+      showToast("⚠️ Thầy vui lòng chọn file .docx trước nhé!");
+      return;
+    }
+    if (!window.mammoth) {
+      showToast("❌ Đang tải thư viện đọc .docx, thầy thử lại sau 2 giây nhé!");
+      return;
+    }
+
+    try {
+      if (statusEl) statusEl.textContent = "⏳ Đang chuyển đổi file Word & tối ưu hình ảnh...";
+      const arrayBuffer = await file.arrayBuffer();
+      let imageCount = 0;
+
+      const result = await window.mammoth.convertToHtml(
+        { arrayBuffer },
+        {
+          convertImage: window.mammoth.images.imgElement(async (image) => {
+            const b64 = await image.read("base64");
+            const rawUrl = `data:${image.contentType};base64,${b64}`;
+            const compressed = await compressDataUrl(rawUrl, 1000, 0.78);
+            imageCount += 1;
+            return { src: compressed };
+          })
+        }
+      );
+
+      let htmlBody = result.value || '';
+      htmlBody = htmlBody.replace(/<img /g, '<img style="max-width:100%;height:auto;border-radius:8px;cursor:zoom-in;" ');
+
+      if (statusEl) statusEl.textContent = "☁️ Đang đẩy lên Firebase Cloud...";
+      const finalTitle = title || file.name.replace(/\.docx$/i, '');
+      const saved = await studyDocsEngine.addCloudDoc({
+        title: finalTitle,
+        skillKey,
+        category,
+        summary,
+        matchKeywords: keywords,
+        htmlContent: htmlBody,
+        imageCount
+      });
+
+      if (statusEl) statusEl.textContent = "✅ Đã tải lên thành công & đồng bộ cho toàn bộ học sinh!";
+      fileInput.value = '';
+      document.getElementById('docUploadTitle').value = '';
+      document.getElementById('docUploadSummary').value = '';
+      activeSkill = saved.skillKey;
+      activeDocId = saved.id;
+      renderSkillPills();
+      window.renderDocsList(false);
+      await window.selectDoc(saved.id);
+      showToast(`✅ Đã thêm tài liệu "${saved.title}" (${imageCount} ảnh) lên Cloud!`);
+    } catch (err) {
+      if (statusEl) statusEl.textContent = "";
+      showToast("❌ Lỗi tải tài liệu: " + (err?.message || err));
+    }
+  };
+
+  async function initPage() {
+    checkAdmin();
+    reader = new DocReaderEditor(document.getElementById('docReaderMount'), {
+      onCopyChanged: () => window.renderDocsList(false)
+    });
+
+    await studyDocsEngine.init();
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('skill')) activeSkill = params.get('skill');
+    if (params.has('id')) activeDocId = params.get('id');
+
+    renderSkillPills();
+    if (activeDocId && studyDocsEngine.getDocById(activeDocId)) {
+      window.renderDocsList(false);
+      await window.selectDoc(activeDocId);
+    } else {
+      window.renderDocsList(true);
+    }
+
+    studyDocsEngine.subscribe(() => {
+      renderSkillPills();
+      window.renderDocsList(false);
+    });
+  }
+
+  initPage();
+</script>
+<script type="module" src="js/shared/theme-manager.js"></script>
+</body>
+</html>
